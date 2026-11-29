@@ -16,6 +16,9 @@ type Noticia = {
   autor?: string;
   publicado?: boolean;
   imagen_url?: string;
+  logo_url?: string;
+  emblema_url?: string;
+  subtitulos?: Array<string | null>;
   galeria?: Array<string | { url?: string; imagen_url?: string; src?: string; alt?: string }>;
   imagenes_url?: string[];
   fuente?: string;
@@ -142,13 +145,14 @@ function NoticiasPage() {
             const imagenes = obtenerImagenes(noticia);
             return (
               <article key={noticia.id} className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
-                {noticia.imagen_url && <img src={noticia.imagen_url} alt={noticia.titulo} className="max-h-[480px] w-full object-cover" loading="lazy" decoding="async" />}
+                {noticia.imagen_url && <div className={noticia.id==="mayorales-cubata-2027-busca-damas"?"w-full bg-[#173f52]":"w-full"}><img src={noticia.imagen_url} alt={noticia.titulo} className={noticia.id==="mayorales-cubata-2027-busca-damas"?"mx-auto max-h-[480px] w-full object-contain p-6 sm:p-10":"max-h-[480px] w-full object-cover"} loading="lazy" decoding="async" /></div>}
                 <div className="p-5 sm:p-8">
                   <p className="text-sm font-semibold text-muted-foreground">{noticia.fecha ? new Date(noticia.fecha + "T12:00:00").toLocaleDateString("es-ES", {day:"numeric",month:"long",year:"numeric"}) : ""}{noticia.autor ? " · " + noticia.autor : ""}</p>
+                  {noticia.id==="mayorales-cubata-2027-busca-damas"&&noticia.logo_url&&<div className="mb-5 mt-4 inline-flex max-w-[min(72vw,280px)] items-center rounded-xl bg-white px-4 py-2.5 shadow-sm"><img src={noticia.logo_url} alt="Logotipo original de CuBaTa" className="max-h-14 w-full object-contain"/></div>}
                   <h2 className="mt-3 text-2xl font-extrabold leading-tight text-primary sm:text-3xl">{noticia.titulo}</h2>
-                  {noticia.resumen && <p className="mt-4 text-lg leading-relaxed">{noticia.resumen}</p>}
+                  {noticia.resumen && <p className={noticia.id==="mayorales-cubata-2027-busca-damas"?"mt-4 border-l-[3px] border-secondary pl-4 text-lg font-semibold leading-relaxed text-primary":"mt-4 text-lg leading-relaxed"}>{noticia.resumen}</p>}
                   <div className="mt-6 space-y-4 text-base leading-relaxed">
-                    {paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+                    {paragraphs.map((paragraph, index) => <div key={index} className="space-y-2">{noticia.id==="mayorales-cubata-2027-busca-damas"&&noticia.subtitulos?.[index]&&<h3 className="pt-3 text-base font-extrabold leading-snug text-primary sm:text-lg">{noticia.subtitulos[index]}</h3>}<p>{paragraph}</p></div>)}
                   </div>
                   {imagenes.length > 0 && <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3">{imagenes.map((url, index) => <img key={url + index} src={url} alt={noticia.titulo + " · imagen " + (index + 1)} loading="lazy" decoding="async" className="aspect-[4/5] w-full rounded-2xl object-cover" />)}</div>}
                   {noticia.fuente_url && <a href={noticia.fuente_url} target="_blank" rel="noreferrer" className="mt-7 inline-flex rounded-full border border-primary/20 px-5 py-3 text-sm font-bold text-primary">Ver fuente original ↗</a>}

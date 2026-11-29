@@ -2,6 +2,10 @@ export const noticiaDamasCuBaTa2027 = {
   id: "mayorales-cubata-2027-busca-damas",
   titulo: "Los Mayorales 2027 abren la convocatoria para elegir a las damas de su corte de honor",
   resumen: "Los Mayorales del Santíssim Crist del Bon Encert 2027 buscan a las jóvenes que quieran formar parte de su corte de honor y compartir con ellos un año especial para las fiestas de l’Alfàs del Pi.",
+  imagen_url: "/mayorales-2027.svg",
+  logo_url: "/cubata-logo.svg",
+  emblema_url: "/mayorales-2027.svg",
+  subtitulos: [null, "La búsqueda de la corte de honor", "Formar parte de esta experiencia", null, "Más información directamente a la organización", null],
   contenido: `Los Mayorales del Santíssim Crist del Bon Encert 2027, CuBaTa, han anunciado la apertura de una convocatoria para incorporar a las damas que formarán parte de su corte de honor durante las próximas fiestas. Con esta iniciativa, el grupo invita a todas aquellas personas que hayan tenido alguna vez la ilusión de ser dama a dar el paso y ponerse en contacto con ellos para conocer todos los detalles.
 
 La búsqueda de la corte de honor es uno de los primeros pasos en el camino hacia las fiestas de 2027. Para los Mayorales, contar con un grupo de damas supone compartir esta etapa con nuevas personas, crear recuerdos y vivir desde dentro los preparativos y la celebración de un año que será especial para el municipio.
