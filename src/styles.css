@@ -1545,3 +1545,19 @@ html, body, #root { min-width:0; max-width:100%; }
   .welcome-gate-intro{margin-top:10px;margin-bottom:0}
   .welcome-gate-actions{margin:clamp(40px,6vh,76px) auto 0;padding-top:0;flex-shrink:0}
 }
+
+
+/* Ajustes de bienvenida en escritorio: separa el texto del arte para evitar solapamientos. */
+@media(min-width:641px){
+  .welcome-artwork-stage:not(.is-empty){height:max(var(--welcome-art-height,300px),clamp(340px,42vh,520px));}
+  .welcome-gate-intro{margin-top:clamp(22px,3vh,38px)!important;}
+  .welcome-gate-actions{margin-top:clamp(28px,4vh,52px)!important;}
+}
+.welcome-gate-register{background:#111!important;color:#fff!important;border:1px solid #111!important;text-decoration:none!important;box-shadow:0 12px 30px rgba(0,0,0,.18)!important;}
+.welcome-gate-register:hover{background:#292929!important;transform:translateY(-1px);}
+.welcome-gate-register:focus-visible{outline:3px solid rgba(17,17,17,.24);outline-offset:3px;}
+
+/* Trazo ondulado inspirado en Enredats: acento gráfico puntual para cabeceras. */
+.enredats-line-accent{position:relative;width:fit-content;max-width:100%;padding-bottom:13px;}
+.enredats-line-accent::after{content:"";display:block;width:clamp(92px,13vw,156px);height:12px;margin-top:7px;background-repeat:no-repeat;background-size:100% 100%;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 18'%3E%3Cpath d='M2 13 C24 2 36 2 51 10 S77 19 94 8 S123 1 137 9 S160 17 178 4' fill='none' stroke='%23df78bd' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E");}
+@media(max-width:639px){.enredats-line-accent{padding-bottom:10px}.enredats-line-accent::after{width:88px;height:9px;margin-top:6px;}}
