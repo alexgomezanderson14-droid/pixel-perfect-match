@@ -86,12 +86,12 @@ export default function FestMap({
       mapApi.current = api;
       const instance = new api.Map({
         container: el.current,
-        style: "https://styles.maptoolkit.org/summer-3d.json",
+        style: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
         center: [-0.103, 38.580],
         zoom: window.matchMedia("(max-width: 639px)").matches ? 14.7 : 15.0,
-        pitch: window.matchMedia("(max-width: 639px)").matches ? 32 : 54,
-        bearing: -12,
-        maxPitch: 62,
+        pitch: 0,
+        bearing: 0,
+        maxPitch: 0,
         minZoom: 13.6,
         maxZoom: 19,
         maxBounds: [[-0.132, 38.548], [-0.028, 38.626]],
@@ -103,26 +103,10 @@ export default function FestMap({
         canvasContextAttributes: { antialias: window.innerWidth > 700 && (window.devicePixelRatio || 1) <= 1.5 },
       });
       map.current = instance;
-      instance.addControl(new api.NavigationControl({ visualizePitch: true }), "top-right");
+      instance.addControl(new api.NavigationControl({ visualizePitch: false }), "top-right");
       instance.on("load", () => {
         if (cancelled || !map.current) return;
-        // Refuerzo de edificios 3D con huellas reales de OpenStreetMap (Maptoolkit).
-        if (!instance.getSource("festalfas-buildings")) {
-          instance.addSource("festalfas-buildings", { type: "vector", url: "https://tiles.maptoolkit.org/buildings.json", attribution: "© OpenStreetMap contributors · © Maptoolkit" });
-        }
-        // Insertar los edificios 3D debajo de las etiquetas del mapa cuando exista una capa de texto.
-        const labelLayer = instance.getStyle().layers?.find((layer: any) => layer.type === "symbol" && layer.layout?.["text-field"])?.id;
-        if (!instance.getLayer("festalfas-3d-buildings")) {
-          instance.addLayer({
-            id: "festalfas-3d-buildings", source: "festalfas-buildings", "source-layer": "buildings2d", type: "fill-extrusion", minzoom: 12.5,
-            paint: {
-              "fill-extrusion-color": ["match", ["get", "building"], "church", "#e8d6b7", "school", "#d9c6a5", "commercial", "#d8c6b9", "retail", "#e4d0b6", "industrial", "#c9c8bd", "#eadfce"],
-              "fill-extrusion-height": ["max", 5, ["coalesce", ["to-number", ["get", "height"]], ["to-number", ["get", "building:height"]], ["+", ["*", ["to-number", ["get", "building:levels"], 2], 3.2], ["to-number", ["get", "roof:height"], 0]], 7.5]],
-              "fill-extrusion-base": ["coalesce", ["to-number", ["get", "min_height"]], ["*", ["to-number", ["get", "building:min_level"], 0], 3.2], 0],
-              "fill-extrusion-opacity": 0.98, "fill-extrusion-vertical-gradient": true
-            }
-          }, labelLayer);
-        }
+        // Cartografía plana y ligera: conserva las coordenadas y los marcadores existentes.
         setMapReady(true);
       });
       instance.on("click", (event: any) => pickRef.current?.(event.lngLat.lat, event.lngLat.lng));
@@ -132,7 +116,7 @@ export default function FestMap({
       });
       resizeObserver.observe(el.current);
     }).catch((error) => {
-      console.error("No se pudo iniciar el mapa 3D de FestAlfàs", error);
+      console.error("No se pudo iniciar el mapa de FestAlfàs", error);
       if (el.current && !cancelled) el.current.innerHTML = '<div class="flex h-full items-center justify-center rounded-2xl bg-[#eaf0ef] p-5 text-center text-sm font-semibold text-[#52666b]">No se ha podido cargar el mapa. Comprueba tu conexión e inténtalo de nuevo.</div>';
     });
     return () => {
@@ -236,7 +220,7 @@ export default function FestMap({
     if (!marker) return;
     lastFocusedId.current = focusId;
     instance.stop();
-    instance.easeTo({ center: marker.getLngLat(), zoom: 17, pitch: window.matchMedia("(max-width: 639px)").matches ? 34 : 54, duration: 650 });
+    instance.easeTo({ center: marker.getLngLat(), zoom: 17, pitch: 0, duration: 650 });
     marker.togglePopup?.();
   }, [focusId, lugares, mapReady]);
 
