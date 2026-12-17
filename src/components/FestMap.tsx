@@ -64,11 +64,15 @@ function applyFestAlfasCartography(map: any) {
   });
 
   // Sombreado desplazado y cubierta clara: volumen visual sutil, sin edificios 3D reales.
-  if (map.getLayer("building")) map.setPaintProperty("building", "fill-color", "#d4c7b7");
+  if (map.getLayer("building")) {
+    map.setPaintProperty("building", "fill-color", "#d4c7b7");
+    map.setPaintProperty("building", "fill-opacity", ["interpolate", ["linear"], ["zoom"], 14.2, 0, 15.2, 0.95]);
+  }
   if (map.getLayer("building-top")) {
     map.setPaintProperty("building-top", "fill-color", "#f2e9dc");
     map.setPaintProperty("building-top", "fill-outline-color", "#e0d2c1");
     map.setPaintProperty("building-top", "fill-translate", [-2, -2]);
+    map.setPaintProperty("building-top", "fill-opacity", ["interpolate", ["linear"], ["zoom"], 14.2, 0, 15.2, 1]);
   }
 }
 
