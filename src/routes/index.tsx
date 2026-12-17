@@ -1078,7 +1078,8 @@ function Home() {
       try { localStorage.setItem("festalfas-map-points-cache", JSON.stringify(cleanPoints)); } catch { /* Caché opcional. */ }
     } catch { setMapPoints([]); }
     if (content["hero_image_path"]) {
-      const heroPath = content["hero_image_path"].trim();\n      const heroUrl = /^https?:\\/\\//i.test(heroPath) || heroPath.startsWith("/") ? heroPath : "";
+      const heroPath = content["hero_image_path"].trim();
+      const heroUrl = heroPath.startsWith("http://") || heroPath.startsWith("https://") || heroPath.startsWith("/") ? heroPath : "";
       setHeroImage(heroUrl);
       try { localStorage.setItem("festalfas-hero-image", heroUrl); } catch { /* La portada sigue disponible desde el servidor. */ }
     } else {
@@ -1091,7 +1092,7 @@ function Home() {
       .filter((p:any) => p && p.id != null && String(p.nombre ?? "").trim().length > 0 && (!p.estado || p.estado === "aprobada"))
       .map((p:any) => {
         const fotoUrl = typeof p.foto_url === "string" ? p.foto_url.trim() : "";
-        const foto = fotoUrl && (/^https?:\\/\\//i.test(fotoUrl) || fotoUrl.startsWith("/")) ? fotoUrl : "";
+        const foto = fotoUrl && (fotoUrl.startsWith("http://") || fotoUrl.startsWith("https://") || fotoUrl.startsWith("/")) ? fotoUrl : "";
         const catalogoOriginal=catalogoPenyesHistorico.find((item)=>claveCatalogoPenya(item.nombre)===claveCatalogoPenya(p.nombre));const memberCount=Object.prototype.hasOwnProperty.call(memberCountSettings,String(p.id))?memberCountSettings[String(p.id)]:p.miembros_actuales??null;return { ...p, id: String(p.id), nombre: String(p.nombre).trim(), foto, direccion: p.direccion ?? "", tipo_musica: p.tipo_musica ?? "Variada", instagram: p.instagram ?? "", informacion: p.informacion ?? "", miembros_actuales: memberCount, asociada: catalogoOriginal?.asociada ?? true, color: catalogoOriginal?.color };
       });
     const nombresExistentes = new Set(penyesExistentes.map((p:any) => claveCatalogoPenya(p.nombre)));
