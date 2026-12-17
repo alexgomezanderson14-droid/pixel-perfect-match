@@ -252,7 +252,7 @@ async function handleCatastroBuildings(request: Request): Promise<Response | nul
   if (maxX <= minX || maxY <= minY || (maxX - minX) * (maxY - minY) > 2500000) return jsonResponse({ error: "Área demasiado grande." }, 400);
   const params = new URLSearchParams({
     service: "WFS", version: "2.0.0", request: "GetFeature", typenames: "BU.BUILDING",
-    bbox: [minX, minY, maxX, maxY, "EPSG:3785"].join(","), srsname: "EPSG:3785",
+    bbox: [minX, minY, maxX, maxY].join(","), srsname: "EPSG::3785",
   });
   try {
     const upstream = await fetch("https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx?" + params.toString(), {
