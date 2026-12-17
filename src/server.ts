@@ -9,7 +9,7 @@ type ServerEntry = {
 
 
 type NewsRow = { id: string; titulo: string; resumen: string | null; imagen_url: string | null; publicado: number | boolean };
-type D1Database = { prepare: (query: string) => { bind: (...values: unknown[]) => { first: <T>() => Promise<T | null> } } };
+type D1Database = { prepare: (query: string) => { bind: (...values: unknown[]) => { first: <T>() => Promise<T | null>; all: <T>() => Promise<{ results?: T[] }> }; all: <T>() => Promise<{ results?: T[] }>; } };
 type CloudflareEnv = { DB?: D1Database } & B2Env;
 
 
@@ -176,6 +176,31 @@ function escapeHtml(value: unknown): string {
 
 function isSocialCrawler(userAgent: string): boolean {
   return /facebookexternalhit|facebot|whatsapp|telegrambot|twitterbot|linkedinbot|slackbot|discordbot|pinterest|vkshare|skypeuripreview/i.test(userAgent);
+}
+
+async function handlePublicData(request: Request, env: CloudflareEnv): Promise<Response | null> {
+  const url = new URL(request.url);
+  if (request.method !== "GET" || url.pathname !== "/api/public-data") return null;
+  if (!env.DB) return jsonResponse({ error: "La base de datos D1 no está enlazada al Worker." }, 503);
+  try {
+    const [penyes, actos, eventos, contenido, fotos] = await Promise.all([
+      env.DB.prepare("SELECT id,nombre,direccion,lat,lng,foto_url,tipo_musica,tiene_evento,instagram,informacion,estado,miembros_actuales,acepta_visitas FROM penyes WHERE estado = 'aprobada' ORDER BY nombre").all<Record<string, unknown>>(),
+      env.DB.prepare("SELECT * FROM actos WHERE publicado = 1 AND dia >= date('now') ORDER BY dia,hora").all<Record<string, unknown>>(),
+      env.DB.prepare("SELECT * FROM eventos WHERE publicado = 1 AND dia >= date('now') ORDER BY dia,hora").all<Record<string, unknown>>(),
+      env.DB.prepare("SELECT clave,valor FROM site_content").all<{ clave: string; valor: string }>(),
+      env.DB.prepare("SELECT id,penya_id,url,destacada,visible FROM penya_fotos WHERE visible = 1").all<Record<string, unknown>>(),
+    ]);
+    return jsonResponse({
+      penyes: penyes.results ?? [],
+      actos: actos.results ?? [],
+      eventos: eventos.results ?? [],
+      site_content: contenido.results ?? [],
+      penya_fotos: fotos.results ?? [],
+    });
+  } catch (error) {
+    console.error("[FestAlfàs public data] No se pudo consultar D1", error);
+    return jsonResponse({ error: "No se pudieron cargar los datos públicos." }, 500);
+  }
 }
 
 async function handleNewsShare(request: Request, env: CloudflareEnv): Promise<Response | null> {
