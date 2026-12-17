@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "festalfas-preview",
+  "main": "./.output/server/index.mjs",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./.output/public",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "festalfas-db",
+      "database_id": "30f3e4da-d4bc-47d7-9d26-0e66778832f3"
+    }
+  ]
+}
