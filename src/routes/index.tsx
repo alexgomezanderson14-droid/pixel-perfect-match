@@ -406,7 +406,7 @@ function Home() {
   const [guestMode, setGuestMode] = useState(false);
   const [showWelcomePreview, setShowWelcomePreview] = useState(false);
   const [penyaAccessNotice, setPenyaAccessNotice] = useState(false);
-  const esAdminWeb = String(accountUser?.email || "").trim().toLowerCase() === "alexgomezanderson14@gmail.com";
+  const esAdminWeb = ["alexgomezanderson14@gmail.com", "gomezandersonalex@gmail.com"].includes(String(accountUser?.email || "").trim().toLowerCase());
   const puedeGestionarPenya = (penyaId: string) => esAdminWeb || (penyaMembership?.estado === "aprobado" && String(penyaMembership?.penya_id) === String(penyaId));
   const avisarAccesoPenya = () => setPenyaAccessNotice(true);
   const [accountMode, setAccountMode] = useState<"register"|"login">("register");
