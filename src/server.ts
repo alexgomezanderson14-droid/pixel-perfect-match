@@ -72,7 +72,7 @@ async function isAuthorizedAdminUpload(request: Request, env: CloudflareEnv): Pr
     });
     if (!response.ok) return false;
     const user = await response.json() as { email?: string };
-    return user.email?.trim().toLowerCase() === "alexgomezanderson14@gmail.com";
+    return ["alexgomezanderson14@gmail.com", "gomezandersonalex@gmail.com"].includes(user.email?.trim().toLowerCase() || "");
   } catch {
     return false;
   }
