@@ -2077,7 +2077,7 @@ function Home() {
 }
 
 function SectionTitle({ children }: { children: ReactNode }) {
-  return <h2 className="mb-4 text-2xl font-bold text-primary sm:mb-8 sm:text-5xl">{children}</h2>;
+  return <h2 className="enredats-line-accent mb-4 text-2xl font-bold text-primary sm:mb-8 sm:text-5xl">{children}</h2>;
 }
 
 function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
