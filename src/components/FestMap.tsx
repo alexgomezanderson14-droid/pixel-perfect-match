@@ -47,26 +47,48 @@ function loadMapLibre(): Promise<MapLibreApi> {
 const icons: Record<string, string> = { penya: "★", actuacion: "♪", evento: "●", recinto: "◆", servicio: "+" };
 const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-function applyFestAlfasCartography(map: any) {
-  // Solo las autopistas conservan el amarillo; las vías troncales pasan a un tono neutro.
-  ["road_trunk_fill_ramp", "road_trunk_fill_noramp", "tunnel_trunk_case", "bridge_trunk_fill"].forEach((id) => {
-    if (map.getLayer(id)) map.setPaintProperty(id, "line-color", "#e8e4dc");
-  });
+function addCurrentCadastreBuildings(map: any) {
+  // Huellas oficiales de edificios de la Dirección General del Catastro.
+  // El WMS devuelve cartografía vigente, no modelos 3D ni edificios aproximados de OSM.
+  const sourceId = "festalfas-catastro-buildings";
+  const layerId = "festalfas-catastro-building-footprints";
+  if (map.getSource(sourceId) || map.getLayer(layerId)) return;
+  const wms = "https://ovc.catastro.meh.es/cartografia/INSPIRE/spadgcwms.aspx?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=BU.Building&STYLES=ELFCadastre&SRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=256&HEIGHT=256&FORMAT=image/png&TRANSPARENT=TRUE";
+  map.addSource(sourceId, { type: "raster", tiles: [wms], tileSize: 256, attribution: "Cartografía catastral · Dirección General del Catastro" });
+  const firstSymbol = map.getStyle().layers.find((layer: any) => layer.type === "symbol")?.id;
+  map.addLayer({
+    id: layerId,
+    type: "raster",
+    source: sourceId,
+    minzoom: 14.2,
+    paint: { "raster-opacity": 0.52, "raster-fade-duration": 120 },
+  }, firstSymbol);
+}
 
-  // Más presencia para parques, vegetación y zonas naturales sin alterar su geometría.
+function applyFestAlfasCartography(map: any) {
+  // Se inspeccionan los filtros reales del estilo Voyager: todas las vías trunk
+  // pasan a neutro; las autopistas (motorway) conservan su amarillo.
   map.getStyle().layers.forEach((layer: any) => {
+    if (layer["source-layer"] === "transportation" && layer.type === "line") {
+      const filter = JSON.stringify(layer.filter || []);
+      if (filter.includes('"trunk"') && !filter.includes('"motorway"')) {
+        map.setPaintProperty(layer.id, "line-color", "#e8e4dc");
+      }
+    }
     if (layer.type !== "fill") return;
     if (layer["source-layer"] === "landcover") {
       map.setPaintProperty(layer.id, "fill-color", "#cfe3bf");
     } else if (layer["source-layer"] === "park") {
       map.setPaintProperty(layer.id, "fill-color", "#c5dfb2");
+    } else if (layer["source-layer"] === "landuse" && JSON.stringify(layer.filter || []).match(/grass|recreation_ground|park|garden/)) {
+      map.setPaintProperty(layer.id, "fill-color", "#cfe3bf");
     }
   });
 
-  // Sombreado desplazado y cubierta clara: volumen visual sutil, sin edificios 3D reales.
+  // Volumen gráfico discreto para los edificios vectoriales de fondo.
   if (map.getLayer("building")) {
     map.setPaintProperty("building", "fill-color", "#d4c7b7");
-    map.setPaintProperty("building", "fill-opacity", ["interpolate", ["linear"], ["zoom"], 14.2, 0, 15.2, 0.95]);
+    map.setPaintProperty("building", "fill-opacity", ["interpolate", ["linear"], ["zoom"], 14.2, 0, 15.2, 0.9]);
   }
   if (map.getLayer("building-top")) {
     map.setPaintProperty("building-top", "fill-color", "#f2e9dc");
@@ -137,6 +159,7 @@ export default function FestMap({
         if (cancelled || !map.current) return;
         // Cartografía plana, más verde y con volumen gráfico; no toca coordenadas ni marcadores.
         applyFestAlfasCartography(instance);
+        addCurrentCadastreBuildings(instance);
         setMapReady(true);
       });
       instance.on("click", (event: any) => pickRef.current?.(event.lngLat.lat, event.lngLat.lng));
