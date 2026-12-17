@@ -86,7 +86,7 @@ export default function FestMap({
       mapApi.current = api;
       const instance = new api.Map({
         container: el.current,
-        style: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
+        style: "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json",
         center: [-0.103, 38.580],
         zoom: window.matchMedia("(max-width: 639px)").matches ? 14.7 : 15.0,
         pitch: 0,
