@@ -13,6 +13,7 @@ import { noticiaDamasCuBaTa2027 } from "@/content/noticia-damas-cubata-2027";
 import { noticiaDesfileHumor2026 } from "@/content/noticia-desfile-humor-2026";
 import { catalogoPenyesHistorico } from "@/content/penyes-catalogo-historico";
 import { getPenyaPhotoImageStyle } from "@/lib/penya-photo";
+import heroFiestas from "@/assets/hero-fiestas.jpg";
 const videoCover=(url?:string)=>{if(!url)return "";const match=url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/))([\w-]{11})/i);return match?"https://img.youtube.com/vi/"+match[1]+"/hqdefault.jpg":"";};
 
 // En algunos navegadores móviles o sesiones privadas el almacenamiento puede
@@ -33,22 +34,18 @@ const esUuidPenya = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "PENYERA | Guía de peñas, fiestas y eventos de l’Alfàs del Pi" },
-      { name: "description", content: "Descubre las peñas, Mayorales, programa de fiestas, eventos, actividades y noticias de l’Alfàs del Pi (Alfaz del Pi), Alicante. Toda la comunidad festera en un mismo lugar." },
-      { name: "keywords", content: "PENYERA, peñas Alfaz del Pi, peñas l’Alfàs del Pi, penyes, fiestas Alfaz, fiestas l’Alfàs, programa de fiestas, Mayorales, eventos, actividades y noticias festeras" },
+      { title: "festalfàs | Peñas, fiestas y eventos de l’Alfàs del Pi" },
+      { name: "description", content: "Descubre las peñas, fiestas, eventos y noticias de l’Alfàs del Pi. Toda la comunidad festera en un mismo lugar." },
+      { name: "keywords", content: "festalfàs, peñas l’Alfàs del Pi, penyes, fiestas, eventos y noticias festeras" },
       { name: "robots", content: "index, follow, max-image-preview:large" },
-      { property: "og:title", content: "PENYERA: guía de peñas y fiestas de l’Alfàs del Pi" },
+      { property: "og:title", content: "festalfàs: peñas y fiestas de l’Alfàs del Pi" },
       { property: "og:description", content: "Descubre las peñas, sigue las fiestas, consulta actividades y mantente al día de la actualidad festera de l’Alfàs del Pi." },
-      { property: "og:url", content: "https://pixel-perfect-match-ten-tau.vercel.app/" },
       { property: "og:type", content: "website" },
-      { property: "og:site_name", content: "PENYERA" },
+      { property: "og:site_name", content: "festalfàs" },
       { property: "og:locale", content: "es_ES" },
-      { name: "twitter:title", content: "PENYERA | Peñas, fiestas y programa de l’Alfàs del Pi" },
-      { name: "twitter:description", content: "Toda la actualidad de las peñas y las fiestas de l’Alfàs del Pi (Alfaz del Pi): programa festero, Mayorales, eventos, actividades, noticias y comunidad." },
+      { name: "twitter:title", content: "festalfàs | Peñas, fiestas y eventos de l’Alfàs del Pi" },
+      { name: "twitter:description", content: "Toda la actualidad de las peñas, fiestas, eventos y noticias de l’Alfàs del Pi." },
       { name: "twitter:card", content: "summary_large_image" },
-    ],
-    links: [
-      { rel: "canonical", href: "https://pixel-perfect-match-ten-tau.vercel.app/" },
     ],
   }),
   component: Home,
@@ -405,7 +402,8 @@ function Home() {
   const [guestMode, setGuestMode] = useState(false);
   const [showWelcomePreview, setShowWelcomePreview] = useState(false);
   const [penyaAccessNotice, setPenyaAccessNotice] = useState(false);
-  const esAdminWeb = String(accountUser?.email || "").trim().toLowerCase() === "alexgomezanderson14@gmail.com";
+  const emailCuenta = String(accountUser?.email || accountUser?.user_metadata?.email || "").trim().toLowerCase();
+  const esAdminWeb = ["alexgomezanderson14@gmail.com", "gomezandersonalex@gmail.com"].includes(emailCuenta);
   const puedeGestionarPenya = (penyaId: string) => esAdminWeb || (penyaMembership?.estado === "aprobado" && String(penyaMembership?.penya_id) === String(penyaId));
   const avisarAccesoPenya = () => setPenyaAccessNotice(true);
   const [accountMode, setAccountMode] = useState<"register"|"login">("register");
@@ -483,7 +481,7 @@ function Home() {
   const [shareReminder, setShareReminder] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [selectedPenya, setSelectedPenya] = useState<PenyaDb | null>(null);
-  const selectedPenyaFoto = selectedPenya?.foto || "";
+  const selectedPenyaFoto = selectedPenya?.foto || (selectedPenya ? penyaCardSettings[String(selectedPenya.id)]?.logo_url || "" : "");
   const selectedPenyaLogo = selectedPenyaFoto;
   const [penyaDetailFullscreen, setPenyaDetailFullscreen] = useState(false);
   const [mapPenyaPreview, setMapPenyaPreview] = useState(false);
@@ -1004,17 +1002,41 @@ function Home() {
   }, []);
 
   const cargar = useCallback(async () => {
-    const [penyaResult, { data: actosData }, { data: eventosData }, { data: contentData }, { data: penyaPhotosData }] = await Promise.all([
-      supabase.from("penyes").select("id,nombre,direccion,lat,lng,foto_url,tipo_musica,tiene_evento,instagram,informacion,estado,miembros_actuales").eq("estado","aprobada").order("nombre"),
-      supabase.from("actos").select("*").eq("publicado",true).order("dia").order("hora"),
-      supabase.from("eventos").select("*").eq("publicado",true).order("dia").order("hora"),
-      supabase.from("site_content").select("clave,valor"),
-      supabase.from("penya_fotos").select("id,penya_id,url,destacada,visible"),
-    ]);
-    let data: any[] | null = penyaResult.data as any[] | null;
-    if (penyaResult.error) {
-      const legacyPenyes = await supabase.from("penyes").select("id,nombre,direccion,lat,lng,foto_url,tipo_musica,tiene_evento,informacion,estado").eq("estado","aprobada").order("nombre");
-      data = legacyPenyes.data?.map((p) => ({ ...p, instagram: "" })) ?? null;
+    let data: any[] | null = null;
+    let actosData: any[] | null = null;
+    let eventosData: any[] | null = null;
+    let contentData: any[] | null = null;
+    let penyaPhotosData: any[] | null = null;
+    // Cloudflare D1 es la fuente principal de datos públicos. Supabase queda
+    // temporalmente como respaldo mientras se termina la migración de cuentas.
+    try {
+      const response = await fetch("/api/public-data", { cache: "no-store" });
+      if (response.ok) {
+        const payload = await response.json() as any;
+        if (Array.isArray(payload.penyes)) data = payload.penyes;
+        if (Array.isArray(payload.actos)) actosData = payload.actos;
+        if (Array.isArray(payload.eventos)) eventosData = payload.eventos;
+        if (Array.isArray(payload.site_content)) contentData = payload.site_content;
+        if (Array.isArray(payload.penya_fotos)) penyaPhotosData = payload.penya_fotos;
+      }
+    } catch { /* Se intenta el respaldo legado si D1 aún no está disponible. */ }
+    if (data === null) {
+      const [penyaResult, actosResult, eventosResult, contentResult, photosResult] = await Promise.all([
+        supabase.from("penyes").select("id,nombre,direccion,lat,lng,foto_url,tipo_musica,tiene_evento,instagram,informacion,estado,miembros_actuales").eq("estado","aprobada").order("nombre"),
+        supabase.from("actos").select("*").eq("publicado",true).order("dia").order("hora"),
+        supabase.from("eventos").select("*").eq("publicado",true).order("dia").order("hora"),
+        supabase.from("site_content").select("clave,valor"),
+        supabase.from("penya_fotos").select("id,penya_id,url,destacada,visible"),
+      ]);
+      data = penyaResult.data as any[] | null;
+      actosData = actosResult.data;
+      eventosData = eventosResult.data;
+      contentData = contentResult.data;
+      penyaPhotosData = photosResult.data;
+      if (penyaResult.error) {
+        const legacyPenyes = await supabase.from("penyes").select("id,nombre,direccion,lat,lng,foto_url,tipo_musica,tiene_evento,informacion,estado").eq("estado","aprobada").order("nombre");
+        data = legacyPenyes.data?.map((p) => ({ ...p, instagram: "" })) ?? null;
+      }
     }
     const filas = actosData ?? [];
     // Los actos guardados se conservan en la base de datos. El programa de 2026
@@ -1054,7 +1076,10 @@ function Home() {
       try { localStorage.setItem("festalfas-map-points-cache", JSON.stringify(cleanPoints)); } catch { /* Caché opcional. */ }
     } catch { setMapPoints([]); }
     if (content["hero_image_path"]) {
-      const heroUrl = content["hero_image_path"].startsWith("http") ? content["hero_image_path"] : supabase.storage.from("penyes").getPublicUrl(content["hero_image_path"]).data.publicUrl;
+      const heroPath = content["hero_image_path"].trim();
+      const heroUrl = heroPath.startsWith("http://") || heroPath.startsWith("https://") || heroPath.startsWith("/")
+        ? heroPath
+        : supabase.storage.from("penyes").getPublicUrl(heroPath).data.publicUrl;
       setHeroImage(heroUrl);
       try { localStorage.setItem("festalfas-hero-image", heroUrl); } catch { /* La portada sigue disponible desde el servidor. */ }
     } else {
@@ -1067,7 +1092,11 @@ function Home() {
       .filter((p:any) => p && p.id != null && String(p.nombre ?? "").trim().length > 0 && (!p.estado || p.estado === "aprobada"))
       .map((p:any) => {
         const fotoUrl = typeof p.foto_url === "string" ? p.foto_url.trim() : "";
-        const foto = fotoUrl ? (fotoUrl.startsWith("http") ? fotoUrl : supabase.storage.from("penyes").getPublicUrl(fotoUrl).data.publicUrl) : "";
+        const foto = fotoUrl
+          ? fotoUrl.startsWith("http://") || fotoUrl.startsWith("https://") || fotoUrl.startsWith("/")
+            ? fotoUrl
+            : supabase.storage.from("penyes").getPublicUrl(fotoUrl).data.publicUrl
+          : "";
         const catalogoOriginal=catalogoPenyesHistorico.find((item)=>claveCatalogoPenya(item.nombre)===claveCatalogoPenya(p.nombre));const memberCount=Object.prototype.hasOwnProperty.call(memberCountSettings,String(p.id))?memberCountSettings[String(p.id)]:p.miembros_actuales??null;return { ...p, id: String(p.id), nombre: String(p.nombre).trim(), foto, direccion: p.direccion ?? "", tipo_musica: p.tipo_musica ?? "Variada", instagram: p.instagram ?? "", informacion: p.informacion ?? "", miembros_actuales: memberCount, asociada: catalogoOriginal?.asociada ?? true, color: catalogoOriginal?.color };
       });
     const nombresExistentes = new Set(penyesExistentes.map((p:any) => claveCatalogoPenya(p.nombre)));
@@ -1088,13 +1117,9 @@ function Home() {
     } catch { /* Se cargarán los datos actuales del servidor. */ }
     void cargar();
   }, [cargar]);
-  // Mantiene el directorio sincronizado cuando una solicitud pasa de pendiente
-  // a aprobada desde /admin o cuando se modifica una ficha en otra pestaña.
+  // D1 no ofrece el canal Realtime de Supabase. Actualizamos los datos
+  // públicos al volver a la pestaña para mantener el directorio al día.
   useEffect(() => {
-    const channel = supabase
-      .channel("public-penyes-directory")
-      .on("postgres_changes", { event: "*", schema: "public", table: "penyes" }, () => { void cargar(); })
-      .subscribe();
     const refreshWhenVisible = () => {
       if (document.visibilityState === "visible") void cargar();
     };
@@ -1103,7 +1128,6 @@ function Home() {
     return () => {
       window.removeEventListener("focus", refreshWhenVisible);
       document.removeEventListener("visibilitychange", refreshWhenVisible);
-      void supabase.removeChannel(channel);
     };
   }, [cargar]);
   useEffect(() => {
@@ -1319,10 +1343,10 @@ function Home() {
   const todos: Lugar[] = useMemo(() => [
     ...lugaresFijos,
     ...mapPoints,
-    ...penyes.filter((p) => p.lat != null && p.lng != null).map((p) => ({ id: p.id, categoria: "penya" as const, nombre: p.nombre, descripcion: p.direccion ?? "", lat: Number(p.lat), lng: Number(p.lng), foto: p.foto, fotoZoom: penyaProfileLogoSettings[p.id]?.zoom ?? 100, fotoX: penyaProfileLogoSettings[p.id]?.x ?? 50, fotoY: penyaProfileLogoSettings[p.id]?.y ?? 50, esMayorales: String(p.id) === String(mayoralesPenyaId) })),
+    ...penyes.filter((p) => p.lat != null && p.lng != null).map((p) => ({ id: p.id, categoria: "penya" as const, nombre: p.nombre, descripcion: p.direccion ?? "", lat: Number(p.lat), lng: Number(p.lng), foto: p.foto || penyaCardSettings[String(p.id)]?.logo_url || "", fotoZoom: penyaProfileLogoSettings[p.id]?.zoom ?? 100, fotoX: penyaProfileLogoSettings[p.id]?.x ?? 50, fotoY: penyaProfileLogoSettings[p.id]?.y ?? 50, esMayorales: String(p.id) === String(mayoralesPenyaId) })),
     ...actos.filter((a) => a.lat != null && a.lng != null && eventoSigueActivo(a,now)).map((a) => ({ id: "acto-" + a.id, categoria: a.tipo as Categoria, nombre: a.titulo, descripcion: a.descripcion || a.lugar || "", lat: Number(a.lat), lng: Number(a.lng), dia:a.dia, hora:a.hora, detalleId:"acto-"+a.id })),
     ...eventosActivos.filter((e) => e.lat != null && e.lng != null).map((e) => ({ id: "evento-" + e.id, categoria: "evento" as const, nombre: e.titulo, descripcion: e.descripcion || e.lugar || "", lat: Number(e.lat), lng: Number(e.lng), dia:e.dia, hora:e.hora, detalleId:"evento-"+e.id })),
-  ], [penyes, actos, eventosActivos, mapPoints, now, penyaProfileLogoSettings, mayoralesPenyaId]);
+  ], [penyes, actos, eventosActivos, mapPoints, now, penyaProfileLogoSettings, penyaCardSettings, mayoralesPenyaId]);
 
   const visibles = useMemo(() => todos.filter((l) => (!cat || l.categoria === cat) && l.nombre.toLowerCase().includes(q.toLowerCase())), [todos, cat, q]);
 
@@ -1468,7 +1492,7 @@ function Home() {
         })}
         <span aria-hidden="true" className={"pointer-events-none absolute inset-y-1 left-1 z-0 w-[calc((100%-8px)/4)] rounded-full border border-white/35 shadow-[0_5px_18px_rgba(18,35,47,.18),0_1px_4px_rgba(255,255,255,.2)_inset] backdrop-blur-2xl transition-transform duration-300 ease-[cubic-bezier(.22,.61,.36,1)] "+(currentPage==="info"?"opacity-0":"")} style={{backgroundColor:mayoralesPrimaryColor,transform:"translateX(calc("+(["home","penyes","eventos","noticias"].indexOf(currentPage)*100)+"%))"}}/>
       </nav>
-      {!selectedPenya&&<button type="button" onClick={()=>{if(currentPage==="info"){setSettingsClosing(true);window.setTimeout(()=>{setCurrentPage("home");setSettingsClosing(false);},220);}else{setSettingsClosing(false);setCurrentPage("info");window.scrollTo({top:0,behavior:"smooth"});}}} aria-label={currentPage==="info"?"Cerrar ajustes":"Abrir ajustes"} title="Ajustes" className="fixed right-3 top-[calc(env(safe-area-inset-top)+12px)] z-[2147483001] grid h-11 w-11 place-items-center rounded-full border border-white/35 bg-[rgba(23,63,82,.34)] text-white shadow-md backdrop-blur-2xl [backdrop-filter:blur(18px)_saturate(145%)] transition hover:rotate-12 hover:bg-[rgba(23,63,82,.58)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white sm:right-6 sm:top-[calc(env(safe-area-inset-top)+16px)] sm:h-12 sm:w-12">
+      {!selectedPenya && !mapFullscreen && fotoAmpliada===null && !noticiaSeleccionada && !brandInfoOpen && !showWelcomePreview && !managingPenyaPhotos && !editingPenyaProfile && !penyaGalleryOpen && penyaFotoAmpliada===null && !mapPenyaPreview && !showPenyaJoinDialog && <button type="button" onClick={()=>{if(currentPage==="info"){setSettingsClosing(true);window.setTimeout(()=>{setCurrentPage("home");setSettingsClosing(false);},220);}else{setSettingsClosing(false);setCurrentPage("info");window.scrollTo({top:0,behavior:"smooth"});}}} aria-label={currentPage==="info"?"Cerrar ajustes":"Abrir ajustes"} title="Ajustes" className="fixed right-3 top-[calc(env(safe-area-inset-top)+12px)] z-[2147483001] grid h-11 w-11 place-items-center rounded-full border border-white/35 bg-[rgba(23,63,82,.34)] text-white shadow-md backdrop-blur-2xl [backdrop-filter:blur(18px)_saturate(145%)] transition hover:rotate-12 hover:bg-[rgba(23,63,82,.58)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white sm:right-6 sm:top-[calc(env(safe-area-inset-top)+16px)] sm:h-12 sm:w-12">
         <svg viewBox="0 0 24 24" className="h-5 w-5 sm:h-[22px] sm:w-[22px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10.2 2.8h3.6l.55 2.05a7.6 7.6 0 0 1 1.55.9l2.02-.62 1.8 3.12-1.48 1.52c.12.58.12 1.18 0 1.76l1.48 1.52-1.8 3.12-2.02-.62a7.6 7.6 0 0 1-1.55.9l-.55 2.05h-3.6l-.55-2.05a7.6 7.6 0 0 1-1.55-.9l-2.02.62-1.8-3.12 1.48-1.52a4.4 4.4 0 0 1 0-1.76L4.28 8.23l1.8-3.12 2.02.62a7.6 7.6 0 0 1 1.55-.9z"/><circle cx="12" cy="10.65" r="2.65"/></svg>
         {unreadNotifications.length>0&&<span className="absolute right-0.5 top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-red-500" aria-label="Hay notificaciones sin leer"/>}
       </button>}
@@ -1476,7 +1500,7 @@ function Home() {
       {fotoAmpliada!==null&&noticiaImagenes[fotoAmpliada]&&<div role="dialog" aria-modal="true" aria-label="Fotografía ampliada" className="fixed inset-0 z-[7000] festalfas-modal-backdrop flex items-center justify-center p-3 animate-in fade-in duration-200" onClick={()=>setFotoAmpliada(null)}><button type="button" onClick={()=>setFotoAmpliada(null)} aria-label="Cerrar fotografía" className="absolute right-4 top-4 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-3xl text-white transition hover:rotate-90 hover:bg-white/25">×</button><button type="button" aria-label="Fotografía anterior" onClick={e=>{e.stopPropagation();setFotoAmpliada((fotoAmpliada-1+noticiaImagenes.length)%noticiaImagenes.length);}} className="absolute left-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-3xl text-white transition hover:scale-110 hover:bg-white/25 sm:left-5">‹</button><div className="flex max-h-full max-w-full flex-col items-center gap-3" onClick={e=>e.stopPropagation()}><img src={noticiaImagenes[fotoAmpliada]} alt={noticiaSeleccionada?.titulo+" · foto "+(fotoAmpliada+1)} style={{width:"min(96vw, 1800px)",height:"min(86svh, 1200px)"}} width={1800} height={1200} loading="eager" fetchPriority="high" decoding="async" draggable={false} className="max-h-[86svh] max-w-[96vw] rounded-lg object-contain shadow-2xl animate-in zoom-in-95 duration-300"/><div className="flex items-center gap-3 text-sm font-semibold text-white"><span>{fotoAmpliada+1} / {noticiaImagenes.length}</span><a href={noticiaImagenes[fotoAmpliada]} download target="_blank" rel="noopener noreferrer" onClick={e=>e.stopPropagation()} className="rounded-full border border-white/30 bg-white/15 px-4 py-2 transition hover:scale-105 hover:bg-white/25">↓ Descargar foto</a></div></div><button type="button" aria-label="Fotografía siguiente" onClick={e=>{e.stopPropagation();setFotoAmpliada((fotoAmpliada+1)%noticiaImagenes.length);}} className="absolute right-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-3xl text-white transition hover:scale-110 hover:bg-white/25 sm:right-5">›</button></div>}
       {currentPage==="home" && <>
       <section className="home-hero relative left-1/2 flex min-h-[100svh] w-screen max-w-none -translate-x-1/2 items-end overflow-hidden">
-        {heroImage ? <img src={heroImage} alt="Portada de las fiestas de l'Alfàs del Pi" width={1920} height={1280} loading="eager" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-300" style={{transform:"scale("+(Number(siteContent["hero_image_scale"]||100)/100)+")"}} /> : <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-br from-[#173f52] via-[#236579] to-[#d4af37]" />}
+        <img src={heroImage || heroFiestas} onError={() => { if (heroImage) setHeroImage(""); }} alt="Portada de las fiestas de l'Alfàs del Pi" width={1920} height={1280} loading="eager" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-300" style={{transform:"scale("+(Number(siteContent["hero_image_scale"]||100)/100)+")"}} />
         <div className="absolute inset-0 bg-gradient-to-t from-brown/90 via-brown/20 to-transparent" />
         <div className="relative mx-auto w-full max-w-[min(96vw,1600px)] px-4 pb-9 sm:px-5 sm:pb-16">
           <div className="rise relative mb-4 aspect-[988/232] w-full max-w-[min(100%,880px)] min-w-0">
@@ -1767,7 +1791,7 @@ function Home() {
       
 {currentPage==="info" && <main className={"mx-auto min-h-[75vh] w-full max-w-6xl space-y-8 px-3 pb-32 pt-5 sm:px-5 sm:pt-8 "+(settingsClosing?"animate-out fade-out slide-out-to-top-2 duration-200":"animate-in fade-in slide-in-from-top-2 duration-300")}>
         <section aria-labelledby="settings-title" className="space-y-6">
-          {esAdminWeb && <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/15 bg-primary/[.035] p-4"><div><p className="text-sm font-extrabold text-primary">Pantalla inicial</p><p className="mt-1 text-xs text-muted-foreground">Previsualiza cómo verán la bienvenida los usuarios que todavía no se han identificado.</p></div><button type="button" onClick={()=>setShowWelcomePreview(true)} className="rounded-full bg-primary px-4 py-2.5 text-xs font-extrabold text-primary-foreground shadow-sm">Ver pantalla inicial</button></section>}
+          {esAdminWeb && <section aria-label="Acceso de administración" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-primary/25 bg-primary/[.06] p-4 shadow-sm"><div><p className="text-sm font-extrabold text-primary">Administración de festalfàs</p><p className="mt-1 text-xs text-muted-foreground">Cuenta administradora: {emailCuenta}. Para entrar tendrás que confirmar de nuevo la contraseña.</p></div><div className="flex flex-wrap gap-2"><a href="/admin" className="inline-flex items-center justify-center rounded-full bg-primary px-5 py-3 text-xs font-extrabold text-primary-foreground shadow-sm">Entrar a administración</a><button type="button" onClick={()=>setShowWelcomePreview(true)} className="rounded-full border border-primary/20 bg-background px-4 py-2.5 text-xs font-extrabold text-primary">Ver pantalla inicial</button></div></section>}
           <WhatsNewAnnouncement userKey={accountUser?.email} config={siteContent} penyes={penyes.map((penya)=>({id:String(penya.id),nombre:penya.nombre,foto:penya.foto||penyaCardSettings[penya.id]?.logo_url||(penya as any).logo_url||"",color:penyaCardSettings[penya.id]?.color||penya.color||"",title:penyaCardSettings[penya.id]?.title||penya.nombre}))} />
           <div className="rounded-[1.75rem] border border-primary/15 bg-gradient-to-br from-card via-card to-primary/[.06] p-5 shadow-sm sm:p-7"><div className="flex items-center gap-3"><span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary" aria-hidden="true"><svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1a1.8 1.8 0 0 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 0 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 0 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-.9-3h-.2a1.8 1.8 0 0 1 0-3.6h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 0 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 0 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.1a1.8 1.8 0 0 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 0 1 0 3.6h-.2a1.8 1.8 0 0 0-.9 3Z"/></svg></span><div><p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-primary">Tu espacio personal</p><h1 id="settings-title" className="mt-0.5 text-3xl font-black text-primary sm:text-4xl">Ajustes</h1></div></div><p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">Gestiona tu cuenta, tu peña y cómo quieres utilizar PENYERA. Pertenecer a una peña es lo que te da permiso para gestionarla.</p><nav aria-label="Secciones de ajustes" className="mt-5 flex flex-wrap gap-2"><a href="#account-settings" className="rounded-full border border-border bg-background/80 px-3.5 py-2 text-xs font-bold text-primary transition hover:border-primary/40"><span className="inline-flex items-center gap-2"><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 19a6.5 6.5 0 0 1 13 0"/></svg>Mi cuenta</span></a><a href="#preferences-settings" className="rounded-full border border-border bg-background/80 px-3.5 py-2 text-xs font-bold text-primary transition hover:border-primary/40"><span className="inline-flex items-center gap-2"><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Preferencias</span></a><a href="#notifications-settings-title" className="rounded-full border border-border bg-background/80 px-3.5 py-2 text-xs font-bold text-primary transition hover:border-primary/40"><span className="inline-flex items-center gap-2"><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>Notificaciones</span></a><a href="#feedback-settings-title" className="rounded-full border border-border bg-background/80 px-3.5 py-2 text-xs font-bold text-primary transition hover:border-primary/40"><span className="inline-flex items-center gap-2"><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11.5h8M8 8.5h5"/></svg>Ayuda</span></a></nav></div>
           <div className="grid items-start gap-4 xl:grid-cols-2">
@@ -1879,7 +1903,7 @@ function Home() {
               </Suspense>
             </ClientOnly>
           </div>
-          <button type="button" onClick={() => setMapFullscreen(false)} className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-[100000] rounded-full border border-white bg-white px-5 py-3 text-sm font-bold text-[#173f52] shadow-xl">✕ Cerrar mapa</button>
+          <button type="button" onClick={() => setMapFullscreen(false)} className="absolute left-4 top-[max(1rem,env(safe-area-inset-top))] z-[100000] rounded-full border border-white bg-white px-5 py-3 text-sm font-bold text-[#173f52] shadow-xl">✕ Cerrar mapa</button>
         </div>, document.body
       )}
       {<footer className="space-y-4 px-5 pb-32 text-center text-sm text-muted-foreground">

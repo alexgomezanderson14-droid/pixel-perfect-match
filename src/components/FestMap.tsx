@@ -47,6 +47,57 @@ function loadMapLibre(): Promise<MapLibreApi> {
 const icons: Record<string, string> = { penya: "★", actuacion: "♪", evento: "●", recinto: "◆", servicio: "+" };
 const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
+function addCurrentCadastreBuildings(map: any) {
+  // Huellas oficiales de edificios de la Dirección General del Catastro.
+  // El WMS devuelve cartografía vigente, no modelos 3D ni edificios aproximados de OSM.
+  const sourceId = "festalfas-catastro-buildings";
+  const layerId = "festalfas-catastro-building-footprints";
+  if (map.getSource(sourceId) || map.getLayer(layerId)) return;
+  const wms = "https://ovc.catastro.meh.es/cartografia/INSPIRE/spadgcwms.aspx?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=BU.Building&STYLES=ELFCadastre&SRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=256&HEIGHT=256&FORMAT=image/png&TRANSPARENT=TRUE";
+  map.addSource(sourceId, { type: "raster", tiles: [wms], tileSize: 256, attribution: "Cartografía catastral · Dirección General del Catastro" });
+  const firstSymbol = map.getStyle().layers.find((layer: any) => layer.type === "symbol")?.id;
+  map.addLayer({
+    id: layerId,
+    type: "raster",
+    source: sourceId,
+    minzoom: 14.2,
+    paint: { "raster-opacity": 0.52, "raster-fade-duration": 120 },
+  }, firstSymbol);
+}
+
+function applyFestAlfasCartography(map: any) {
+  // Se inspeccionan los filtros reales del estilo Voyager: todas las vías trunk
+  // pasan a neutro; las autopistas (motorway) conservan su amarillo.
+  map.getStyle().layers.forEach((layer: any) => {
+    if (layer["source-layer"] === "transportation" && layer.type === "line") {
+      const filter = JSON.stringify(layer.filter || []);
+      if (filter.includes('"trunk"') && !filter.includes('"motorway"')) {
+        map.setPaintProperty(layer.id, "line-color", "#e8e4dc");
+      }
+    }
+    if (layer.type !== "fill") return;
+    if (layer["source-layer"] === "landcover") {
+      map.setPaintProperty(layer.id, "fill-color", "#cfe3bf");
+    } else if (layer["source-layer"] === "park") {
+      map.setPaintProperty(layer.id, "fill-color", "#c5dfb2");
+    } else if (layer["source-layer"] === "landuse" && JSON.stringify(layer.filter || []).match(/grass|recreation_ground|park|garden/)) {
+      map.setPaintProperty(layer.id, "fill-color", "#cfe3bf");
+    }
+  });
+
+  // Volumen gráfico discreto para los edificios vectoriales de fondo.
+  if (map.getLayer("building")) {
+    map.setPaintProperty("building", "fill-color", "#d4c7b7");
+    map.setPaintProperty("building", "fill-opacity", ["interpolate", ["linear"], ["zoom"], 14.2, 0, 15.2, 0.9]);
+  }
+  if (map.getLayer("building-top")) {
+    map.setPaintProperty("building-top", "fill-color", "#f2e9dc");
+    map.setPaintProperty("building-top", "fill-outline-color", "#e0d2c1");
+    map.setPaintProperty("building-top", "fill-translate", [-2, -2]);
+    map.setPaintProperty("building-top", "fill-opacity", ["interpolate", ["linear"], ["zoom"], 14.2, 0, 15.2, 1]);
+  }
+}
+
 export default function FestMap({
   lugares,
   focusId,
@@ -86,12 +137,12 @@ export default function FestMap({
       mapApi.current = api;
       const instance = new api.Map({
         container: el.current,
-        style: "https://styles.maptoolkit.org/summer-3d.json",
+        style: "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json",
         center: [-0.103, 38.580],
         zoom: window.matchMedia("(max-width: 639px)").matches ? 14.7 : 15.0,
-        pitch: window.matchMedia("(max-width: 639px)").matches ? 32 : 54,
-        bearing: -12,
-        maxPitch: 62,
+        pitch: 0,
+        bearing: 0,
+        maxPitch: 0,
         minZoom: 13.6,
         maxZoom: 19,
         maxBounds: [[-0.132, 38.548], [-0.028, 38.626]],
@@ -103,26 +154,12 @@ export default function FestMap({
         canvasContextAttributes: { antialias: window.innerWidth > 700 && (window.devicePixelRatio || 1) <= 1.5 },
       });
       map.current = instance;
-      instance.addControl(new api.NavigationControl({ visualizePitch: true }), "top-right");
+      instance.addControl(new api.NavigationControl({ visualizePitch: false }), "top-right");
       instance.on("load", () => {
         if (cancelled || !map.current) return;
-        // Refuerzo de edificios 3D con huellas reales de OpenStreetMap (Maptoolkit).
-        if (!instance.getSource("festalfas-buildings")) {
-          instance.addSource("festalfas-buildings", { type: "vector", url: "https://tiles.maptoolkit.org/buildings.json", attribution: "© OpenStreetMap contributors · © Maptoolkit" });
-        }
-        // Insertar los edificios 3D debajo de las etiquetas del mapa cuando exista una capa de texto.
-        const labelLayer = instance.getStyle().layers?.find((layer: any) => layer.type === "symbol" && layer.layout?.["text-field"])?.id;
-        if (!instance.getLayer("festalfas-3d-buildings")) {
-          instance.addLayer({
-            id: "festalfas-3d-buildings", source: "festalfas-buildings", "source-layer": "buildings2d", type: "fill-extrusion", minzoom: 12.5,
-            paint: {
-              "fill-extrusion-color": ["match", ["get", "building"], "church", "#e8d6b7", "school", "#d9c6a5", "commercial", "#d8c6b9", "retail", "#e4d0b6", "industrial", "#c9c8bd", "#eadfce"],
-              "fill-extrusion-height": ["max", 5, ["coalesce", ["to-number", ["get", "height"]], ["to-number", ["get", "building:height"]], ["+", ["*", ["to-number", ["get", "building:levels"], 2], 3.2], ["to-number", ["get", "roof:height"], 0]], 7.5]],
-              "fill-extrusion-base": ["coalesce", ["to-number", ["get", "min_height"]], ["*", ["to-number", ["get", "building:min_level"], 0], 3.2], 0],
-              "fill-extrusion-opacity": 0.98, "fill-extrusion-vertical-gradient": true
-            }
-          }, labelLayer);
-        }
+        // Cartografía plana, más verde y con volumen gráfico; no toca coordenadas ni marcadores.
+        applyFestAlfasCartography(instance);
+        addCurrentCadastreBuildings(instance);
         setMapReady(true);
       });
       instance.on("click", (event: any) => pickRef.current?.(event.lngLat.lat, event.lngLat.lng));
@@ -132,7 +169,7 @@ export default function FestMap({
       });
       resizeObserver.observe(el.current);
     }).catch((error) => {
-      console.error("No se pudo iniciar el mapa 3D de FestAlfàs", error);
+      console.error("No se pudo iniciar el mapa de FestAlfàs", error);
       if (el.current && !cancelled) el.current.innerHTML = '<div class="flex h-full items-center justify-center rounded-2xl bg-[#eaf0ef] p-5 text-center text-sm font-semibold text-[#52666b]">No se ha podido cargar el mapa. Comprueba tu conexión e inténtalo de nuevo.</div>';
     });
     return () => {
@@ -173,9 +210,9 @@ export default function FestMap({
       const initial = esc((l.nombre.trim().charAt(0) || "•").toLocaleUpperCase("es"));
       const markerHtml = l.categoria === "penya"
         ? showCrown
-          ? `<div style="position:relative;width:56px;height:56px;display:flex;align-items:center;justify-content:center;border:3px solid #D4AF37;border-radius:50%;padding:2px;box-sizing:border-box;background:#D4AF37;box-shadow:0 2px 8px rgba(0,0,0,.38);"><div style="width:46px;height:46px;box-sizing:border-box;overflow:hidden;display:flex;align-items:center;justify-content:center;border:3px solid #fff;border-radius:50%;background:#fff;color:#173f52;font-size:22px;font-weight:900;line-height:1;">${l.foto ? `<img src="${esc(l.foto)}" alt="" loading="lazy" referrerpolicy="no-referrer" style="display:block;width:100%;height:100%;object-fit:cover;border:0;border-radius:50%;margin:0;padding:0;${profilePhotoStyle}" />` : initial}</div><span aria-hidden="true" style="position:absolute;top:-2px;right:-3px;width:23px;height:23px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:2px solid #fff;border-radius:50%;background:#D4AF37;color:#3B2A0A;font-size:14px;font-weight:900;line-height:1;box-shadow:0 2px 5px #0005;">♛</span></div>`
+          ? `<div style="position:relative;width:56px;height:56px;display:flex;align-items:center;justify-content:center;border:3px solid #D4AF37;border-radius:50%;padding:2px;box-sizing:border-box;background:#D4AF37;box-shadow:0 2px 8px rgba(0,0,0,.38);"><div style="width:46px;height:46px;box-sizing:border-box;overflow:hidden;display:flex;align-items:center;justify-content:center;border:3px solid #fff;border-radius:50%;background:#fff;color:#173f52;font-size:22px;font-weight:900;line-height:1;">${l.foto ? `<img src="${esc(l.foto)}" alt="" loading="eager" decoding="async" referrerpolicy="no-referrer" style="display:block;width:100%;height:100%;object-fit:cover;border:0;border-radius:50%;margin:0;padding:0;${profilePhotoStyle}" />` : initial}</div><span aria-hidden="true" style="position:absolute;top:-2px;right:-3px;width:23px;height:23px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:2px solid #fff;border-radius:50%;background:#D4AF37;color:#3B2A0A;font-size:14px;font-weight:900;line-height:1;box-shadow:0 2px 5px #0005;">♛</span></div>`
           : l.foto
-            ? `<div style="width:50px;height:50px;box-sizing:border-box;overflow:hidden;border-radius:50%;border:4px solid #fff;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35);padding:0;display:block;"><img src="${esc(l.foto)}" alt="" loading="lazy" referrerpolicy="no-referrer" style="display:block;width:100%;height:100%;object-fit:cover;border:0;border-radius:50%;margin:0;padding:0;${profilePhotoStyle}" /></div>`
+            ? `<div style="width:50px;height:50px;box-sizing:border-box;overflow:hidden;border-radius:50%;border:4px solid #fff;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35);padding:0;display:block;"><img src="${esc(l.foto)}" alt="" loading="eager" decoding="async" referrerpolicy="no-referrer" style="display:block;width:100%;height:100%;object-fit:cover;border:0;border-radius:50%;margin:0;padding:0;${profilePhotoStyle}" /></div>`
             : `<div style="width:50px;height:50px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:50%;border:4px solid #fff;background:#fff;color:#173f52;font-size:22px;font-weight:900;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.35);">${initial}</div>`
         : `<div class="fest-pin fest-pin-${esc(l.categoria)}">${icons[l.categoria] || "•"}</div>`;
       const element = document.createElement("div");
@@ -236,7 +273,7 @@ export default function FestMap({
     if (!marker) return;
     lastFocusedId.current = focusId;
     instance.stop();
-    instance.easeTo({ center: marker.getLngLat(), zoom: 17, pitch: window.matchMedia("(max-width: 639px)").matches ? 34 : 54, duration: 650 });
+    instance.easeTo({ center: marker.getLngLat(), zoom: 17, pitch: 0, duration: 650 });
     marker.togglePopup?.();
   }, [focusId, lugares, mapReady]);
 
