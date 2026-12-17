@@ -1112,13 +1112,9 @@ function Home() {
     } catch { /* Se cargarán los datos actuales del servidor. */ }
     void cargar();
   }, [cargar]);
-  // Mantiene el directorio sincronizado cuando una solicitud pasa de pendiente
-  // a aprobada desde /admin o cuando se modifica una ficha en otra pestaña.
+  // D1 no ofrece el canal Realtime de Supabase. Actualizamos los datos
+  // públicos al volver a la pestaña para mantener el directorio al día.
   useEffect(() => {
-    const channel = supabase
-      .channel("public-penyes-directory")
-      .on("postgres_changes", { event: "*", schema: "public", table: "penyes" }, () => { void cargar(); })
-      .subscribe();
     const refreshWhenVisible = () => {
       if (document.visibilityState === "visible") void cargar();
     };
@@ -1127,7 +1123,6 @@ function Home() {
     return () => {
       window.removeEventListener("focus", refreshWhenVisible);
       document.removeEventListener("visibilitychange", refreshWhenVisible);
-      void supabase.removeChannel(channel);
     };
   }, [cargar]);
   useEffect(() => {
