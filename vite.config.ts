@@ -15,21 +15,7 @@ export default defineConfig({
     // Keep the existing SSR error wrapper.
     server: { entry: "server" },
   },
-  nitro: isVercel
-    ? { preset: "vercel" }
-    : {
-        cloudflare: {
-          // Nitro genera su propio wrangler.json en .output/server.
-          // Declaramos D1 aquí para que el binding no se pierda al desplegar.
-          wrangler: {
-            d1_databases: [
-              {
-                binding: "DB",
-                database_name: "festalfas-db",
-                database_id: "30f3e4da-d4bc-47d7-9d26-0e66778832f3",
-              },
-            ],
-          },
-        },
-      },
+  // D1 is declared only in wrangler.jsonc. Declaring it again in Nitro's
+  // inline Wrangler config makes the generated config contain duplicate DB bindings.
+  ...(isVercel ? { nitro: { preset: "vercel" } } : {}),
 });
