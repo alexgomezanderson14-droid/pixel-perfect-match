@@ -85,7 +85,9 @@ function parseCatastroGml(xmlText: string): GeoJSON.FeatureCollection<GeoJSON.Po
   return { type: "FeatureCollection", features };
 }
 
+let catastroRequestSequence = 0;
 async function loadCatastroBuildings(map: any) {
+  const requestSequence = ++catastroRequestSequence;
   const bounds = map.getBounds();
   const toMercator = (lng: number, lat: number) => {
     const x = (lng * 20037508.342789244) / 180;
@@ -109,6 +111,7 @@ async function loadCatastroBuildings(map: any) {
     }
   }
   const collections = await Promise.all(jobs);
+  if (requestSequence !== catastroRequestSequence) return;
   const features = collections.flatMap((collection) => collection.features);
   map.getSource("festalfas-catastro-buildings")?.setData({ type: "FeatureCollection", features });
 }
@@ -229,8 +232,10 @@ export default function FestMap({
         // Cartografía plana, más verde y con volumen gráfico; no toca coordenadas ni marcadores.
         applyFestAlfasCartography(instance);
         instance.addSource("festalfas-catastro-buildings", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-        instance.addLayer({ id: "festalfas-catastro-building-shadow", type: "fill", source: "festalfas-catastro-buildings", paint: { "fill-color": "#b9a58e", "fill-translate": [2, 3], "fill-translate-anchor": "viewport", "fill-opacity": 0.48 } });
-        instance.addLayer({ id: "festalfas-catastro-building-fill", type: "fill", source: "festalfas-catastro-buildings", paint: { "fill-color": "#f0e5d5", "fill-outline-color": "#ddcdb9", "fill-opacity": 0.96 } });
+        const roadsLayer = instance.getStyle().layers.find((layer: any) => layer["source-layer"] === "transportation" && layer.type === "line");
+        const insertBefore = roadsLayer?.id;
+        instance.addLayer({ id: "festalfas-catastro-building-shadow", type: "fill", source: "festalfas-catastro-buildings", paint: { "fill-color": "#b9a58e", "fill-translate": [2, 3], "fill-translate-anchor": "viewport", "fill-opacity": 0.48 } }, insertBefore);
+        instance.addLayer({ id: "festalfas-catastro-building-fill", type: "fill", source: "festalfas-catastro-buildings", paint: { "fill-color": "#f0e5d5", "fill-outline-color": "#ddcdb9", "fill-opacity": 0.96 } }, insertBefore);
         setMapReady(true);
         void loadCatastroBuildings(instance);
         instance.on("moveend", () => { void loadCatastroBuildings(instance); });
