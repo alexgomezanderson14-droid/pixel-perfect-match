@@ -1004,17 +1004,41 @@ function Home() {
   }, []);
 
   const cargar = useCallback(async () => {
-    const [penyaResult, { data: actosData }, { data: eventosData }, { data: contentData }, { data: penyaPhotosData }] = await Promise.all([
-      supabase.from("penyes").select("id,nombre,direccion,lat,lng,foto_url,tipo_musica,tiene_evento,instagram,informacion,estado,miembros_actuales").eq("estado","aprobada").order("nombre"),
-      supabase.from("actos").select("*").eq("publicado",true).order("dia").order("hora"),
-      supabase.from("eventos").select("*").eq("publicado",true).order("dia").order("hora"),
-      supabase.from("site_content").select("clave,valor"),
-      supabase.from("penya_fotos").select("id,penya_id,url,destacada,visible"),
-    ]);
-    let data: any[] | null = penyaResult.data as any[] | null;
-    if (penyaResult.error) {
-      const legacyPenyes = await supabase.from("penyes").select("id,nombre,direccion,lat,lng,foto_url,tipo_musica,tiene_evento,informacion,estado").eq("estado","aprobada").order("nombre");
-      data = legacyPenyes.data?.map((p) => ({ ...p, instagram: "" })) ?? null;
+    let data: any[] | null = null;
+    let actosData: any[] | null = null;
+    let eventosData: any[] | null = null;
+    let contentData: any[] | null = null;
+    let penyaPhotosData: any[] | null = null;
+    // Cloudflare D1 es la fuente principal de datos públicos. Supabase queda
+    // temporalmente como respaldo mientras se termina la migración de cuentas.
+    try {
+      const response = await fetch("/api/public-data", { cache: "no-store" });
+      if (response.ok) {
+        const payload = await response.json() as any;
+        if (Array.isArray(payload.penyes)) data = payload.penyes;
+        if (Array.isArray(payload.actos)) actosData = payload.actos;
+        if (Array.isArray(payload.eventos)) eventosData = payload.eventos;
+        if (Array.isArray(payload.site_content)) contentData = payload.site_content;
+        if (Array.isArray(payload.penya_fotos)) penyaPhotosData = payload.penya_fotos;
+      }
+    } catch { /* Se intenta el respaldo legado si D1 aún no está disponible. */ }
+    if (data === null) {
+      const [penyaResult, actosResult, eventosResult, contentResult, photosResult] = await Promise.all([
+        supabase.from("penyes").select("id,nombre,direccion,lat,lng,foto_url,tipo_musica,tiene_evento,instagram,informacion,estado,miembros_actuales").eq("estado","aprobada").order("nombre"),
+        supabase.from("actos").select("*").eq("publicado",true).order("dia").order("hora"),
+        supabase.from("eventos").select("*").eq("publicado",true).order("dia").order("hora"),
+        supabase.from("site_content").select("clave,valor"),
+        supabase.from("penya_fotos").select("id,penya_id,url,destacada,visible"),
+      ]);
+      data = penyaResult.data as any[] | null;
+      actosData = actosResult.data;
+      eventosData = eventosResult.data;
+      contentData = contentResult.data;
+      penyaPhotosData = photosResult.data;
+      if (penyaResult.error) {
+        const legacyPenyes = await supabase.from("penyes").select("id,nombre,direccion,lat,lng,foto_url,tipo_musica,tiene_evento,informacion,estado").eq("estado","aprobada").order("nombre");
+        data = legacyPenyes.data?.map((p) => ({ ...p, instagram: "" })) ?? null;
+      }
     }
     const filas = actosData ?? [];
     // Los actos guardados se conservan en la base de datos. El programa de 2026
