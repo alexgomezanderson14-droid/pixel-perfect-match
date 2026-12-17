@@ -47,6 +47,31 @@ function loadMapLibre(): Promise<MapLibreApi> {
 const icons: Record<string, string> = { penya: "★", actuacion: "♪", evento: "●", recinto: "◆", servicio: "+" };
 const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
+function applyFestAlfasCartography(map: any) {
+  // Solo las autopistas conservan el amarillo; las vías troncales pasan a un tono neutro.
+  ["road_trunk_fill_ramp", "road_trunk_fill_noramp", "tunnel_trunk_case", "bridge_trunk_fill"].forEach((id) => {
+    if (map.getLayer(id)) map.setPaintProperty(id, "line-color", "#e8e4dc");
+  });
+
+  // Más presencia para parques, vegetación y zonas naturales sin alterar su geometría.
+  map.getStyle().layers.forEach((layer: any) => {
+    if (layer.type !== "fill") return;
+    if (layer["source-layer"] === "landcover") {
+      map.setPaintProperty(layer.id, "fill-color", "#cfe3bf");
+    } else if (layer["source-layer"] === "park") {
+      map.setPaintProperty(layer.id, "fill-color", "#c5dfb2");
+    }
+  });
+
+  // Sombreado desplazado y cubierta clara: volumen visual sutil, sin edificios 3D reales.
+  if (map.getLayer("building")) map.setPaintProperty("building", "fill-color", "#d4c7b7");
+  if (map.getLayer("building-top")) {
+    map.setPaintProperty("building-top", "fill-color", "#f2e9dc");
+    map.setPaintProperty("building-top", "fill-outline-color", "#e0d2c1");
+    map.setPaintProperty("building-top", "fill-translate", [-2, -2]);
+  }
+}
+
 export default function FestMap({
   lugares,
   focusId,
@@ -106,7 +131,8 @@ export default function FestMap({
       instance.addControl(new api.NavigationControl({ visualizePitch: false }), "top-right");
       instance.on("load", () => {
         if (cancelled || !map.current) return;
-        // Cartografía plana y ligera: conserva las coordenadas y los marcadores existentes.
+        // Cartografía plana, más verde y con volumen gráfico; no toca coordenadas ni marcadores.
+        applyFestAlfasCartography(instance);
         setMapReady(true);
       });
       instance.on("click", (event: any) => pickRef.current?.(event.lngLat.lat, event.lngLat.lng));
