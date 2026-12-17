@@ -1,0 +1,25 @@
+name: Validate FestAlfàs Cloudflare preview
+
+on:
+  push:
+    branches:
+      - reconstruccion/festalfas-cloudflare
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      VITE_SUPABASE_URL: https://example.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_build_only_dummy
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Build Cloudflare Worker
+        run: bun run build
+      - name: Verify generated D1 binding
+        run: |
+          node -e "const fs=require('node:fs'); const p='.output/server/wrangler.json'; if(!fs.existsSync(p)) throw new Error('Nitro no generó wrangler.json'); const c=JSON.parse(fs.readFileSync(p,'utf8')); if(!(c.d1_databases||[]).some(x=>x.binding==='DB' && x.database_id==='30f3e4da-d4bc-47d7-9d26-0e66778832f3')) throw new Error('Falta el binding DB en la configuración generada'); console.log('Binding D1 DB verificado en .output/server/wrangler.json');"
