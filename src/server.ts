@@ -313,7 +313,10 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
-      const runtimeEnv = (env ?? {}) as CloudflareEnv;
+      const requestRuntime = request as Request & { runtime?: { cloudflare?: { env?: CloudflareEnv } } };
+      // Nitro expone los bindings en request.runtime.cloudflare.env.
+      // El segundo argumento solo existe en el Worker nativo sin el adaptador de Nitro.
+      const runtimeEnv = ((env as CloudflareEnv | undefined) ?? requestRuntime.runtime?.cloudflare?.env ?? {}) as CloudflareEnv;
       const mediaResponse = await handleB2Request(request, runtimeEnv);
       if (mediaResponse) return mediaResponse;
       const shareResponse = await handleNewsShare(request, runtimeEnv);
