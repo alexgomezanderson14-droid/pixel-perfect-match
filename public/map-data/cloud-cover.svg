@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#56a9df"/><stop offset="1" stop-color="#80c7ed"/></linearGradient>
+ <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.1"/></filter>
+ <g id="cloud" fill="#fff">
+  <ellipse cx="0" cy="0" rx="43" ry="25"/><circle cx="-28" cy="-12" r="22"/><circle cx="-8" cy="-25" r="27"/><circle cx="18" cy="-20" r="30"/><circle cx="39" cy="-7" r="20"/><circle cx="10" cy="0" r="35"/>
+ </g>
+</defs>
+<rect width="512" height="512" fill="url(#sky)"/>
+<g opacity=".28" fill="#d9effb" filter="url(#soft)">
+ <use href="#cloud" transform="translate(55 90) scale(1.35)"/><use href="#cloud" transform="translate(270 35) scale(1.2)"/><use href="#cloud" transform="translate(465 170) scale(1.45)"/><use href="#cloud" transform="translate(150 300) scale(1.15)"/><use href="#cloud" transform="translate(375 440) scale(1.35)"/>
+</g>
+<g>
+ <use href="#cloud" transform="translate(55 90) scale(1.25)"/><use href="#cloud" transform="translate(270 35) scale(1.12)"/><use href="#cloud" transform="translate(465 170) scale(1.32)"/><use href="#cloud" transform="translate(150 300) scale(1.05)"/><use href="#cloud" transform="translate(375 440) scale(1.2)"/><use href="#cloud" transform="translate(0 485) scale(.8)"/><use href="#cloud" transform="translate(510 0) scale(.8)"/>
+</g>
+</svg>
