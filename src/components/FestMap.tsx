@@ -69,7 +69,7 @@ function parseCatastroGml(xmlText: string): GeoJSON.FeatureCollection<GeoJSON.Po
     ringNodes.forEach((ringNode) => {
       const posList = ringNode.getElementsByTagNameNS("*", "posList")[0];
       if (!posList?.textContent) return;
-      const values = posList.textContent.trim().split(/\\s+/).map(Number);
+      const values = posList.textContent.trim().split(/\s+/).map(Number);
       const dimension = Number(posList.getAttribute("srsDimension") || ringNode.getAttribute("srsDimension") || "2");
       if (dimension < 2 || values.length < dimension * 4) return;
       const coordinates: number[][] = [];
