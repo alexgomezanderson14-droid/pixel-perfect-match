@@ -77,7 +77,7 @@ function addOfficialCv05Layers(map: any) {
 
   // Carreteras con jerarquía visual: principales más anchas, calles urbanas
   // intermedias y caminos secundarios finos pero siempre legibles.
-  const width = ["interpolate", ["linear"], ["zoom"], 13.5, 1, 15, 2.8, 17, 7, 19, 10];
+  const width = ["interpolate", ["linear"], ["zoom"], 13.5, 1.8, 15, 3.8, 17, 7.5, 19, 11];
   const roadWidth = ["match", ["get", "clase_cas"],
     "Carretera convencional", ["*", width, 1.65],
     "Urbano", ["*", width, 1.15],
@@ -86,7 +86,7 @@ function addOfficialCv05Layers(map: any) {
   ];
   addLayer({ id: "penyera-cv05-roads-casing", type: "line", source: "penyera-cv05-roads",
     layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": "#fffdf8", "line-width": ["+", roadWidth, 2.2], "line-opacity": 0.98 } });
+    paint: { "line-color": "#fffdf8", "line-width": ["+", roadWidth, 2.8], "line-opacity": 1 } });
   addLayer({ id: "penyera-cv05-roads-line", type: "line", source: "penyera-cv05-roads",
     layout: { "line-cap": "round", "line-join": "round" },
     paint: { "line-color": ["match", ["get", "clase_cas"], "Carretera convencional", "#d0bfa8", "Urbano", "#d9cbb9", "#cfc8bc"],
@@ -148,11 +148,11 @@ function addOfficialStreetLabels(map: any) {
         "symbol-placement": "line",
         "text-field": ["get", "texto"],
         "text-font": ["Open Sans Regular"],
-        "text-size": ["interpolate", ["linear"], ["zoom"], 13.5, 10, 16, 12, 18, 14],
-        "text-max-angle": 35, "text-padding": 5, "symbol-spacing": 350,
-        "text-allow-overlap": false, "text-ignore-placement": false,
+        "text-size": ["interpolate", ["linear"], ["zoom"], 13.5, 11, 15, 12, 17, 14, 19, 16],
+        "text-max-angle": 40, "text-padding": 3, "symbol-spacing": 220,
+        "text-keep-upright": true, "text-allow-overlap": false, "text-ignore-placement": false,
       },
-      paint: { "text-color": "#52616b", "text-halo-color": "#fffdf8", "text-halo-width": 2.4, "text-halo-blur": 0.5 },
+      paint: { "text-color": "#344a57", "text-halo-color": "#fffdf8", "text-halo-width": 3, "text-halo-blur": 0.35 },
     });
   }
 }
