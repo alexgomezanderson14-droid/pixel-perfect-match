@@ -1618,129 +1618,62 @@ function Home() {
           </header>
           <div className="mb-5 flex flex-col gap-3 rounded-3xl border border-primary/15 bg-primary/[.045] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"><div><h3 className="text-lg font-extrabold text-primary">¿Organizas algo en l’Alfàs?</h3><p className="text-sm text-muted-foreground">Propón una fiesta, concierto, encuentro o actividad para incluirla en la agenda festera.</p></div><button type="button" onClick={() => setCommunityEventForm(true)} className="shrink-0 rounded-full bg-primary px-5 py-3 text-sm font-bold text-primary-foreground">＋ Proponer evento</button></div>
           <label className="mb-4 block"><span className="sr-only">Buscar eventos</span><input type="search" value={eventsSearch} onChange={e=>setEventsSearch(e.target.value)} placeholder="Buscar eventos por nombre, peña o lugar…" className="w-full rounded-2xl border border-border bg-card px-4 py-3 text-base shadow-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"/></label>
-          <details className="glass mb-5 rounded-2xl p-3 sm:p-4">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-bold text-primary">
-              <span className="flex min-w-0 items-center gap-2"><span>☷ Filtros</span><span className="truncate text-xs font-medium text-muted-foreground">{({upcoming:"Próximos eventos",today:"Hoy",tomorrow:"Mañana",all:"Todos los días"} as const)[filterDay]} · {({all:"Todas las categorías",programa:"Programa oficial",actuaciones:"Actuaciones",penyes:"Eventos de peñas"} as const)[filterCategory]}</span></span>
-              <span className="shrink-0 text-sm">⌄</span>
-            </summary>
+          <details className="glass mb-6 rounded-2xl p-3 sm:p-4">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-bold text-primary"><span className="flex min-w-0 items-center gap-2"><span>☷ Filtros</span><span className="truncate text-xs font-medium text-muted-foreground">{({upcoming:"Próximos eventos",today:"Hoy",tomorrow:"Mañana",all:"Todos los días"} as const)[filterDay]} · {({all:"Todas las categorías",programa:"Programa oficial",actuaciones:"Actuaciones",penyes:"Eventos de peñas"} as const)[filterCategory]}</span></span><span className="shrink-0 text-sm">⌄</span></summary>
             <div className="mt-3 space-y-3 border-t border-border/60 pt-3">
               <div><p className="mb-2 text-xs font-bold text-muted-foreground">DÍA</p><div className="flex flex-wrap gap-2">{[["upcoming","Próximos"],["today","Hoy"],["tomorrow","Mañana"],["all","Todos"]].map(([value,label])=><Chip key={value} active={filterDay===value} onClick={()=>setFilterDay(value as any)}>{label}</Chip>)}</div></div>
-              <div><p className="mb-2 text-xs font-bold text-muted-foreground">CATEGORÍA</p><div className="flex flex-wrap gap-2">{[["all","Todas"],["programa","Programa"],["actuaciones","Actuaciones"],["penyes","Peñas"]].map(([value,label])=><Chip key={value} active={filterCategory===value} onClick={()=>setFilterCategory(value as any)}>{label}</Chip>)}</div></div>
-              <button type="button" onClick={()=>{setFilterDay("upcoming");setFilterCategory("all");}} className="text-xs font-bold text-primary underline">Quitar todos los filtros</button>
+              <div><p className="mb-2 text-xs font-bold text-muted-foreground">TIPO</p><div className="flex flex-wrap gap-2">{[["all","Todos"],["programa","Oficiales"],["penyes","Peñas"]].map(([value,label])=><Chip key={value} active={filterCategory===value} onClick={()=>setFilterCategory(value as any)}>{label}</Chip>)}</div></div>
+              <button type="button" onClick={()=>{setFilterDay("upcoming");setFilterCategory("all");}} className="text-xs font-bold text-primary underline">Quitar filtros</button>
             </div>
           </details>
-          {filterCategory!=="penyes"&&<><div className="mb-6 space-y-2">
-            <h3 className="text-2xl font-bold text-primary">{filterCategory==="programa"?"Programa oficial":filterCategory==="actuaciones"?"Actuaciones y festes al carrer":"Actos y actuaciones"}</h3>
-            <p className="text-sm text-muted-foreground">Pulsa en cada evento para consultar su descripción, fecha y lugar.</p>
-          </div>
-          {visibleActs.length===0?<div className="rounded-2xl border border-dashed border-border p-5 text-sm text-muted-foreground">No hay actos ni actuaciones que coincidan con estos filtros.</div>:<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">{visibleActs.map((a) => {
-              const t = String(a.titulo || "").toLocaleLowerCase("es");
-              const festaCarrer = /tardeo|mañaneo|mananeo|nocheo|festes? al carrer|fiestas? en la calle/.test(t);
-              const portada = a.imagen_url || a.imagen || a.foto_url || a.foto || "";
-              return <details id={"acto-"+a.id} key={a.id} className="glass group min-w-0 overflow-hidden rounded-xl border border-border/60 shadow-sm sm:rounded-3xl">
-                <summary className="cursor-pointer list-none">
-                  <div className="relative aspect-[5/4] overflow-hidden bg-gradient-to-br from-[#f4e8e9] via-[#ead9df] to-[#e9e3d7]">
-                    {portada ? <img src={portada} alt={a.titulo} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"/> : <div className="absolute inset-0 flex items-center justify-center p-5 text-center"><span className="font-display text-base font-bold leading-tight text-[#765563] sm:text-3xl">{a.titulo}</span></div>}
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#173f52]/90 via-[#173f52]/55 to-transparent p-2 pt-10 text-white sm:p-4 sm:pt-16">
-                      <div className="flex items-end gap-3">
-                        <div className="flex w-[62px] shrink-0 flex-col items-center rounded-xl border border-white/50 bg-white/90 px-1.5 py-2 text-center text-[#173f52] shadow-md sm:w-[86px] sm:rounded-2xl sm:px-3 sm:py-3">
-                          <span className="text-[9px] font-extrabold uppercase tracking-wider sm:text-xs">{new Date(String(a.dia).slice(0, 10) + "T12:00:00").toLocaleDateString("es-ES", { month: "short" }).replace(".", "")}</span>
-                          <span className="font-display text-2xl font-bold leading-none sm:text-4xl">{new Date(String(a.dia).slice(0, 10) + "T12:00:00").toLocaleDateString("es-ES", { day: "2-digit" })}</span>
-                          <span className="mt-1 text-[10px] font-bold sm:text-sm">{a.hora || "Hora por confirmar"}</span>
-                        </div>
-                        <div className="min-w-0 flex-1 pb-0.5">
-                          <span className="mb-1 inline-block rounded-full bg-white/90 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[#765563] sm:mb-2 sm:px-2.5 sm:py-1 sm:text-[10px]">{festaCarrer ? "Festa al carrer" : a.tipo === "evento" ? "Evento oficial" : "Actuación"}</span>
-                          <h3 className="line-clamp-3 text-xs font-bold leading-tight text-white sm:text-xl">{a.titulo}</h3>
-                          <p className="mt-1.5 text-[10px] font-semibold text-white/90 sm:mt-2 sm:text-xs">Ver detalles <span className="inline-block transition group-open:rotate-180">⌄</span></p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </summary>
-                <div className="space-y-2 border-t border-border/50 p-2 sm:space-y-3 sm:p-4">
-                  {a.descripcion && <p className="text-sm leading-relaxed text-muted-foreground">{a.descripcion}</p>}
-                  <p className="text-sm"><strong>Fecha:</strong> {fmtDia(a.dia)}{a.hora ? " · " + a.hora : ""}</p>
-                  {a.lugar && <p className="text-sm"><strong>Lugar:</strong> {a.lugar}</p>}
-                  {a.lat != null && a.lng != null && <button onClick={() => goMap("acto-" + a.id)} className="glass-btn px-4 py-2 text-sm font-bold">Ver en el mapa de la web</button>}
-                </div>
-              </details>;
-            })}</div>}
-          </>}
-          {filterCategory!=="programa"&&filterCategory!=="actuaciones"&&<><div className="mt-10 space-y-3">
-            <h3 className="text-2xl font-bold text-primary">Eventos de las peñas</h3>
-            {!filteredPenyaEvents.length ? <div className="glass rounded-3xl p-6 text-muted-foreground">{eventosActivos.length?"No hay eventos de peñas que coincidan con estos filtros.":"Todavía no hay eventos de peñas publicados."}</div> : <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">{filteredPenyaEvents.map((e) => {
-              const imagen = e.imagen_url || e.imagen || e.foto_url || e.foto;
-              const penyaAsociada = penyes.find(p => p.id === e.penya_id) || penyes.find(p => [e.titulo, e.descripcion, e.lugar].some((v) => String(v || "").toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(p.nombre.toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g, ""))));
-              const penyaNombre = penyaAsociada?.nombre;
-              return <article id={"evento-"+e.id} key={e.id} className="glass min-w-0 overflow-hidden rounded-xl border border-border/60 shadow-sm sm:rounded-3xl">
-                <div className="relative aspect-[5/4] overflow-hidden bg-gradient-to-br from-[#f4e8e9] via-[#ead9df] to-[#e9e3d7]">
-                  {imagen ? <img src={imagen} alt={e.titulo} loading="lazy" className="absolute inset-0 h-full w-full object-cover"/> : <div className="absolute inset-0 flex items-center justify-center p-5 text-center"><span className="font-display text-xl font-bold text-[#173f52] sm:text-3xl">{e.titulo}</span></div>}
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#f4eee5] via-[#f4eee5]/95 to-[#f4eee5]/0 px-2 pb-2 pt-10 text-[#173f52] sm:px-4 sm:pb-4 sm:pt-16">
-                    <div className="flex items-end justify-between gap-2">
+          {(() => {
+            const normalizarFecha = (item:any) => {
+              const dia = String(item.dia || "").slice(0,10);
+              const horaMatch = String(item.hora || "").match(/(?:^|\\D)([01]\\d|2[0-3]):([0-5]\\d)/);
+              if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dia)) return Number.NaN;
+              return new Date(dia + "T" + (horaMatch ? horaMatch[1]+":"+horaMatch[2] : "23:59") + ":00").getTime();
+            };
+            const agenda = [
+              ...actos.filter((a:any)=>!a._officialOnly && eventoSigueActivo(a,now)).map((a:any)=>({...a,_agendaOrigen:"oficial",_agendaId:"acto-"+a.id})),
+              ...eventos.filter((e:any)=>eventoSigueActivo(e,now)).map((e:any)=>({...e,_agendaOrigen:"penya",_agendaId:"evento-"+e.id}))
+            ].filter((item:any)=>{
+              if (!item.dia || !Number.isFinite(normalizarFecha(item))) return false;
+              const day = String(item.dia).slice(0,10);
+              const text = normalizarBusqueda([item.titulo,item.descripcion,item.lugar,item._agendaOrigen==="penya" ? penyes.find(p=>String(p.id)===String(item.penya_id))?.nombre : "evento oficial"].join(" "));
+              const term = normalizarBusqueda(eventsSearch);
+              const typeOk = filterCategory==="all" || (filterCategory==="penyes" ? item._agendaOrigen==="penya" : item._agendaOrigen==="oficial");
+              const dayOk = filterDay==="all" || filterDay==="upcoming" || day===(filterDay==="today"?todayKey:tomorrowKey);
+              return typeOk && dayOk && (!term || text.includes(term));
+            }).sort((a:any,b:any)=>normalizarFecha(a)-normalizarFecha(b));
+            return agenda.length ? <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {agenda.map((item:any)=>{
+                const image = item.imagen_url || item.imagen || item.foto_url || item.foto || "";
+                const penya = item._agendaOrigen==="penya" ? penyes.find(p=>String(p.id)===String(item.penya_id)) || penyes.find(p=>[item.titulo,item.descripcion,item.lugar].some(v=>normalizarBusqueda(v).includes(normalizarBusqueda(p.nombre)))) : null;
+                const date = new Date(String(item.dia).slice(0,10)+"T12:00:00");
+                const dateLabel = date.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"});
+                const label = item._agendaOrigen==="penya" ? "Evento de peña" : item.tipo==="actuacion" ? "Actuación" : "Evento oficial";
+                return <article id={item._agendaId} key={item._agendaId} className="group relative isolate aspect-[5/4] min-w-0 overflow-hidden rounded-[1.35rem] bg-[#e9e4dc] shadow-[0_8px_26px_rgba(23,63,82,.10)] sm:rounded-[1.6rem]">
+                  {image ? <img src={image} alt={item.titulo || "Imagen del evento"} loading="lazy" decoding="async" className="absolute inset-0 -z-10 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.035]"/> : <div className="absolute inset-0 -z-10 flex items-center justify-center bg-gradient-to-br from-[#dce9e3] via-[#e9e1df] to-[#f2e7d8] p-6 text-center"><span className="font-display text-2xl font-bold text-[#173f52]">{item.titulo}</span></div>}
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#f4eee5] via-[#f4eee5]/95 to-[#f4eee5]/0 px-4 pb-4 pt-20 text-[#173f52] sm:px-5 sm:pb-5 sm:pt-24">
+                    <div className="flex items-end justify-between gap-3">
                       <div className="min-w-0 flex-1">
-                        <h3 className="line-clamp-2 text-xs font-extrabold leading-tight text-[#173f52] sm:text-xl">{e.titulo}</h3>
-                        <p className="mt-1 text-[10px] font-bold text-[#59443c] sm:mt-2 sm:text-sm">{fmtDia(e.dia)}{e.hora ? " · " + e.hora : ""}</p>
-                        {e.lugar && <p className="mt-0.5 line-clamp-1 text-[10px] font-semibold text-[#59443c] sm:text-sm">📍 {e.lugar}</p>}
-                        {e.descripcion && <p className="mt-1 line-clamp-2 text-[10px] leading-snug text-[#59443c] sm:text-sm">{e.descripcion}</p>}
+                        <span className="mb-1.5 inline-block rounded-full bg-white/75 px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-wider text-[#765563] sm:text-[10px]">{label}</span>
+                        <h2 className="line-clamp-2 text-base font-extrabold leading-tight sm:text-lg">{item.titulo}</h2>
+                        <p className="mt-1.5 text-xs font-bold capitalize text-[#59443c] sm:text-sm">{dateLabel}{item.hora ? " · "+item.hora : ""}</p>
+                        {item.lugar && <p className="mt-1 line-clamp-1 text-xs font-semibold text-[#59443c]">📍 {item.lugar}</p>}
+                        {item.descripcion && <p className="mt-1.5 line-clamp-2 text-xs leading-snug text-[#59443c] sm:text-sm">{item.descripcion}</p>}
                       </div>
-                      {penyaNombre && <div className="max-w-[34%] shrink-0 flex flex-col items-end gap-1 text-right"><img src={penyaAsociada?.foto || ""} alt="" className="h-8 w-8 rounded-full border-2 border-white object-cover shadow-sm sm:h-11 sm:w-11"/><span className="text-[9px] font-extrabold leading-tight text-[#173f52] sm:text-xs">{penyaNombre}</span></div>}
+                      {penya && <div className="flex max-w-[30%] shrink-0 flex-col items-end gap-1 text-right"><div className="h-9 w-9 overflow-hidden rounded-full border-2 border-white bg-white shadow-sm sm:h-11 sm:w-11">{penya.foto && <img src={penya.foto} alt="" className="h-full w-full object-cover"/>}</div><span className="line-clamp-2 text-[9px] font-extrabold leading-tight text-[#173f52] sm:text-[10px]">{penya.nombre}</span></div>}
                     </div>
+                    {item.lat != null && item.lng != null && <button type="button" onClick={()=>goMap(item._agendaId)} className="mt-3 text-[10px] font-extrabold text-[#173f52] underline underline-offset-2 sm:text-xs">Ver ubicación ↗</button>}
                   </div>
-                </div>
-                <div className="flex items-center justify-between gap-2 px-2 py-1.5">{e.lat != null && e.lng != null && <button onClick={() => goMap("evento-" + e.id)} className="text-[10px] font-bold text-[#173f52] sm:text-sm">📍 Ver ubicación</button>}</div>
-              </article>;
-            })}</div>}
-          </div></>}
-          
-<section id="programa" className="scroll-mt-24">
-          <SectionTitle>{ui.nav.programa}</SectionTitle>
-          {!dias.length ? (
-            <div className="glass rounded-3xl p-6 text-muted-foreground">{ui.programaPendiente}</div>
-          ) : (
-            <>
-              <div className="mb-5 rounded-2xl border border-primary/15 bg-primary/5 px-4 py-3">
-                <p className="text-xs font-bold uppercase tracking-wider text-primary">{dia === todayKey ? "Programa de hoy" : "Día seleccionado"}</p>
-                <h3 className="mt-1 text-xl font-bold capitalize text-primary sm:text-2xl">{dia ? fmtDia(dia) : "Selecciona un día"}</h3>
-              </div>
-              <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">Consulta otros días</p>
-              <div className="mb-6 flex gap-2 overflow-x-auto pb-2">
-                {dias.map((d) => (
-                  <Chip key={d} active={dia === d} onClick={() => setDia(d)}>
-                    <span className="inline-block whitespace-nowrap first-letter:uppercase">{d === todayKey ? "Hoy · " : ""}{fmtDia(d)}</span>
-                  </Chip>
-                ))}
-              </div>
-              <div className="space-y-3">
-                {[...actos.filter((a) => a.dia === dia && eventoSigueActivo(a,now))].sort((a, b) => {
-                  const minutes = (h: string) => { const match = (h || "00:00").match(/^(\d{1,2}):(\d{2})/); if (!match) return 0; const value = Number(match[1]) * 60 + Number(match[2]); return value < 5 * 60 ? value + 24 * 60 : value; };
-                  return minutes(a.hora) - minutes(b.hora);
-                }).map((a) => {
-                  const title = String(a.titulo || "").toLocaleLowerCase("es");
-                  const festaCarrer = /tardeo|mañaneo|mananeo|nocheo|festes? al carrer|fiestas? en la calle/.test(title);
-                  const esActuacion = !festaCarrer && a.tipo === "actuacion";
-                  const etiqueta = festaCarrer ? "Festa al carrer" : esActuacion ? "Actuación" :
-                    /albaes|maleta|despertà|desperta|pasacalles|visita de los mayorales/.test(title) ? "Tradición" :
-                    /misa|trisagio|jubileo|santísimo|procesión|ofrenda/.test(title) ? "Acto religioso" :
-                    /infantil|niño|niños|familiar|chocolatada/.test(title) ? "Actividad familiar" :
-                    /autobús|bus lanzadera/.test(title) ? "Transporte" : "Actividad";
-                  return <article id={"programa-acto-"+a.id} key={a.id} className="glass flex flex-col gap-1.5 rounded-xl p-2 sm:flex-row sm:items-center sm:gap-3 sm:rounded-3xl sm:p-5">
-                    <div className="font-display text-xl font-bold text-primary sm:w-28 sm:text-3xl">{a.hora || "—"}</div>
-                    <div className="flex-1">
-                      <span className={`mb-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-bold uppercase text-on-image ${esActuacion ? catBg.actuacion : festaCarrer ? "bg-pink" : catBg.evento}`}>{etiqueta}</span>
-                      <h4 className="text-xs font-bold leading-tight sm:text-xl">{a.titulo}</h4>
-                      {a.descripcion && <p className="mt-1 hidden text-sm text-muted-foreground sm:block">{a.descripcion}</p>}
-                      {a.lugar && <p className="mt-2 text-sm text-muted-foreground">📍 {a.lugar}</p>}
-                    </div>
-                    <div className="flex items-center gap-2">{a.lat != null && a.lng != null ? <button onClick={() => goMap("acto-" + a.id)} className="glass-btn px-4 py-2 text-sm font-bold">Ver en el mapa</button> : null}</div>
-                  </article>;
-                })}
-                {!actos.some((a) => a.dia === dia) && <p className="glass rounded-2xl p-5 text-muted-foreground">No hay actos publicados para este día.</p>}
-              </div>
-            </>
-          )}
+                </article>;
+              })}
+            </div> : <div className="rounded-2xl border border-dashed border-border p-6 text-sm text-muted-foreground">{eventsSearch ? "No hay eventos publicados que coincidan con la búsqueda." : "Todavía no hay eventos publicados en la agenda."}</div>;
+          })()}
         </section>
-        </section>
-      </main>}      {currentPage==="penyes" && <main className="relative z-0 mx-auto min-h-[75vh] w-full min-w-0 max-w-[1600px] px-4 pb-32 pt-0 sm:px-5 sm:pt-0">
+      </main>}
+      {currentPage==="penyes" && <main className="relative z-0 mx-auto min-h-[75vh] w-full min-w-0 max-w-[1600px] px-4 pb-32 pt-0 sm:px-5 sm:pt-0">
         <section id="penyes" className="scroll-mt-24">
           <header className="mb-6 flex flex-col gap-4 border-b border-border/70 pb-5 pt-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between sm:pb-6">
             <div className="min-w-0">
