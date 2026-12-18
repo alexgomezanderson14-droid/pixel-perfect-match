@@ -16,64 +16,31 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function MotionEffects() {
   useEffect(() => {
-    // En móviles el CSS ya elimina estas animaciones; evitar además el observador
-    // global ahorra trabajo en cada cambio del DOM y mejora el scroll.
+    // Solo se animan los bloques presentes al cargar. Evitamos observar
+    // continuamente todo el DOM: la animación es decorativa y no debe
+    // añadir trabajo durante la navegación ni al abrir ventanas.
     const media = typeof window.matchMedia === "function" ? window.matchMedia.bind(window) : null;
     if ((media && media("(prefers-reduced-motion: reduce)").matches) || (media && media("(max-width: 639px)").matches)) return;
 
-    const selector = "main > section, main article, main details, .copyright-footer";
-    const observed = new WeakSet<Element>();
-    const pending = new Set<HTMLElement>();
-    let observer: IntersectionObserver | null = null;
-    let mutationFrame = 0;
-
-    const prepare = (element: HTMLElement) => {
-      if (observed.has(element)) return;
-      observed.add(element);
+    const elements = Array.from(document.querySelectorAll<HTMLElement>("main > section, main article, main details, .copyright-footer"));
+    if (!elements.length) return;
+    if (!("IntersectionObserver" in window)) {
+      elements.forEach((element) => element.classList.add("is-visible"));
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("is-visible");
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: 0.08, rootMargin: "0px 0px -32px 0px" });
+    elements.forEach((element) => {
       element.classList.add("motion-reveal");
       element.style.setProperty("--motion-delay", "0ms");
-      if (observer) observer.observe(element);
-      else element.classList.add("is-visible");
-    };
-
-    const collect = (scope: ParentNode) => {
-      if (scope instanceof HTMLElement && scope.matches(selector)) prepare(scope);
-      scope.querySelectorAll<HTMLElement>(selector).forEach(prepare);
-    };
-
-    if ("IntersectionObserver" in window) {
-      observer = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          entry.target.classList.add("is-visible");
-          observer?.unobserve(entry.target);
-        });
-      }, { threshold: 0.08, rootMargin: "0px 0px -32px 0px" });
-    }
-
-    collect(document);
-    if (typeof MutationObserver === "undefined") return () => observer?.disconnect();
-    const mutations = new MutationObserver((records) => {
-      records.forEach((record) => record.addedNodes.forEach((node) => {
-        if (!(node instanceof HTMLElement)) return;
-        if (node.matches(selector)) pending.add(node);
-        node.querySelectorAll<HTMLElement>(selector).forEach((element) => pending.add(element));
-      }));
-      if (!pending.size || mutationFrame) return;
-      mutationFrame = window.requestAnimationFrame(() => {
-        pending.forEach(prepare);
-        pending.clear();
-        mutationFrame = 0;
-      });
+      observer.observe(element);
     });
-    mutations.observe(document.body, { childList: true, subtree: true });
-
-    return () => {
-      mutations.disconnect();
-      observer?.disconnect();
-      if (mutationFrame) window.cancelAnimationFrame(mutationFrame);
-      pending.clear();
-    };
+    return () => observer.disconnect();
   }, []);
 
   return null;
@@ -170,7 +137,7 @@ function RootShell({ children }: { children: ReactNode }) {
       <head>
         <HeadContent />
           <meta name="theme-color" content="#173f52" />
-          <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify({ "@context":"https://schema.org", "@graph":[ { "@type":"WebSite", "@id":"https://festalfas-preview.gomezandersonalex.workers.dev/#website", "url":"https://festalfas-preview.gomezandersonalex.workers.dev/", "name":"PENYERA", "alternateName":["PENYERA · Peñas y fiestas de l’Alfàs del Pi","PENYERA Alfaz del Pi"], "description":"Guía digital de las peñas, fiestas, Mayorales, eventos, actividades y noticias de l’Alfàs del Pi (Alfaz del Pi, Alicante).", "inLanguage":"es-ES", "publisher":{"@id":"https://festalfas-preview.gomezandersonalex.workers.dev/#organization"} }, { "@type":"Organization", "@id":"https://festalfas-preview.gomezandersonalex.workers.dev/#organization", "name":"PENYERA", "url":"https://festalfas-preview.gomezandersonalex.workers.dev/", "description":"PENYERA: plataforma digital para descubrir las peñas y seguir la actualidad de las fiestas de l’Alfàs del Pi.", "logo":{"@type":"ImageObject","url":"https://festalfas-preview.gomezandersonalex.workers.dev/favicon.svg"}, "areaServed":{"@type":"City","name":"l’Alfàs del Pi","containedInPlace":{"@type":"AdministrativeArea","name":"Alicante, Comunitat Valenciana, España"}} }, { "@type":"Place", "@id":"https://festalfas-preview.gomezandersonalex.workers.dev/#alfas-del-pi", "name":"l’Alfàs del Pi (Alfaz del Pi)","address":{"@type":"PostalAddress","addressLocality":"l’Alfàs del Pi","addressRegion":"Alicante","addressCountry":"ES"} } ] })}} />
+          <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify({ "@context":"https://schema.org", "@graph":[ { "@type":"WebSite", "@id":"https://festalfas-preview.gomezandersonalex.workers.dev/#website", "url":"https://festalfas-preview.gomezandersonalex.workers.dev/", "name":"PENYERA", "alternateName":["PENYERA · Peñas y fiestas de l’Alfàs del Pi","PENYERA Alfaz del Pi"], "description":"PENYERA: guía digital de las peñas, fiestas, Mayorales, eventos, actividades y noticias de l’Alfàs del Pi (Alfaz del Pi, Alicante).", "inLanguage":"es-ES", "publisher":{"@id":"https://festalfas-preview.gomezandersonalex.workers.dev/#organization"} }, { "@type":"Organization", "@id":"https://festalfas-preview.gomezandersonalex.workers.dev/#organization", "name":"PENYERA", "url":"https://festalfas-preview.gomezandersonalex.workers.dev/", "description":"PENYERA: plataforma digital para descubrir las peñas y seguir la actualidad de las fiestas de l’Alfàs del Pi.", "logo":{"@type":"ImageObject","url":"https://festalfas-preview.gomezandersonalex.workers.dev/favicon.svg"}, "areaServed":{"@type":"City","name":"l’Alfàs del Pi","containedInPlace":{"@type":"AdministrativeArea","name":"Alicante, Comunitat Valenciana, España"}} }, { "@type":"Place", "@id":"https://festalfas-preview.gomezandersonalex.workers.dev/#alfas-del-pi", "name":"l’Alfàs del Pi (Alfaz del Pi)","address":{"@type":"PostalAddress","addressLocality":"l’Alfàs del Pi","addressRegion":"Alicante","addressCountry":"ES"} } ] })}} />
       </head>
       <body>
         {children}
