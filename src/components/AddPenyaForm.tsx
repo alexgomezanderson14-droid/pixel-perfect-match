@@ -103,8 +103,8 @@ export default function AddPenyaForm({ onClose, onSaved, autoApprove = false, in
   };
 
   return (
-    <div className="fixed inset-0 z-[2000] flex items-end justify-center bg-brown/60 p-3 sm:items-center" onClick={onClose}>
-      <form onSubmit={enviar} onClick={(e) => e.stopPropagation()} className="glass max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-1rem)] w-full max-w-lg space-y-4 overflow-y-auto overscroll-contain rounded-[2rem] bg-background p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
+    <div className="fixed inset-0 z-[2147483200] flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center" onClick={onClose}>
+      <form onSubmit={enviar} onClick={(e) => e.stopPropagation()} className="max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-1rem)] w-full max-w-lg space-y-4 overflow-y-auto overscroll-contain rounded-[2rem] border border-border bg-background p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-foreground shadow-2xl sm:p-6">
         <div className="flex items-center justify-between">
           <h3 className="text-2xl font-bold text-primary">Añadir peña</h3>
           <button type="button" onClick={onClose} aria-label="Cerrar" className="glass-btn h-9 w-9">✕</button>
