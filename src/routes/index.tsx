@@ -1740,17 +1740,18 @@ function Home() {
         </section>
       </main>}      {currentPage==="penyes" && <main className="relative z-0 mx-auto min-h-[75vh] w-full min-w-0 max-w-[1600px] px-4 pb-32 pt-0 sm:px-5 sm:pt-0">
         <section id="penyes" className="scroll-mt-24">
-          <div className="relative left-1/2 -mt-3 mb-4 min-h-[220px] w-screen -translate-x-1/2 overflow-hidden rounded-b-[1.5rem] bg-gradient-to-br from-[#173f52] via-[#236579] to-[#2c7180] px-4 py-5 text-white shadow-[0_8px_22px_rgba(23,63,82,.13)] sm:mb-8 sm:mt-0 sm:min-h-[420px] sm:rounded-b-[1.75rem] sm:px-8 sm:py-12">
+          <div className="relative left-1/2 -mt-3 mb-5 min-h-[260px] w-screen -translate-x-1/2 overflow-hidden rounded-b-[2rem] bg-gradient-to-br from-[#102f40] via-[#1d596b] to-[#347d86] px-4 py-7 text-white shadow-[0_14px_38px_rgba(16,47,64,.2)] sm:mb-8 sm:mt-0 sm:min-h-[430px] sm:rounded-b-[2.25rem] sm:px-8 sm:py-12">
             {siteContent["penyes_banner_image_url"] ? <img src={siteContent["penyes_banner_image_url"]} alt="" aria-hidden="true" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover object-center"/> : null}
-            {siteContent["penyes_banner_image_url"] ? <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-[#102f40]/20 via-[#173f52]/35 to-[#102f40]/75"/> : null}
-            <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-12 h-64 w-64 rounded-full border-[28px] border-white/10"/>
-            <div className="relative z-10 mx-auto flex min-h-[190px] w-full max-w-[1500px] flex-col justify-center sm:min-h-[330px]">
-              <p className="text-[9px] font-extrabold uppercase tracking-[.2em] text-white/70 sm:text-xs sm:tracking-[.24em]">La vida festera de l'Alfàs del Pi</p>
-              <h2 className="mt-1 break-words text-[1.75rem] font-extrabold leading-tight sm:mt-2 sm:text-5xl">Nuestras peñas</h2><p className="mt-1 text-xs font-semibold text-white/85 sm:text-sm">44 peñas asociadas según la publicación municipal de 2026</p>
-              <p className="mt-2 hidden max-w-2xl text-sm leading-relaxed text-white/85 sm:block sm:text-base">Descubre quién está detrás de cada peña, conoce su música y su ambiente, encuentra sus próximas actividades y guarda tus favoritas.</p>
-              <div className="mt-3 flex flex-wrap gap-2 sm:mt-5">
-                <span className="rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold">{penyes.length} {penyes.length===1?"peña":"peñas"} registradas</span>
-                <span className="rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold">{misPenyes.length} favoritas</span>
+            <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#102f40]/90 via-[#173f52]/68 to-[#173f52]/25"/>
+            <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 h-80 w-80 rounded-full border-[34px] border-white/[.08]"/>
+            <div aria-hidden="true" className="pointer-events-none absolute -bottom-36 right-[18%] h-72 w-72 rounded-full border border-white/[.12]"/>
+            <div className="relative z-10 mx-auto flex min-h-[220px] w-full max-w-[1500px] flex-col justify-center sm:min-h-[340px]">
+              <p className="text-[10px] font-extrabold uppercase tracking-[.22em] text-white/75 sm:text-xs sm:tracking-[.28em]">La comunidad festera · l’Alfàs del Pi</p>
+              <h2 className="mt-2 max-w-3xl break-words text-[2.35rem] font-black leading-[.98] tracking-[-.045em] sm:mt-3 sm:text-6xl lg:text-7xl">Nuestras peñas</h2>
+              <p className="mt-3 max-w-2xl text-sm font-medium leading-relaxed text-white/90 sm:mt-5 sm:text-lg">Descubre las peñas, conoce su ambiente y sus recuerdos, encuentra sus actividades y guarda las que forman parte de tus fiestas.</p>
+              <div className="mt-5 flex flex-wrap gap-2 sm:mt-7">
+                <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/12 px-3.5 py-2 text-[11px] font-bold shadow-sm backdrop-blur-md sm:px-4 sm:text-sm"><span className="h-2 w-2 rounded-full bg-[#d8bd72]"/>{penyes.length} {penyes.length===1?"peña registrada":"peñas registradas"}</span>
+                <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/12 px-3.5 py-2 text-[11px] font-bold shadow-sm backdrop-blur-md sm:px-4 sm:text-sm"><span aria-hidden="true">★</span>{misPenyes.length} favoritas</span>
               </div>
             </div>
           </div>
