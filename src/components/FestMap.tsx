@@ -222,13 +222,15 @@ export default function FestMap({
     const startMap = () => loadMapLibre().then((api) => {
       if (cancelled || !el.current || map.current) return;
       mapApi.current = api;
-      const cartoApiKey = import.meta.env.VITE_CARTO_API_KEY?.trim();
-      const cartoStyleUrl = cartoApiKey
-        ? "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json?key=" + encodeURIComponent(cartoApiKey)
-        : "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json";
       const instance = new api.Map({
         container: el.current,
-        style: cartoStyleUrl,
+        // Estilo local vacío: evita descargar teselas externas que quedarían ocultas
+        // bajo las nubes. Solo se dibujan los datos CV05 de la zona disponible.
+        style: {
+          version: 8,
+          sources: {},
+          layers: [{ id: "map-background", type: "background", paint: { "background-color": "#f4f3ee" } }],
+        },
         center: [-0.103, 38.580],
         zoom: window.matchMedia("(max-width: 639px)").matches ? 14.7 : 15.0,
         pitch: 0,
