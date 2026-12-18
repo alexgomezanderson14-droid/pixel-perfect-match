@@ -2,14 +2,13 @@ name: Actualizar noticias festivas
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, reconstruccion/festalfas-cloudflare]
     paths:
       - "scripts/**"
       - ".github/workflows/actualizar-noticias.yml"
   schedule:
-    # Revisar después de las temporadas con concursos de peñas:
-    # Mig Any (abril/mayo), l’Albir (agosto) y Santísimo Cristo/Jubileo (noviembre).
-    - cron: "17 8 1 5,6,9,12 *"
+    # Revisión diaria para detectar noticias de fiestas, peñas y actos locales.
+    - cron: "17 8 * * *"
 permissions:
   contents: write
 concurrency:
@@ -22,7 +21,7 @@ jobs:
       - name: Descargar repositorio
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.ref_name }}
       - name: Recopilar noticias públicas
         run: node scripts/actualizar-noticias.mjs
       - name: Detectar premios oficiales de peñas
@@ -37,4 +36,4 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/noticias-automaticas.json public/premios-automaticos.json
           git commit -m "Actualizar noticias y premios de peñas automáticamente"
-          git push
+          git push origin "HEAD:${GITHUB_REF_NAME}"
