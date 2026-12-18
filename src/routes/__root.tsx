@@ -183,6 +183,59 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
+  // Mantiene actualizada la PWA instalada sin conservar HTML ni bundles antiguos.
+  useEffect(() => {
+    if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
+
+    let disposed = false;
+    let intervalId: number | undefined;
+    let registration: ServiceWorkerRegistration | undefined;
+    let refreshing = false;
+    const hadController = Boolean(navigator.serviceWorker.controller);
+
+    const handleControllerChange = () => {
+      if (!hadController || refreshing || disposed) return;
+      refreshing = true;
+      window.location.reload();
+    };
+
+    const checkForUpdate = () => {
+      if (document.visibilityState === "visible") {
+        registration?.update().catch(() => undefined);
+      }
+    };
+
+    const handleVisibility = () => checkForUpdate();
+
+    navigator.serviceWorker.addEventListener("controllerchange", handleControllerChange);
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    navigator.serviceWorker
+      .register("/sw.js", { scope: "/", updateViaCache: "none" })
+      .then((reg) => {
+        if (disposed) return;
+        registration = reg;
+        checkForUpdate();
+        intervalId = window.setInterval(checkForUpdate, 60 * 60 * 1000);
+
+        // Si el navegador ya tenía una versión pendiente, activarla sin pedir
+        // al usuario que cierre y vuelva a abrir la aplicación.
+        if (reg.waiting && navigator.serviceWorker.controller) {
+          reg.waiting.postMessage({ type: "SKIP_WAITING" });
+        }
+      })
+      .catch((error) => {
+        console.warn("No se pudo registrar la actualización de FestAlfàs:", error);
+      });
+
+    return () => {
+      disposed = true;
+      if (intervalId !== undefined) window.clearInterval(intervalId);
+      navigator.serviceWorker.removeEventListener("controllerchange", handleControllerChange);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <MotionEffects />
