@@ -62,7 +62,8 @@ function addOfficialCv05Layers(map: any) {
   add("penyera-cv05-water", "water-areas-classified.geojson");
 
   const addLayer = (layer: any) => { if (!map.getLayer(layer.id)) map.addLayer(layer, before); };
-  // Orden de dibujo: cultivos, agua y zonas verdes primero; edificios después,\n  // para que las huellas de los edificios queden siempre por encima del verde y del agua.
+  // Orden de dibujo: cultivos, agua y zonas verdes primero; edificios después,
+  // para que las huellas de los edificios queden siempre por encima del verde y del agua.
   addLayer({ id: "penyera-cv05-cultivated-fill", type: "fill", source: "penyera-cv05-cultivated",
     paint: { "fill-color": "#e6e5c9", "fill-opacity": 0.32, "fill-outline-color": "#d4d2b5" } });
   addLayer({ id: "penyera-cv05-water-fill", type: "fill", source: "penyera-cv05-water",
@@ -76,7 +77,8 @@ function addOfficialCv05Layers(map: any) {
   addLayer({ id: "penyera-cv05-trees-fill", type: "fill", source: "penyera-cv05-trees",
     paint: { "fill-color": "#bcd6a9", "fill-outline-color": "#a9c797", "fill-opacity": 0.82 } });
 
-  // Los edificios se dibujan encima de las zonas verdes y del agua.\n  // Carreteras con jerarquía visual: principales más anchas, calles urbanas
+  // Los edificios se dibujan encima de las zonas verdes y del agua.
+  // Carreteras con jerarquía visual: principales más anchas, calles urbanas
   // intermedias y caminos secundarios finos pero siempre legibles.
   const width = ["interpolate", ["linear"], ["zoom"], 13.5, 0.7, 15, 1.5, 17, 3.2, 19, 5.5];
   const roadWidth = ["match", ["get", "clase_cas"],
@@ -216,7 +218,10 @@ export default function FestMap({
         container: el.current,
         // Cartografía base completa: calles, nombres, agua, parques y elementos
         // que no están incluidos en el extracto CV05. Sin clave API.
-        // Estilo vectorial sin API key: permite colocar los edificios debajo\n        // de nombres, plazas, colegios, paradas y puntos de interés.\n        style: "https://tiles.openfreemap.org/styles/positron",\n        center: [-0.103, 38.580],
+        // Estilo vectorial sin API key: permite colocar los edificios debajo
+        // de nombres, plazas, colegios, paradas y puntos de interés.
+        style: "https://tiles.openfreemap.org/styles/positron",
+        center: [-0.103, 38.580],
         zoom: window.matchMedia("(max-width: 639px)").matches ? 14.7 : 15.0,
         pitch: 0,
         bearing: 0,
