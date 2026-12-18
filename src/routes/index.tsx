@@ -1606,7 +1606,11 @@ function Home() {
       </>}
       {currentPage==="eventos" && <main className="mx-auto min-h-[75vh] w-full max-w-[min(96vw,1600px)] px-3 pb-32 pt-8 sm:px-5">
         <section id="eventos" className="scroll-mt-24">
-          <SectionTitle>Eventos</SectionTitle>
+          <header className="mb-6 border-b border-border/70 pb-5 sm:mb-8 sm:pb-6">
+            <p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-primary sm:text-xs">Agenda festera · l’Alfàs del Pi</p>
+            <h1 className="mt-2 text-3xl font-extrabold leading-tight tracking-tight text-foreground sm:text-5xl">Eventos</h1>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">Descubre las próximas actividades, encuentros y propuestas de las peñas.</p>
+          </header>
           <div className="mb-5 flex flex-col gap-3 rounded-3xl border border-primary/15 bg-primary/[.045] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"><div><h3 className="text-lg font-extrabold text-primary">¿Organizas algo en l’Alfàs?</h3><p className="text-sm text-muted-foreground">Propón una fiesta, concierto, encuentro o actividad para incluirla en la agenda festera.</p></div><button type="button" onClick={() => setCommunityEventForm(true)} className="shrink-0 rounded-full bg-primary px-5 py-3 text-sm font-bold text-primary-foreground">＋ Proponer evento</button></div>
           <label className="mb-4 block"><span className="sr-only">Buscar eventos</span><input type="search" value={eventsSearch} onChange={e=>setEventsSearch(e.target.value)} placeholder="Buscar eventos por nombre, peña o lugar…" className="w-full rounded-2xl border border-border bg-card px-4 py-3 text-base shadow-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"/></label>
           <details className="glass mb-5 rounded-2xl p-3 sm:p-4">
@@ -1733,21 +1737,17 @@ function Home() {
         </section>
       </main>}      {currentPage==="penyes" && <main className="relative z-0 mx-auto min-h-[75vh] w-full min-w-0 max-w-[1600px] px-4 pb-32 pt-0 sm:px-5 sm:pt-0">
         <section id="penyes" className="scroll-mt-24">
-          <div className="relative left-1/2 -mt-3 mb-5 min-h-[260px] w-screen -translate-x-1/2 overflow-hidden rounded-b-[2rem] bg-gradient-to-br from-[#102f40] via-[#1d596b] to-[#347d86] px-4 py-7 text-white shadow-[0_14px_38px_rgba(16,47,64,.2)] sm:mb-8 sm:mt-0 sm:min-h-[430px] sm:rounded-b-[2.25rem] sm:px-8 sm:py-12">
-            {siteContent["penyes_banner_image_url"] ? <img src={siteContent["penyes_banner_image_url"]} alt="" aria-hidden="true" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover object-center"/> : null}
-            <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#102f40]/90 via-[#173f52]/68 to-[#173f52]/25"/>
-            <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 h-80 w-80 rounded-full border-[34px] border-white/[.08]"/>
-            <div aria-hidden="true" className="pointer-events-none absolute -bottom-36 right-[18%] h-72 w-72 rounded-full border border-white/[.12]"/>
-            <div className="relative z-10 mx-auto flex min-h-[220px] w-full max-w-[1500px] flex-col justify-center sm:min-h-[340px]">
-              <p className="text-[10px] font-extrabold uppercase tracking-[.22em] text-white/75 sm:text-xs sm:tracking-[.28em]">La comunidad festera · l’Alfàs del Pi</p>
-              <h2 className="mt-2 max-w-3xl break-words text-[2.35rem] font-black leading-[.98] tracking-[-.045em] sm:mt-3 sm:text-6xl lg:text-7xl">Nuestras peñas</h2>
-              <p className="mt-3 max-w-2xl text-sm font-medium leading-relaxed text-white/90 sm:mt-5 sm:text-lg">Descubre las peñas, conoce su ambiente y sus recuerdos, encuentra sus actividades y guarda las que forman parte de tus fiestas.</p>
-              <div className="mt-5 flex flex-wrap gap-2 sm:mt-7">
-                <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/12 px-3.5 py-2 text-[11px] font-bold shadow-sm backdrop-blur-md sm:px-4 sm:text-sm"><span className="h-2 w-2 rounded-full bg-[#d8bd72]"/>{penyes.length} {penyes.length===1?"peña registrada":"peñas registradas"}</span>
-                <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/12 px-3.5 py-2 text-[11px] font-bold shadow-sm backdrop-blur-md sm:px-4 sm:text-sm"><span aria-hidden="true">★</span>{misPenyes.length} favoritas</span>
-              </div>
+          <header className="mb-6 flex flex-col gap-4 border-b border-border/70 pb-5 pt-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between sm:pb-6">
+            <div className="min-w-0">
+              <p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-primary sm:text-xs">La comunidad festera · l’Alfàs del Pi</p>
+              <h1 className="mt-2 text-3xl font-extrabold leading-tight tracking-tight text-foreground sm:text-5xl">Peñas</h1>
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">Descubre las peñas, conoce su ambiente y sus recuerdos, encuentra sus actividades y guarda las que forman parte de tus fiestas.</p>
             </div>
-          </div>
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-2 text-xs font-semibold text-muted-foreground"><span className="h-2 w-2 rounded-full bg-primary"/>{penyes.length} {penyes.length===1?"peña registrada":"peñas registradas"}</span>
+              <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-2 text-xs font-semibold text-muted-foreground">★ {misPenyes.length} favoritas</span>
+            </div>
+          </header>
 
           <div className="mb-3 flex min-w-0 justify-end sm:mb-5">
             <button onClick={() => setForm(true)} className="rounded-full bg-pink px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:-translate-y-0.5">+ {ui.addPenya}</button>
@@ -1893,7 +1893,7 @@ function Home() {
         </section>
       </main>}
       {currentPage!=="home" && avisosVisibles.length>0 && <section aria-label="Avisos importantes" className="mx-auto mb-8 w-full max-w-[min(96vw,1600px)] space-y-2 px-3 sm:px-5">{avisosVisibles.map((aviso:any)=><article key={aviso.id} className={`rounded-2xl border p-3 sm:p-4 ${aviso.importante?"border-amber-400 bg-amber-50 text-amber-950 shadow-md":"border-border bg-background/80 text-foreground"}`}><div className="flex items-start gap-3"><span className="text-xl">{aviso.importante?"⚠️":"📢"}</span><div className="min-w-0"><p className="text-xs font-extrabold uppercase tracking-wide">{aviso.importante?"Aviso importante":"Comunicado"}</p><h2 className="font-bold">{aviso.titulo}</h2><p className="mt-1 text-sm">{aviso.descripcion}</p></div></div></article>)}</section>}
-      {currentPage==="noticias" && <main className={noticiaSeleccionada ? "w-full min-h-[85vh] px-0 pb-32 pt-0" : "w-full min-h-[85vh] max-w-none px-3 pb-32 pt-8 sm:px-5"}>
+      {currentPage==="noticias" && <main className={noticiaSeleccionada ? "fixed inset-0 z-[2147482990] h-[100dvh] w-full overflow-y-auto overscroll-y-contain bg-background px-0 pb-32 pt-0" : "w-full min-h-[85vh] max-w-none px-3 pb-32 pt-8 sm:px-5"}>
         {noticiaSeleccionada ? <article className="w-full max-w-none">
           <section className="relative left-1/2 mb-6 isolate flex min-h-[48svh] w-screen max-w-none -translate-x-1/2 items-end overflow-hidden rounded-t-none rounded-b-3xl border-0 bg-[#173f52] shadow-none sm:min-h-[76vh] lg:min-h-[82vh]">
             <button type="button" onClick={()=>{setNoticiaSeleccionada(null);window.scrollTo({top:0,behavior:"smooth"});}} className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-20 rounded-full border border-white/80 bg-white/95 px-5 py-2.5 text-sm font-bold text-[#173f52] shadow-lg transition hover:bg-white sm:right-8 sm:top-8">Volver</button>
