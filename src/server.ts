@@ -243,32 +243,6 @@ async function ensureOriginalPenyes(db: D1Database): Promise<void> {
 }
 
 
-async function handleCatastroBuildings(request: Request): Promise<Response | null> {
-  const url = new URL(request.url);
-  if (request.method !== "GET" || url.pathname !== "/api/catastro-buildings") return null;
-  const values = ["minX", "minY", "maxX", "maxY"].map((key) => Number(url.searchParams.get(key)));
-  if (values.some((value) => !Number.isFinite(value))) return jsonResponse({ error: "Extensión no válida." }, 400);
-  const [minX, minY, maxX, maxY] = values;
-  if (maxX <= minX || maxY <= minY || (maxX - minX) * (maxY - minY) > 2500000) return jsonResponse({ error: "Área demasiado grande." }, 400);
-  const params = new URLSearchParams({
-    service: "WFS", version: "2.0.0", request: "GetFeature", typenames: "BU.BUILDING",
-    bbox: [minX, minY, maxX, maxY].join(","), srsname: "EPSG::3785",
-  });
-  try {
-    const upstream = await fetch("https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx?" + params.toString(), {
-      headers: { Accept: "application/gml+xml, application/xml;q=0.9" },
-      cf: { cacheTtl: 3600, cacheEverything: true },
-    } as RequestInit);
-    if (!upstream.ok) return new Response("Cartografía temporalmente no disponible.", { status: 502 });
-    const body = await upstream.text();
-    if (!body.includes("<") || /ExceptionReport|ServiceException/i.test(body.slice(0, 4000))) return new Response("Respuesta catastral no válida.", { status: 502 });
-    return new Response(body, { headers: { "content-type": "application/gml+xml; charset=utf-8", "cache-control": "public, max-age=900, s-maxage=3600, stale-while-revalidate=86400", "x-content-type-options": "nosniff" } });
-  } catch (error) {
-    console.error("[Catastro WFS]", error);
-    return new Response("No se pudo consultar el Catastro.", { status: 502 });
-  }
-}
-
 async function handlePublicData(request: Request, env: CloudflareEnv): Promise<Response | null> {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.pathname !== "/api/public-data") return null;
@@ -344,7 +318,7 @@ async function handleNewsShare(request: Request, env: CloudflareEnv): Promise<Re
   }
 
   const title = escapeHtml(news.titulo);
-  const description = escapeHtml(news.resumen || "Lee esta noticia en festalfàs.");
+  const description = escapeHtml(news.resumen || "Lee esta noticia en PENYERA.");
   const imagePath = news.imagen_url || "/mayorales-2027.svg";
   let imageUrl = new URL("/mayorales-2027.svg", url.origin).toString();
   try {
@@ -354,7 +328,7 @@ async function handleNewsShare(request: Request, env: CloudflareEnv): Promise<Re
     // Si una URL de imagen está dañada, se conserva la imagen segura de respaldo.
   }
   const canonical = new URL("/noticia/" + encodeURIComponent(id), url.origin).toString();
-  const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · festalfàs</title><meta name="description" content="${description}"><link rel="canonical" href="${escapeHtml(canonical)}"><meta property="og:type" content="article"><meta property="og:site_name" content="festalfàs"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:url" content="${escapeHtml(canonical)}"><meta property="og:image" content="${escapeHtml(imageUrl)}"><meta property="og:image:alt" content="${title}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${title}"><meta name="twitter:description" content="${description}"><meta name="twitter:image" content="${escapeHtml(imageUrl)}"></head><body><main><h1>${title}</h1><p>${description}</p><img src="${escapeHtml(imageUrl)}" alt="${title}"><p><a href="/#noticia=${encodeURIComponent(id)}">Leer noticia en festalfàs</a></p></main></body></html>`;
+  const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · PENYERA</title><meta name="description" content="${description}"><link rel="canonical" href="${escapeHtml(canonical)}"><meta property="og:type" content="article"><meta property="og:site_name" content="PENYERA"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:url" content="${escapeHtml(canonical)}"><meta property="og:image" content="${escapeHtml(imageUrl)}"><meta property="og:image:alt" content="${title}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${title}"><meta name="twitter:description" content="${description}"><meta name="twitter:image" content="${escapeHtml(imageUrl)}"></head><body><main><h1>${title}</h1><p>${description}</p><img src="${escapeHtml(imageUrl)}" alt="${title}"><p><a href="/#noticia=${encodeURIComponent(id)}">Leer noticia en PENYERA</a></p></main></body></html>`;
   return new Response(html, {
     status: 200,
     headers: {
@@ -409,8 +383,6 @@ export default {
       // Nitro expone los bindings en request.runtime.cloudflare.env.
       // El segundo argumento solo existe en el Worker nativo sin el adaptador de Nitro.
       const runtimeEnv = ((env as CloudflareEnv | undefined) ?? requestRuntime.runtime?.cloudflare?.env ?? {}) as CloudflareEnv;
-      const catastroResponse = await handleCatastroBuildings(request);
-      if (catastroResponse) return catastroResponse;
       const mediaResponse = await handleB2Request(request, runtimeEnv);
       if (mediaResponse) return mediaResponse;
       const shareResponse = await handleNewsShare(request, runtimeEnv);

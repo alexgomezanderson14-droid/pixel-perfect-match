@@ -48,80 +48,13 @@ const icons: Record<string, string> = { penya: "★", actuacion: "♪", evento: 
 const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 
-function mercatorToLngLat(x: number, y: number): [number, number] {
-  const origin = 20037508.342789244;
-  return [
-    (x / origin) * 180,
-    (Math.atan(Math.exp((y / origin) * Math.PI)) * 2 - Math.PI / 2) * (180 / Math.PI),
-  ];
-}
-
-function parseCatastroGml(xmlText: string): GeoJSON.FeatureCollection<GeoJSON.Polygon> {
-  const xml = new DOMParser().parseFromString(xmlText, "application/xml");
-  if (xml.querySelector("parsererror")) return { type: "FeatureCollection", features: [] };
-  const features: GeoJSON.Feature<GeoJSON.Polygon>[] = [];
-  Array.from(xml.getElementsByTagNameNS("*", "Polygon")).forEach((polygon) => {
-    const rings: number[][][] = [];
-    const ringNodes = [
-      ...Array.from(polygon.getElementsByTagNameNS("*", "exterior")),
-      ...Array.from(polygon.getElementsByTagNameNS("*", "interior")),
-    ];
-    ringNodes.forEach((ringNode) => {
-      const posList = ringNode.getElementsByTagNameNS("*", "posList")[0];
-      if (!posList?.textContent) return;
-      const values = posList.textContent.trim().split(/\s+/).map(Number);
-      const dimension = Number(posList.getAttribute("srsDimension") || ringNode.getAttribute("srsDimension") || "2");
-      if (dimension < 2 || values.length < dimension * 4) return;
-      const coordinates: number[][] = [];
-      for (let i = 0; i + 1 < values.length; i += dimension) {
-        if (Number.isFinite(values[i]) && Number.isFinite(values[i + 1])) coordinates.push(mercatorToLngLat(values[i], values[i + 1]));
-      }
-      if (coordinates.length >= 4) rings.push(coordinates);
-    });
-    if (rings.length && rings[0].length >= 4) {
-      features.push({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: rings } });
-    }
-  });
-  return { type: "FeatureCollection", features };
-}
-
-let catastroRequestSequence = 0;
-async function loadCatastroBuildings(map: any) {
-  const requestSequence = ++catastroRequestSequence;
-  const bounds = map.getBounds();
-  const toMercator = (lng: number, lat: number) => {
-    const x = (lng * 20037508.342789244) / 180;
-    const safeLat = Math.max(-85.05112878, Math.min(85.05112878, lat));
-    const y = Math.log(Math.tan(((90 + safeLat) * Math.PI) / 360)) / (Math.PI / 180);
-    return [x, (y * 20037508.342789244) / 180] as const;
-  };
-  const [west, south] = toMercator(bounds.getWest(), bounds.getSouth());
-  const [east, north] = toMercator(bounds.getEast(), bounds.getNorth());
-  const cellSize = 1400;
-  const jobs: Promise<GeoJSON.FeatureCollection<GeoJSON.Polygon>>[] = [];
-  for (let x = Math.floor(west / cellSize) * cellSize; x < east; x += cellSize) {
-    for (let y = Math.floor(south / cellSize) * cellSize; y < north; y += cellSize) {
-      const minX = Math.max(west, x), maxX = Math.min(east, x + cellSize);
-      const minY = Math.max(south, y), maxY = Math.min(north, y + cellSize);
-      if ((maxX - minX) * (maxY - minY) > 2500000) continue;
-      const query = new URLSearchParams({ minX: String(minX), minY: String(minY), maxX: String(maxX), maxY: String(maxY) });
-      jobs.push(fetch("/api/catastro-buildings?" + query.toString())
-        .then((response) => response.ok ? response.text() : "")
-        .then((body) => body ? parseCatastroGml(body) : { type: "FeatureCollection", features: [] }));
-    }
-  }
-  const collections = await Promise.all(jobs);
-  if (requestSequence !== catastroRequestSequence) return;
-  const features = collections.flatMap((collection) => collection.features);
-  map.getSource("festalfas-catastro-buildings")?.setData({ type: "FeatureCollection", features });
-}
-
 function applyFestAlfasCartography(map: any) {
   // Ajustes suaves sobre las capas vectoriales existentes de CARTO.
-  // No se carga ninguna capa externa del Catastro ni sus contornos/rotulación.
-  const buildingLayers = map.getStyle().layers.filter((layer: any) =>
+  const styleLayers = map.getStyle().layers;
+  // CARTO antiguo (OpenMapTiles v1) usa "building"; Protomaps v2 usa "buildings".
+  const buildingLayers = styleLayers.filter((layer: any) =>
     layer.type === "fill" &&
-    layer["source-layer"] === "building" &&
+    (layer["source-layer"] === "building" || layer["source-layer"] === "buildings") &&
     typeof layer.source === "string"
   );
 
@@ -133,11 +66,15 @@ function applyFestAlfasCartography(map: any) {
       }
     }
     if (layer.type !== "fill") return;
-    if (layer["source-layer"] === "landcover") {
-      map.setPaintProperty(layer.id, "fill-color", "#cfe3bf");
-    } else if (layer["source-layer"] === "park") {
+    const sourceLayer = layer["source-layer"];
+    const filterText = JSON.stringify(layer.filter || []);
+    if (sourceLayer === "landcover" || sourceLayer === "natural") {
+      if (!filterText || /wood|forest|grass|scrub|park|garden|meadow|heath|wetland/i.test(filterText)) {
+        map.setPaintProperty(layer.id, "fill-color", "#cfe3bf");
+      }
+    } else if (sourceLayer === "park") {
       map.setPaintProperty(layer.id, "fill-color", "#c5dfb2");
-    } else if (layer["source-layer"] === "landuse" && JSON.stringify(layer.filter || []).match(/grass|recreation_ground|park|garden/)) {
+    } else if (sourceLayer === "landuse" && /grass|recreation_ground|park|garden|forest|meadow|village_green|orchard/i.test(filterText)) {
       map.setPaintProperty(layer.id, "fill-color", "#cfe3bf");
     }
   });
@@ -169,6 +106,7 @@ function applyFestAlfasCartography(map: any) {
     map.setPaintProperty(layer.id, "fill-opacity", ["interpolate", ["linear"], ["zoom"], 14.0, 0.25, 14.8, 0.92, 15.5, 1]);
   });
 }
+
 
 export default function FestMap({
   lugares,
@@ -207,9 +145,13 @@ export default function FestMap({
     loadMapLibre().then((api) => {
       if (cancelled || !el.current || map.current) return;
       mapApi.current = api;
+      const cartoApiKey = import.meta.env.VITE_CARTO_API_KEY?.trim();
+      const cartoStyleUrl = cartoApiKey
+        ? "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json?key=" + encodeURIComponent(cartoApiKey)
+        : "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json";
       const instance = new api.Map({
         container: el.current,
-        style: "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json",
+        style: cartoStyleUrl,
         center: [-0.103, 38.580],
         zoom: window.matchMedia("(max-width: 639px)").matches ? 14.7 : 15.0,
         pitch: 0,
@@ -231,14 +173,7 @@ export default function FestMap({
         if (cancelled || !map.current) return;
         // Cartografía plana, más verde y con volumen gráfico; no toca coordenadas ni marcadores.
         applyFestAlfasCartography(instance);
-        instance.addSource("festalfas-catastro-buildings", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-        const roadsLayer = instance.getStyle().layers.find((layer: any) => layer["source-layer"] === "transportation" && layer.type === "line");
-        const insertBefore = roadsLayer?.id;
-        instance.addLayer({ id: "festalfas-catastro-building-shadow", type: "fill", source: "festalfas-catastro-buildings", paint: { "fill-color": "#b9a58e", "fill-translate": [2, 3], "fill-translate-anchor": "viewport", "fill-opacity": 0.48 } }, insertBefore);
-        instance.addLayer({ id: "festalfas-catastro-building-fill", type: "fill", source: "festalfas-catastro-buildings", paint: { "fill-color": "#f0e5d5", "fill-outline-color": "#ddcdb9", "fill-opacity": 0.96 } }, insertBefore);
         setMapReady(true);
-        void loadCatastroBuildings(instance);
-        instance.on("moveend", () => { void loadCatastroBuildings(instance); });
       });
       instance.on("click", (event: any) => pickRef.current?.(event.lngLat.lat, event.lngLat.lng));
       resizeObserver = new ResizeObserver(() => {
