@@ -247,7 +247,7 @@ export default function FestMap({
         mapObserver.disconnect();
         startMap();
       }
-    }, { rootMargin: "320px 0px" });
+    }, { rootMargin: "0px" });
     if (el.current) mapObserver.observe(el.current);
     return () => {
       cancelled = true;
