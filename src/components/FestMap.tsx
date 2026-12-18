@@ -63,9 +63,9 @@ function addOfficialCv05Layers(map: any) {
 
   const addLayer = (layer: any) => { if (!map.getLayer(layer.id)) map.addLayer(layer, before); };
   addLayer({ id: "penyera-cv05-water-fill", type: "fill", source: "penyera-cv05-water",
-    paint: { "fill-color": "#9bcfe5", "fill-opacity": 0.72, "fill-outline-color": "#80bdd9" } });
+    paint: { "fill-color": "#9bcfe5", "fill-opacity": 0.9, "fill-outline-color": "#80bdd9" } });
   addLayer({ id: "penyera-cv05-green-fill", type: "fill", source: "penyera-cv05-green",
-    paint: { "fill-color": "#b9d8a6", "fill-opacity": 0.78, "fill-outline-color": "#a7c996" } });
+    paint: { "fill-color": "#b9d8a6", "fill-opacity": 0.9, "fill-outline-color": "#a7c996" } });
   addLayer({ id: "penyera-cv05-cultivated-fill", type: "fill", source: "penyera-cv05-cultivated",
     paint: { "fill-color": "#e6e5c9", "fill-opacity": 0.42, "fill-outline-color": "#d4d2b5" } });
   addLayer({ id: "penyera-cv05-buildings-shadow", type: "fill", source: "penyera-cv05-buildings",
@@ -77,20 +77,20 @@ function addOfficialCv05Layers(map: any) {
 
   // Carreteras con jerarquía visual: principales más anchas, calles urbanas
   // intermedias y caminos secundarios finos pero siempre legibles.
-  const width = ["interpolate", ["linear"], ["zoom"], 13.5, 1.8, 15, 3.8, 17, 7.5, 19, 11];
+  const width = ["interpolate", ["linear"], ["zoom"], 13.5, 0.7, 15, 1.5, 17, 3.2, 19, 5.5];
   const roadWidth = ["match", ["get", "clase_cas"],
-    "Carretera convencional", ["*", width, 1.65],
-    "Urbano", ["*", width, 1.15],
-    "Camino", ["*", width, 0.78],
+    "Carretera convencional", ["*", width, 1.45],
+    "Urbano", ["*", width, 0.9],
+    "Camino", ["*", width, 0.65],
     width
   ];
   addLayer({ id: "penyera-cv05-roads-casing", type: "line", source: "penyera-cv05-roads",
     layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": "#fffdf8", "line-width": ["+", roadWidth, 2.8], "line-opacity": 1 } });
+    paint: { "line-color": "#fffdf8", "line-width": ["+", roadWidth, 1.2], "line-opacity": 0.9 } });
   addLayer({ id: "penyera-cv05-roads-line", type: "line", source: "penyera-cv05-roads",
     layout: { "line-cap": "round", "line-join": "round" },
     paint: { "line-color": ["match", ["get", "clase_cas"], "Carretera convencional", "#d0bfa8", "Urbano", "#d9cbb9", "#cfc8bc"],
-      "line-width": roadWidth, "line-opacity": 1 } });
+      "line-width": roadWidth, "line-opacity": 0.82 } });
 }
 
 function addCloudBoundary(map: any) {
@@ -256,13 +256,23 @@ export default function FestMap({
       mapApi.current = api;
       const instance = new api.Map({
         container: el.current,
-        // Estilo local vacío: evita descargar teselas externas que quedarían ocultas
-        // bajo las nubes. Solo se dibujan los datos CV05 de la zona disponible.
+        // Cartografía base completa: calles, nombres, agua, parques y elementos
+        // que no están incluidos en el extracto CV05. Sin clave API.
         style: {
           version: 8,
           glyphs: "https://fonts.openmaptiles.org/{fontstack}/{range}.pbf",
-          sources: {},
-          layers: [{ id: "map-background", type: "background", paint: { "background-color": "#f4f3ee" } }],
+          sources: {
+            "penyera-base-map": {
+              type: "raster",
+              tiles: ["https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png"],
+              tileSize: 256,
+              attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+            },
+          },
+          layers: [
+            { id: "map-background", type: "background", paint: { "background-color": "#f4f3ee" } },
+            { id: "penyera-base-map-layer", type: "raster", source: "penyera-base-map", paint: { "raster-opacity": 1, "raster-fade-duration": 150 } },
+          ],
         },
         center: [-0.103, 38.580],
         zoom: window.matchMedia("(max-width: 639px)").matches ? 14.7 : 15.0,
@@ -287,7 +297,6 @@ export default function FestMap({
         applyFestAlfasCartography(instance);
         addOfficialCv05Layers(instance);
         addOfficialStreetLabels(instance);
-        addCloudBoundary(instance);
         setMapReady(true);
       });
       instance.on("click", (event: any) => pickRef.current?.(event.lngLat.lat, event.lngLat.lng));
