@@ -94,49 +94,6 @@ function addOfficialCv05Layers(map: any) {
       "line-width": roadWidth, "line-opacity": 0.82 } });
 }
 
-function addCloudBoundary(map: any) {
-  if (!map.hasImage("penyera-cloud-cover")) {
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 512;
-    const ctx = canvas.getContext("2d");
-    if (ctx) {
-      const sky = ctx.createLinearGradient(0, 0, 0, 512);
-      sky.addColorStop(0, "#45a4df");
-      sky.addColorStop(1, "#79c5ed");
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, 512, 512);
-      const clouds = [[12,38,1.18],[158,12,1.32],[370,35,1.1],[492,170,1.2],[12,280,1.28],[170,490,1.2],[350,330,1.12],[505,490,1.05],[260,205,.72]];
-      clouds.forEach(([x,y,scale]) => {
-        ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
-        ctx.shadowColor = "rgba(91,145,177,.48)"; ctx.shadowBlur = 9; ctx.shadowOffsetY = 7;
-        ctx.fillStyle = "#fff";
-        [[0,0,38],[28,-10,28],[58,-2,34],[82,9,23],[48,17,34],[-20,12,25],[8,-22,24]].forEach(([cx,cy,r]) => {
-          ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill();
-        });
-        ctx.shadowColor = "transparent"; ctx.fillStyle = "rgba(205,230,244,.78)";
-        [[-9,18,18],[22,20,19],[51,21,18],[76,18,14]].forEach(([cx,cy,r]) => {
-          ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill();
-        });
-        ctx.restore();
-      });
-      // MapLibre acepta ImageData como imagen de patrón; no un HTMLCanvasElement.
-      map.addImage("penyera-cloud-cover", ctx.getImageData(0,0,512,512), { pixelRatio: 1 });
-    }
-  }
-  if (!map.getSource("penyera-cloud-boundary")) {
-    map.addSource("penyera-cloud-boundary", { type: "geojson", data: "/map-data/cloud-boundary-mask.geojson" });
-  }
-  if (!map.getLayer("penyera-cloud-boundary-fill")) {
-    map.addLayer({ id: "penyera-cloud-boundary-fill", type: "fill", source: "penyera-cloud-boundary",
-      paint: { "fill-pattern": "penyera-cloud-cover", "fill-opacity": 1 } });
-  }
-  if (!map.getLayer("penyera-cloud-boundary-soft-edge")) {
-    map.addLayer({ id: "penyera-cloud-boundary-soft-edge", type: "line", source: "penyera-cloud-boundary",
-      paint: { "line-color": "#f7fcff", "line-width": ["interpolate", ["linear"], ["zoom"], 13, 24, 17, 42],
-        "line-blur": 12, "line-opacity": 0.9 } });
-  }
-}
-
 function addOfficialStreetLabels(map: any) {
   if (!map.getSource("penyera-official-street-labels")) {
     map.addSource("penyera-official-street-labels", { type: "geojson", data: "/map-data/street-names.geojson", tolerance: 0.3 });
