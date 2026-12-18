@@ -70,12 +70,13 @@ function addOfficialCv05Layers(map: any) {
     paint: { "fill-color": "#83c7e5", "fill-opacity": 0.92, "fill-outline-color": "#63afd4" } });
   addLayer({ id: "penyera-cv05-green-fill", type: "fill", source: "penyera-cv05-green",
     paint: { "fill-color": "#a9d18f", "fill-opacity": 0.92, "fill-outline-color": "#8fbd76" } });
+  // Toda la vegetación queda debajo de las huellas de edificios.
+  addLayer({ id: "penyera-cv05-trees-fill", type: "fill", source: "penyera-cv05-trees",
+    paint: { "fill-color": "#bcd6a9", "fill-outline-color": "#a9c797", "fill-opacity": 0.82 } });
   addLayer({ id: "penyera-cv05-buildings-shadow", type: "fill", source: "penyera-cv05-buildings",
     paint: { "fill-color": "#b9a58e", "fill-translate": [2, 3], "fill-translate-anchor": "viewport", "fill-opacity": 0.42 } });
   addLayer({ id: "penyera-cv05-buildings-fill", type: "fill", source: "penyera-cv05-buildings",
     paint: { "fill-color": "#f0e5d5", "fill-outline-color": "#ddcdb9", "fill-opacity": 0.94 } });
-  addLayer({ id: "penyera-cv05-trees-fill", type: "fill", source: "penyera-cv05-trees",
-    paint: { "fill-color": "#bcd6a9", "fill-outline-color": "#a9c797", "fill-opacity": 0.82 } });
 
   // Los edificios se dibujan encima de las zonas verdes y del agua.
   // Carreteras con jerarquía visual: principales más anchas, calles urbanas
