@@ -69,10 +69,10 @@ function addOfficialCv05Layers(map: any) {
   addLayer({ id: "penyera-cv05-water-fill", type: "fill", source: "penyera-cv05-water",
     paint: { "fill-color": "#83c7e5", "fill-opacity": 0.92, "fill-outline-color": "#63afd4" } });
   addLayer({ id: "penyera-cv05-green-fill", type: "fill", source: "penyera-cv05-green",
-    paint: { "fill-color": "#a9d18f", "fill-opacity": 0.92, "fill-outline-color": "#8fbd76" } });
+    paint: { "fill-color": "#b9dcb8", "fill-opacity": 0.94, "fill-outline-color": "#a4cda2" } });
   // Toda la vegetación queda debajo de las huellas de edificios.
   addLayer({ id: "penyera-cv05-trees-fill", type: "fill", source: "penyera-cv05-trees",
-    paint: { "fill-color": "#bcd6a9", "fill-outline-color": "#a9c797", "fill-opacity": 0.82 } });
+    paint: { "fill-color": "#c8dfc0", "fill-outline-color": "#b3d1aa", "fill-opacity": 0.86 } });
   addLayer({ id: "penyera-cv05-buildings-shadow", type: "fill", source: "penyera-cv05-buildings",
     paint: { "fill-color": "#b9a58e", "fill-translate": [2, 3], "fill-translate-anchor": "viewport", "fill-opacity": 0.42 } });
   addLayer({ id: "penyera-cv05-buildings-fill", type: "fill", source: "penyera-cv05-buildings",
@@ -140,10 +140,10 @@ function applyFestAlfasCartography(map: any) {
     const filterText = JSON.stringify(layer.filter || []);
     if (sourceLayer === "landcover" || sourceLayer === "natural") {
       if (!filterText || /wood|forest|grass|scrub|park|garden|meadow|heath|wetland/i.test(filterText)) {
-        map.setPaintProperty(layer.id, "fill-color", "#cfe3bf");
+        map.setPaintProperty(layer.id, "fill-color", "#c7e2c7");
       }
     } else if (sourceLayer === "park") {
-      map.setPaintProperty(layer.id, "fill-color", "#c5dfb2");
+      map.setPaintProperty(layer.id, "fill-color", "#bdddbb");
     } else if (sourceLayer === "landuse" && /grass|recreation_ground|park|garden|forest|meadow|village_green|orchard/i.test(filterText)) {
       map.setPaintProperty(layer.id, "fill-color", "#cfe3bf");
     }
