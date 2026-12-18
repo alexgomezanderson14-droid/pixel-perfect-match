@@ -49,63 +49,51 @@ const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeA
 
 
 function addOfficialCv05Layers(map: any) {
-  // Datos oficiales CV05, recortados a Alfaz del Pi y Albir.
   const base = "/map-data/";
   const before = map.getStyle().layers.find((layer: any) => layer.type === "symbol")?.id;
   const add = (id: string, file: string) => {
-    if (!map.getSource(id)) {
-      map.addSource(id, { type: "geojson", data: base + file, tolerance: 0.55, buffer: 48, maxzoom: 16 });
-    }
+    if (!map.getSource(id)) map.addSource(id, { type: "geojson", data: base + file, tolerance: 0.5, buffer: 64, maxzoom: 16 });
   };
   add("penyera-cv05-buildings", "buildings.geojson");
   add("penyera-cv05-roads", "roads.geojson");
   add("penyera-cv05-trees", "trees.geojson");
   add("penyera-cv05-cultivated", "cultivated.geojson");
+  add("penyera-cv05-green", "green-areas-classified.geojson");
+  add("penyera-cv05-water", "water-areas-classified.geojson");
 
-  const addLayer = (layer: any) => {
-    if (!map.getLayer(layer.id)) map.addLayer(layer, before);
-  };
-  addLayer({
-    id: "penyera-cv05-cultivated-fill",
-    type: "fill",
-    source: "penyera-cv05-cultivated",
-    paint: { "fill-color": "#e6e5c9", "fill-opacity": 0.42, "fill-outline-color": "#d4d2b5" },
-  });
-  addLayer({
-    id: "penyera-cv05-buildings-shadow",
-    type: "fill",
-    source: "penyera-cv05-buildings",
-    paint: { "fill-color": "#b9a58e", "fill-translate": [2, 3], "fill-translate-anchor": "viewport", "fill-opacity": 0.42 },
-  });
-  addLayer({
-    id: "penyera-cv05-buildings-fill",
-    type: "fill",
-    source: "penyera-cv05-buildings",
-    paint: { "fill-color": "#f0e5d5", "fill-outline-color": "#ddcdb9", "fill-opacity": 0.94 },
-  });
-  addLayer({
-    id: "penyera-cv05-trees-fill",
-    type: "fill",
-    source: "penyera-cv05-trees",
-    paint: { "fill-color": "#bcd6a9", "fill-outline-color": "#a9c797", "fill-opacity": 0.82 },
-  });
-  addLayer({
-    id: "penyera-cv05-roads-casing",
-    type: "line",
-    source: "penyera-cv05-roads",
-    paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 13.5, 1.2, 17, 4.5], "line-opacity": 0.92 },
-  });
-  addLayer({
-    id: "penyera-cv05-roads-line",
-    type: "line",
-    source: "penyera-cv05-roads",
-    paint: { "line-color": "#e8e1d7", "line-width": ["interpolate", ["linear"], ["zoom"], 13.5, 0.65, 17, 3], "line-opacity": 0.96 },
-  });
+  const addLayer = (layer: any) => { if (!map.getLayer(layer.id)) map.addLayer(layer, before); };
+  addLayer({ id: "penyera-cv05-water-fill", type: "fill", source: "penyera-cv05-water",
+    paint: { "fill-color": "#9bcfe5", "fill-opacity": 0.72, "fill-outline-color": "#80bdd9" } });
+  addLayer({ id: "penyera-cv05-green-fill", type: "fill", source: "penyera-cv05-green",
+    paint: { "fill-color": "#b9d8a6", "fill-opacity": 0.78, "fill-outline-color": "#a7c996" } });
+  addLayer({ id: "penyera-cv05-cultivated-fill", type: "fill", source: "penyera-cv05-cultivated",
+    paint: { "fill-color": "#e6e5c9", "fill-opacity": 0.42, "fill-outline-color": "#d4d2b5" } });
+  addLayer({ id: "penyera-cv05-buildings-shadow", type: "fill", source: "penyera-cv05-buildings",
+    paint: { "fill-color": "#b9a58e", "fill-translate": [2, 3], "fill-translate-anchor": "viewport", "fill-opacity": 0.42 } });
+  addLayer({ id: "penyera-cv05-buildings-fill", type: "fill", source: "penyera-cv05-buildings",
+    paint: { "fill-color": "#f0e5d5", "fill-outline-color": "#ddcdb9", "fill-opacity": 0.94 } });
+  addLayer({ id: "penyera-cv05-trees-fill", type: "fill", source: "penyera-cv05-trees",
+    paint: { "fill-color": "#bcd6a9", "fill-outline-color": "#a9c797", "fill-opacity": 0.82 } });
+
+  // Carreteras con jerarquía visual: principales más anchas, calles urbanas
+  // intermedias y caminos secundarios finos pero siempre legibles.
+  const width = ["interpolate", ["linear"], ["zoom"], 13.5, 1, 15, 2.8, 17, 7, 19, 10];
+  const roadWidth = ["match", ["get", "clase_cas"],
+    "Carretera convencional", ["*", width, 1.65],
+    "Urbano", ["*", width, 1.15],
+    "Camino", ["*", width, 0.78],
+    width
+  ];
+  addLayer({ id: "penyera-cv05-roads-casing", type: "line", source: "penyera-cv05-roads",
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-color": "#fffdf8", "line-width": ["+", roadWidth, 2.2], "line-opacity": 0.98 } });
+  addLayer({ id: "penyera-cv05-roads-line", type: "line", source: "penyera-cv05-roads",
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-color": ["match", ["get", "clase_cas"], "Carretera convencional", "#d0bfa8", "Urbano", "#d9cbb9", "#cfc8bc"],
+      "line-width": roadWidth, "line-opacity": 1 } });
 }
 
 function addCloudBoundary(map: any) {
-  // Textura generada en canvas: evita depender de SVG externos que MapLibre
-  // puede no rasterizar como patrón en todos los navegadores.
   if (!map.hasImage("penyera-cloud-cover")) {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 512;
@@ -116,118 +104,55 @@ function addCloudBoundary(map: any) {
       sky.addColorStop(1, "#79c5ed");
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, 512, 512);
-      const clouds = [
-        [12, 38, 1.18], [158, 12, 1.32], [370, 35, 1.1],
-        [492, 170, 1.2], [12, 280, 1.28], [170, 490, 1.2],
-        [350, 330, 1.12], [505, 490, 1.05], [260, 205, .72],
-      ];
-      clouds.forEach(([x, y, scale]) => {
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.scale(scale, scale);
-        ctx.shadowColor = "rgba(91,145,177,.42)";
-        ctx.shadowBlur = 9;
-        ctx.shadowOffsetY = 7;
+      const clouds = [[12,38,1.18],[158,12,1.32],[370,35,1.1],[492,170,1.2],[12,280,1.28],[170,490,1.2],[350,330,1.12],[505,490,1.05],[260,205,.72]];
+      clouds.forEach(([x,y,scale]) => {
+        ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
+        ctx.shadowColor = "rgba(91,145,177,.48)"; ctx.shadowBlur = 9; ctx.shadowOffsetY = 7;
         ctx.fillStyle = "#fff";
         [[0,0,38],[28,-10,28],[58,-2,34],[82,9,23],[48,17,34],[-20,12,25],[8,-22,24]].forEach(([cx,cy,r]) => {
           ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill();
         });
-        ctx.shadowColor = "transparent";
-        ctx.fillStyle = "rgba(205,230,244,.8)";
+        ctx.shadowColor = "transparent"; ctx.fillStyle = "rgba(205,230,244,.78)";
         [[-9,18,18],[22,20,19],[51,21,18],[76,18,14]].forEach(([cx,cy,r]) => {
           ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill();
         });
         ctx.restore();
       });
-      map.addImage("penyera-cloud-cover", canvas, { pixelRatio: 1 });
+      // MapLibre acepta ImageData como imagen de patrón; no un HTMLCanvasElement.
+      map.addImage("penyera-cloud-cover", ctx.getImageData(0,0,512,512), { pixelRatio: 1 });
     }
   }
   if (!map.getSource("penyera-cloud-boundary")) {
-    map.addSource("penyera-cloud-boundary", {
-      type: "geojson",
-      data: "/map-data/cloud-boundary-mask.geojson",
-    });
+    map.addSource("penyera-cloud-boundary", { type: "geojson", data: "/map-data/cloud-boundary-mask.geojson" });
   }
   if (!map.getLayer("penyera-cloud-boundary-fill")) {
-    map.addLayer({
-      id: "penyera-cloud-boundary-fill",
-      type: "fill",
-      source: "penyera-cloud-boundary",
-      paint: { "fill-pattern": "penyera-cloud-cover", "fill-opacity": 1 },
-    });
+    map.addLayer({ id: "penyera-cloud-boundary-fill", type: "fill", source: "penyera-cloud-boundary",
+      paint: { "fill-pattern": "penyera-cloud-cover", "fill-opacity": 1 } });
   }
   if (!map.getLayer("penyera-cloud-boundary-soft-edge")) {
-    map.addLayer({
-      id: "penyera-cloud-boundary-soft-edge",
-      type: "line",
-      source: "penyera-cloud-boundary",
-      paint: {
-        "line-color": "#f8fcff",
-        "line-width": ["interpolate", ["linear"], ["zoom"], 13, 18, 17, 30],
-        "line-blur": 7,
-        "line-opacity": 0.78,
-      },
-    });
+    map.addLayer({ id: "penyera-cloud-boundary-soft-edge", type: "line", source: "penyera-cloud-boundary",
+      paint: { "line-color": "#f7fcff", "line-width": ["interpolate", ["linear"], ["zoom"], 13, 24, 17, 42],
+        "line-blur": 12, "line-opacity": 0.9 } });
   }
 }
 
 function addOfficialStreetLabels(map: any) {
-  const labels = [
-    ["Avinguda dels Músics",-0.064872,38.574222],
-    ["Passeig de la Mitja Llegua",-0.098939,38.572263],
-    ["Carretera de l'Albir",-0.067009,38.578879],
-    ["Camí de la Mar",-0.098676,38.578798],
-    ["Camí de les Coves",-0.106383,38.578054],
-    ["Camí de l'Aljub",-0.090576,38.584089],
-    ["Camí del Sarandó",-0.071574,38.582603],
-    ["Camí del Far",-0.049910,38.563438],
-    ["Camí de l'Alfàs",-0.100975,38.564114],
-    ["Camí del Barranquet",-0.096347,38.582636],
-    ["Camí Vell d'Altea",-0.087554,38.587320],
-    ["Camí dels Arcs",-0.068249,38.594736],
-    ["Camí dels Racons",-0.075401,38.595842],
-    ["Camí de Montagut",-0.084082,38.605201],
-    ["Camí del Pinar",-0.104703,38.596159],
-    ["Carretera de Carbonera CV-751",-0.089727,38.607056],
-    ["Carretera de la Nucia a Altea",-0.098606,38.610300],
-    ["Camí de la Serreta",-0.119536,38.601798],
-    ["Camí del Romeral",-0.128848,38.567820],
-    ["Camí de la Foieta de l'Avi",-0.117052,38.572323],
-    ["Camí de la Cantera",-0.064276,38.560814],
-    ["Camí de l'Ermita",-0.092986,38.560694],
-    ["Assagador de la Torreta",-0.120361,38.561678],
-    ["Camí Volador dels Corbs",-0.066468,38.585913],
-  ].map(([name,lng,lat]) => ({
-    type: "Feature",
-    properties: { name },
-    geometry: { type: "Point", coordinates: [lng,lat] },
-  }));
   if (!map.getSource("penyera-official-street-labels")) {
-    map.addSource("penyera-official-street-labels", {
-      type: "geojson",
-      data: { type: "FeatureCollection", features: labels },
-    });
+    map.addSource("penyera-official-street-labels", { type: "geojson", data: "/map-data/street-names.geojson", tolerance: 0.3 });
   }
   if (!map.getLayer("penyera-official-street-labels-text")) {
     map.addLayer({
-      id: "penyera-official-street-labels-text",
-      type: "symbol",
-      source: "penyera-official-street-labels",
-      minzoom: 13.8,
+      id: "penyera-official-street-labels-text", type: "symbol", source: "penyera-official-street-labels",
+      minzoom: 13.5,
       layout: {
-        "text-field": ["get", "name"],
+        "symbol-placement": "line",
+        "text-field": ["get", "texto"],
         "text-font": ["Open Sans Regular"],
-        "text-size": ["interpolate", ["linear"], ["zoom"], 13.8, 9, 16, 11, 18, 13],
-        "text-max-width": 9,
-        "text-allow-overlap": false,
-        "text-ignore-placement": false,
+        "text-size": ["interpolate", ["linear"], ["zoom"], 13.5, 10, 16, 12, 18, 14],
+        "text-max-angle": 35, "text-padding": 5, "symbol-spacing": 350,
+        "text-allow-overlap": false, "text-ignore-placement": false,
       },
-      paint: {
-        "text-color": "#53616a",
-        "text-halo-color": "#fffdf8",
-        "text-halo-width": 2,
-        "text-halo-blur": 0.5,
-      },
+      paint: { "text-color": "#52616b", "text-halo-color": "#fffdf8", "text-halo-width": 2.4, "text-halo-blur": 0.5 },
     });
   }
 }
