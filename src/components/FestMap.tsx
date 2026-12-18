@@ -216,23 +216,7 @@ export default function FestMap({
         container: el.current,
         // Cartografía base completa: calles, nombres, agua, parques y elementos
         // que no están incluidos en el extracto CV05. Sin clave API.
-        style: {
-          version: 8,
-          glyphs: "https://fonts.openmaptiles.org/{fontstack}/{range}.pbf",
-          sources: {
-            "penyera-base-map": {
-              type: "raster",
-              tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-              tileSize: 256,
-              attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-            },
-          },
-          layers: [
-            { id: "map-background", type: "background", paint: { "background-color": "#f4f3ee" } },
-            { id: "penyera-base-map-layer", type: "raster", source: "penyera-base-map", paint: { "raster-opacity": 1, "raster-fade-duration": 150 } },
-          ],
-        },
-        center: [-0.103, 38.580],
+        // Estilo vectorial sin API key: permite colocar los edificios debajo\n        // de nombres, plazas, colegios, paradas y puntos de interés.\n        style: "https://tiles.openfreemap.org/styles/positron",\n        center: [-0.103, 38.580],
         zoom: window.matchMedia("(max-width: 639px)").matches ? 14.7 : 15.0,
         pitch: 0,
         bearing: 0,
