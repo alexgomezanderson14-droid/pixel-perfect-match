@@ -516,7 +516,24 @@ function Home() {
     body.style.overflow = "hidden";
     html.style.overscrollBehavior = "none";
     body.style.overscrollBehavior = "none";
+
+    // Un único controlador gestiona el bloqueo de scroll de todos los diálogos.
+    // Evita que dos efectos restauren valores distintos al cerrar una vista completa.
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (mapFullscreen) {
+        setMapFullscreen(false);
+        return;
+      }
+      if (selectedPenya && penyaDetailFullscreen) {
+        setSelectedPenya(null);
+        setPenyaDetailFullscreen(false);
+      }
+    };
+    window.addEventListener("keydown", closeOnEscape);
+
     return () => {
+      window.removeEventListener("keydown", closeOnEscape);
       html.style.overflow = previousHtmlOverflow;
       body.style.overflow = previousBodyOverflow;
       html.style.overscrollBehavior = previousHtmlOverscroll;
@@ -942,30 +959,6 @@ function Home() {
     setAccountPenyaId(esUuidPenya(id) ? id : ""); setInviteToken(null); setShowPenyaJoinDialog(true);
   };
   useEffect(() => { if (dias.length && (!dia || !dias.includes(dia))) { const siguiente = dias.find((d) => d >= todayKey); setDia(dias.includes(todayKey) ? todayKey : siguiente || dias[dias.length - 1]); } }, [dias, dia, todayKey]);
-  useEffect(() => {
-    if (!mapFullscreen) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setMapFullscreen(false); };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => { document.body.style.overflow = previousOverflow; window.removeEventListener("keydown", closeOnEscape); };
-  }, [mapFullscreen]);
-  useEffect(() => {
-    if (!selectedPenya || !penyaDetailFullscreen) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setSelectedPenya(null);
-        setPenyaDetailFullscreen(false);
-      }
-    };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [selectedPenya, penyaDetailFullscreen]);
   useEffect(() => {
     const tick = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(tick);
