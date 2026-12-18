@@ -48,6 +48,61 @@ const icons: Record<string, string> = { penya: "★", actuacion: "♪", evento: 
 const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 
+function addOfficialCv05Layers(map: any) {
+  // Datos oficiales CV05, recortados a Alfaz del Pi y Albir.
+  const base = "/map-data/";
+  const before = map.getStyle().layers.find((layer: any) => layer.type === "symbol")?.id;
+  const add = (id: string, file: string) => {
+    if (!map.getSource(id)) {
+      map.addSource(id, { type: "geojson", data: base + file, tolerance: 0.375, buffer: 64 });
+    }
+  };
+  add("penyera-cv05-buildings", "buildings.geojson");
+  add("penyera-cv05-roads", "roads.geojson");
+  add("penyera-cv05-trees", "trees.geojson");
+  add("penyera-cv05-cultivated", "cultivated.geojson");
+
+  const addLayer = (layer: any) => {
+    if (!map.getLayer(layer.id)) map.addLayer(layer, before);
+  };
+  addLayer({
+    id: "penyera-cv05-cultivated-fill",
+    type: "fill",
+    source: "penyera-cv05-cultivated",
+    paint: { "fill-color": "#e6e5c9", "fill-opacity": 0.42, "fill-outline-color": "#d4d2b5" },
+  });
+  addLayer({
+    id: "penyera-cv05-buildings-shadow",
+    type: "fill",
+    source: "penyera-cv05-buildings",
+    paint: { "fill-color": "#b9a58e", "fill-translate": [2, 3], "fill-translate-anchor": "viewport", "fill-opacity": 0.42 },
+  });
+  addLayer({
+    id: "penyera-cv05-buildings-fill",
+    type: "fill",
+    source: "penyera-cv05-buildings",
+    paint: { "fill-color": "#f0e5d5", "fill-outline-color": "#ddcdb9", "fill-opacity": 0.94 },
+  });
+  addLayer({
+    id: "penyera-cv05-trees-fill",
+    type: "fill",
+    source: "penyera-cv05-trees",
+    paint: { "fill-color": "#bcd6a9", "fill-outline-color": "#a9c797", "fill-opacity": 0.82 },
+  });
+  addLayer({
+    id: "penyera-cv05-roads-casing",
+    type: "line",
+    source: "penyera-cv05-roads",
+    paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 13.5, 1.2, 17, 4.5], "line-opacity": 0.92 },
+  });
+  addLayer({
+    id: "penyera-cv05-roads-line",
+    type: "line",
+    source: "penyera-cv05-roads",
+    paint: { "line-color": "#e8e1d7", "line-width": ["interpolate", ["linear"], ["zoom"], 13.5, 0.65, 17, 3], "line-opacity": 0.96 },
+  });
+}
+
 function applyFestAlfasCartography(map: any) {
   // Ajustes suaves sobre las capas vectoriales existentes de CARTO.
   const styleLayers = map.getStyle().layers;
@@ -173,6 +228,7 @@ export default function FestMap({
         if (cancelled || !map.current) return;
         // Cartografía plana, más verde y con volumen gráfico; no toca coordenadas ni marcadores.
         applyFestAlfasCartography(instance);
+        addOfficialCv05Layers(instance);
         setMapReady(true);
       });
       instance.on("click", (event: any) => pickRef.current?.(event.lngLat.lat, event.lngLat.lng));
