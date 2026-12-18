@@ -62,12 +62,13 @@ function addOfficialCv05Layers(map: any) {
   add("penyera-cv05-water", "water-areas-classified.geojson");
 
   const addLayer = (layer: any) => { if (!map.getLayer(layer.id)) map.addLayer(layer, before); };
-  addLayer({ id: "penyera-cv05-water-fill", type: "fill", source: "penyera-cv05-water",
-    paint: { "fill-color": "#9bcfe5", "fill-opacity": 0.9, "fill-outline-color": "#80bdd9" } });
-  addLayer({ id: "penyera-cv05-green-fill", type: "fill", source: "penyera-cv05-green",
-    paint: { "fill-color": "#b9d8a6", "fill-opacity": 0.9, "fill-outline-color": "#a7c996" } });
+  // Los cultivos van debajo; agua y zonas verdes quedan visibles si se solapan.
   addLayer({ id: "penyera-cv05-cultivated-fill", type: "fill", source: "penyera-cv05-cultivated",
-    paint: { "fill-color": "#e6e5c9", "fill-opacity": 0.42, "fill-outline-color": "#d4d2b5" } });
+    paint: { "fill-color": "#e6e5c9", "fill-opacity": 0.32, "fill-outline-color": "#d4d2b5" } });
+  addLayer({ id: "penyera-cv05-water-fill", type: "fill", source: "penyera-cv05-water",
+    paint: { "fill-color": "#83c7e5", "fill-opacity": 0.92, "fill-outline-color": "#63afd4" } });
+  addLayer({ id: "penyera-cv05-green-fill", type: "fill", source: "penyera-cv05-green",
+    paint: { "fill-color": "#a9d18f", "fill-opacity": 0.92, "fill-outline-color": "#8fbd76" } });
   addLayer({ id: "penyera-cv05-buildings-shadow", type: "fill", source: "penyera-cv05-buildings",
     paint: { "fill-color": "#b9a58e", "fill-translate": [2, 3], "fill-translate-anchor": "viewport", "fill-opacity": 0.42 } });
   addLayer({ id: "penyera-cv05-buildings-fill", type: "fill", source: "penyera-cv05-buildings",
