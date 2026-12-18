@@ -156,6 +156,19 @@ function addCloudBoundary(map: any) {
       paint: { "fill-pattern": "penyera-cloud-cover", "fill-opacity": 1 },
     });
   }
+  if (!map.getLayer("penyera-cloud-boundary-soft-edge")) {
+    map.addLayer({
+      id: "penyera-cloud-boundary-soft-edge",
+      type: "line",
+      source: "penyera-cloud-boundary",
+      paint: {
+        "line-color": "#f8fcff",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 13, 18, 17, 30],
+        "line-blur": 7,
+        "line-opacity": 0.78,
+      },
+    });
+  }
 }
 
 function addOfficialStreetLabels(map: any) {
@@ -322,6 +335,7 @@ export default function FestMap({
         // bajo las nubes. Solo se dibujan los datos CV05 de la zona disponible.
         style: {
           version: 8,
+          glyphs: "https://fonts.openmaptiles.org/{fontstack}/{range}.pbf",
           sources: {},
           layers: [{ id: "map-background", type: "background", paint: { "background-color": "#f4f3ee" } }],
         },
