@@ -48,6 +48,76 @@ const icons: Record<string, string> = { penya: "★", actuacion: "♪", evento: 
 const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 
+function addOfficialCv05Layers(map: any) {
+  const base = "/map-data/";
+  const before = map.getStyle().layers.find((layer: any) => layer.type === "symbol")?.id;
+  const add = (id: string, file: string) => {
+    if (!map.getSource(id)) map.addSource(id, { type: "geojson", data: base + file, tolerance: 0.5, buffer: 64, maxzoom: 16 });
+  };
+  add("penyera-cv05-buildings", "buildings.geojson");
+  add("penyera-cv05-roads", "roads.geojson");
+  add("penyera-cv05-trees", "trees.geojson");
+  add("penyera-cv05-cultivated", "cultivated.geojson");
+  add("penyera-cv05-green", "green-areas-classified.geojson");
+  add("penyera-cv05-water", "water-areas-classified.geojson");
+
+  const addLayer = (layer: any) => { if (!map.getLayer(layer.id)) map.addLayer(layer, before); };
+  // Orden de dibujo: cultivos, agua y zonas verdes primero; edificios después,
+  // para que las huellas de los edificios queden siempre por encima del verde y del agua.
+  addLayer({ id: "penyera-cv05-cultivated-fill", type: "fill", source: "penyera-cv05-cultivated",
+    paint: { "fill-color": "#e6e5c9", "fill-opacity": 0.32, "fill-outline-color": "#d4d2b5" } });
+  addLayer({ id: "penyera-cv05-water-fill", type: "fill", source: "penyera-cv05-water",
+    paint: { "fill-color": "#83c7e5", "fill-opacity": 0.92, "fill-outline-color": "#63afd4" } });
+  addLayer({ id: "penyera-cv05-green-fill", type: "fill", source: "penyera-cv05-green",
+    paint: { "fill-color": "#b9dcb8", "fill-opacity": 0.94, "fill-outline-color": "#a4cda2" } });
+  // Toda la vegetación queda debajo de las huellas de edificios.
+  addLayer({ id: "penyera-cv05-trees-fill", type: "fill", source: "penyera-cv05-trees",
+    paint: { "fill-color": "#c8dfc0", "fill-outline-color": "#b3d1aa", "fill-opacity": 0.86 } });
+  addLayer({ id: "penyera-cv05-buildings-shadow", type: "fill", source: "penyera-cv05-buildings",
+    paint: { "fill-color": "#b9a58e", "fill-translate": [2, 3], "fill-translate-anchor": "viewport", "fill-opacity": 0.42 } });
+  addLayer({ id: "penyera-cv05-buildings-fill", type: "fill", source: "penyera-cv05-buildings",
+    paint: { "fill-color": "#f0e5d5", "fill-outline-color": "#ddcdb9", "fill-opacity": 0.94 } });
+
+  // Los edificios se dibujan encima de las zonas verdes y del agua.
+  // Carreteras con jerarquía visual: principales más anchas, calles urbanas
+  // intermedias y caminos secundarios finos pero siempre legibles.
+  const width = ["interpolate", ["linear"], ["zoom"], 13.5, 0.7, 15, 1.5, 17, 3.2, 19, 5.5];
+  const roadWidth = ["match", ["get", "clase_cas"],
+    "Carretera convencional", ["*", width, 1.45],
+    "Urbano", ["*", width, 0.9],
+    "Camino", ["*", width, 0.65],
+    width
+  ];
+  addLayer({ id: "penyera-cv05-roads-casing", type: "line", source: "penyera-cv05-roads",
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-color": "#fffdf8", "line-width": ["+", roadWidth, 1.2], "line-opacity": 0.9 } });
+  addLayer({ id: "penyera-cv05-roads-line", type: "line", source: "penyera-cv05-roads",
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-color": ["match", ["get", "clase_cas"], "Carretera convencional", "#d0bfa8", "Urbano", "#d9cbb9", "#cfc8bc"],
+      "line-width": roadWidth, "line-opacity": 0.82 } });
+}
+
+function addOfficialStreetLabels(map: any) {
+  if (!map.getSource("penyera-official-street-labels")) {
+    map.addSource("penyera-official-street-labels", { type: "geojson", data: "/map-data/street-names.geojson", tolerance: 0.3 });
+  }
+  if (!map.getLayer("penyera-official-street-labels-text")) {
+    map.addLayer({
+      id: "penyera-official-street-labels-text", type: "symbol", source: "penyera-official-street-labels",
+      minzoom: 13.5,
+      layout: {
+        "symbol-placement": "line",
+        "text-field": ["get", "texto"],
+        "text-font": ["Open Sans Regular"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 13.5, 11, 15, 12, 17, 14, 19, 16],
+        "text-max-angle": 40, "text-padding": 3, "symbol-spacing": 220,
+        "text-keep-upright": true, "text-allow-overlap": false, "text-ignore-placement": false,
+      },
+      paint: { "text-color": "#344a57", "text-halo-color": "#fffdf8", "text-halo-width": 3, "text-halo-blur": 0.35 },
+    });
+  }
+}
+
 function applyFestAlfasCartography(map: any) {
   // Ajustes suaves sobre las capas vectoriales existentes de CARTO.
   const styleLayers = map.getStyle().layers;
@@ -70,10 +140,10 @@ function applyFestAlfasCartography(map: any) {
     const filterText = JSON.stringify(layer.filter || []);
     if (sourceLayer === "landcover" || sourceLayer === "natural") {
       if (!filterText || /wood|forest|grass|scrub|park|garden|meadow|heath|wetland/i.test(filterText)) {
-        map.setPaintProperty(layer.id, "fill-color", "#cfe3bf");
+        map.setPaintProperty(layer.id, "fill-color", "#c7e2c7");
       }
     } else if (sourceLayer === "park") {
-      map.setPaintProperty(layer.id, "fill-color", "#c5dfb2");
+      map.setPaintProperty(layer.id, "fill-color", "#bdddbb");
     } else if (sourceLayer === "landuse" && /grass|recreation_ground|park|garden|forest|meadow|village_green|orchard/i.test(filterText)) {
       map.setPaintProperty(layer.id, "fill-color", "#cfe3bf");
     }
@@ -142,16 +212,16 @@ export default function FestMap({
     let cancelled = false;
     let resizeObserver: ResizeObserver | null = null;
     let resizeFrame = 0;
-    loadMapLibre().then((api) => {
+    const startMap = () => loadMapLibre().then((api) => {
       if (cancelled || !el.current || map.current) return;
       mapApi.current = api;
-      const cartoApiKey = import.meta.env.VITE_CARTO_API_KEY?.trim();
-      const cartoStyleUrl = cartoApiKey
-        ? "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json?key=" + encodeURIComponent(cartoApiKey)
-        : "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json";
       const instance = new api.Map({
         container: el.current,
-        style: cartoStyleUrl,
+        // Cartografía base completa: calles, nombres, agua, parques y elementos
+        // que no están incluidos en el extracto CV05. Sin clave API.
+        // Estilo vectorial sin API key: permite colocar los edificios debajo
+        // de nombres, plazas, colegios, paradas y puntos de interés.
+        style: "https://tiles.openfreemap.org/styles/positron",
         center: [-0.103, 38.580],
         zoom: window.matchMedia("(max-width: 639px)").matches ? 14.7 : 15.0,
         pitch: 0,
@@ -159,7 +229,7 @@ export default function FestMap({
         maxPitch: 0,
         minZoom: 13.6,
         maxZoom: 19,
-        maxBounds: [[-0.132, 38.548], [-0.028, 38.626]],
+        maxBounds: [[-0.138, 38.536], [-0.024, 38.616]],
         maxBoundsViscosity: 1,
         trackResize: false,
         renderWorldCopies: false,
@@ -173,6 +243,8 @@ export default function FestMap({
         if (cancelled || !map.current) return;
         // Cartografía plana, más verde y con volumen gráfico; no toca coordenadas ni marcadores.
         applyFestAlfasCartography(instance);
+        addOfficialCv05Layers(instance);
+        addOfficialStreetLabels(instance);
         setMapReady(true);
       });
       instance.on("click", (event: any) => pickRef.current?.(event.lngLat.lat, event.lngLat.lng));
@@ -185,8 +257,16 @@ export default function FestMap({
       console.error("No se pudo iniciar el mapa de FestAlfàs", error);
       if (el.current && !cancelled) el.current.innerHTML = '<div class="flex h-full items-center justify-center rounded-2xl bg-[#eaf0ef] p-5 text-center text-sm font-semibold text-[#52666b]">No se ha podido cargar el mapa. Comprueba tu conexión e inténtalo de nuevo.</div>';
     });
+    const mapObserver = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        mapObserver.disconnect();
+        startMap();
+      }
+    }, { rootMargin: "320px 0px" });
+    if (el.current) mapObserver.observe(el.current);
     return () => {
       cancelled = true;
+      mapObserver.disconnect();
       resizeObserver?.disconnect();
       if (resizeFrame) cancelAnimationFrame(resizeFrame);
       map.current?.remove();
