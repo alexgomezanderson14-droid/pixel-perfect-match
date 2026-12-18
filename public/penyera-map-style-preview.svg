@@ -52,7 +52,22 @@
  <g transform="translate(440 690)"><circle r="32" fill="#173f52" opacity=".18" cy="4"/><circle r="30" fill="#fff"/><circle r="25" fill="#e8eef0" stroke="#fff" stroke-width="4"/><text y="4" font-size="9" fill="#315667">LOGO</text></g>
 </g>
 </g>
-<!-- cloud fog fringe, layered soft white puffs -->
+<!-- Nubes de niebla de exploración: también cubren zonas interiores aún no descubiertas. -->
+<g clip-path="url(#town)" opacity=".97">
+ <g fill="#fff" filter="url(#cloudShadow)" opacity=".92">
+  <circle cx="185" cy="390" r="52"/><circle cx="235" cy="365" r="63"/><circle cx="290" cy="395" r="54"/><circle cx="230" cy="430" r="58"/>
+  <circle cx="760" cy="175" r="55"/><circle cx="820" cy="165" r="66"/><circle cx="875" cy="200" r="58"/><circle cx="815" cy="225" r="55"/>
+  <circle cx="1010" cy="450" r="60"/><circle cx="1060" cy="485" r="58"/><circle cx="1005" cy="520" r="56"/>
+  <circle cx="620" cy="660" r="58"/><circle cx="680" cy="675" r="66"/><circle cx="740" cy="650" r="54"/><circle cx="685" cy="615" r="52"/>
+ </g>
+ <g fill="#fff" opacity=".96">
+  <circle cx="185" cy="390" r="44"/><circle cx="235" cy="365" r="54"/><circle cx="290" cy="395" r="46"/><circle cx="230" cy="430" r="49"/>
+  <circle cx="760" cy="175" r="47"/><circle cx="820" cy="165" r="57"/><circle cx="875" cy="200" r="50"/><circle cx="815" cy="225" r="47"/>
+  <circle cx="1010" cy="450" r="52"/><circle cx="1060" cy="485" r="50"/><circle cx="1005" cy="520" r="48"/>
+  <circle cx="620" cy="660" r="50"/><circle cx="680" cy="675" r="57"/><circle cx="740" cy="650" r="47"/><circle cx="685" cy="615" r="45"/>
+ </g>
+</g>
+<!-- Nubes exteriores que delimitan el área cartografiada -->
 <path d="M75 202 Q34 174 61 136 Q52 96 103 91 Q120 43 171 72 Q211 31 247 83 Q301 50 326 100 Q382 68 408 112 Q465 77 497 122 Q549 77 584 123 Q638 83 672 128 Q725 82 765 125 Q816 78 855 126 Q916 84 950 132 Q1014 100 1045 152 Q1110 147 1123 207 Q1175 237 1137 284 Q1180 330 1136 370 Q1179 419 1132 460 Q1170 520 1118 552 Q1150 612 1092 640 Q1081 703 1023 698 Q986 755 935 716 Q885 765 844 718 Q790 766 746 720 Q690 767 650 725 Q591 771 548 724 Q492 761 450 716 Q392 754 355 704 Q292 744 256 692 Q190 719 171 665 Q105 676 104 615 Q48 589 82 540 Q36 495 79 455 Q34 404 79 367 Q35 316 77 280 Q39 235 75 202Z" fill="none" stroke="#fff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>
 <g fill="#fff" opacity=".98" filter="url(#cloudShadow)">
  <circle cx="88" cy="150" r="47"/><circle cx="140" cy="93" r="52"/><circle cx="211" cy="82" r="46"/><circle cx="287" cy="91" r="51"/><circle cx="366" cy="89" r="48"/><circle cx="446" cy="93" r="48"/><circle cx="530" cy="88" r="52"/><circle cx="617" cy="94" r="47"/><circle cx="701" cy="90" r="51"/><circle cx="787" cy="91" r="47"/><circle cx="872" cy="98" r="52"/><circle cx="959" cy="113" r="47"/><circle cx="1040" cy="160" r="52"/><circle cx="1115" cy="240" r="48"/><circle cx="1128" cy="337" r="50"/><circle cx="1122" cy="440" r="48"/><circle cx="1105" cy="542" r="50"/><circle cx="1061" cy="635" r="53"/><circle cx="980" cy="711" r="49"/><circle cx="887" cy="744" r="48"/><circle cx="790" cy="744" r="48"/><circle cx="693" cy="752" r="48"/><circle cx="595" cy="750" r="48"/><circle cx="500" cy="746" r="48"/><circle cx="404" cy="737" r="48"/><circle cx="305" cy="729" r="48"/><circle cx="213" cy="704" r="48"/><circle cx="127" cy="653" r="50"/><circle cx="76" cy="561" r="48"/><circle cx="65" cy="462" r="48"/><circle cx="62" cy="361" r="48"/><circle cx="60" cy="260" r="48"/>
