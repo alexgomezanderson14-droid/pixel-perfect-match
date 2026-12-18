@@ -560,7 +560,7 @@ function Home() {
         setMapShouldLoad(true);
         observer.disconnect();
       }
-    }, { rootMargin: "120px 0px" });
+    }, { rootMargin: "0px" });
     observer.observe(target);
     return () => observer.disconnect();
   }, [currentPage, mapShouldLoad]);
