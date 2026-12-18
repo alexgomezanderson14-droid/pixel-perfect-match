@@ -1,10 +1,10 @@
 {
-  "name": "PENYERA · Peñas y fiestas de l’Alfàs del Pi",
-  "short_name": "PENYERA",
+  "name": "FestAlfàs · Peñas y fiestas de l’Alfàs del Pi",
+  "short_name": "FestAlfàs",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#2587a8",
+  "theme_color": "#173f52",
   "icons": [
     {
       "src": "/favicon.svg",
