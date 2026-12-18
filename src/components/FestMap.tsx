@@ -299,7 +299,6 @@ export default function FestMap({
         if (cancelled || !map.current) return;
         // Cartografía plana, más verde y con volumen gráfico; no toca coordenadas ni marcadores.
         applyFestAlfasCartography(instance);
-        addVisibleOpenStreetMapOverlay(instance);
         setMapReady(true);
       });
       instance.on("click", (event: any) => pickRef.current?.(event.lngLat.lat, event.lngLat.lng));
