@@ -50,53 +50,38 @@ const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeA
 
 function addOfficialCv05Layers(map: any) {
   const base = "/map-data/";
-  const before = map.getStyle().layers.find((layer: any) => layer.type === "symbol")?.id;
+  // OpenFreeMap ya sirve edificios y carreteras vectoriales. No descargamos
+  // los GeoJSON duplicados de 5,5 MB y 1,3 MB: en móviles provocaban un pico
+  // innecesario de memoria al llegar al mapa.
+  const buildingLayer = map.getStyle().layers.find((layer: any) =>
+    layer.type === "fill" &&
+    (layer["source-layer"] === "building" || layer["source-layer"] === "buildings") &&
+    typeof layer.source === "string"
+  );
+  const firstSymbol = map.getStyle().layers.find((layer: any) => layer.type === "symbol");
+  const before = buildingLayer?.id || firstSymbol?.id;
   const add = (id: string, file: string) => {
-    if (!map.getSource(id)) map.addSource(id, { type: "geojson", data: base + file, tolerance: 0.5, buffer: 64, maxzoom: 16 });
+    if (!map.getSource(id)) map.addSource(id, {
+      type: "geojson", data: base + file, tolerance: 1.25, buffer: 32, maxzoom: 15,
+    });
   };
-  add("penyera-cv05-buildings", "buildings.geojson");
-  add("penyera-cv05-roads", "roads.geojson");
+  // Solo se cargan capas locales que aportan información que no ofrece
+  // el mapa vectorial base. Se insertan antes de los edificios vectoriales.
   add("penyera-cv05-trees", "trees.geojson");
   add("penyera-cv05-cultivated", "cultivated.geojson");
   add("penyera-cv05-green", "green-areas-classified.geojson");
   add("penyera-cv05-water", "water-areas-classified.geojson");
 
   const addLayer = (layer: any) => { if (!map.getLayer(layer.id)) map.addLayer(layer, before); };
-  // Orden de dibujo: cultivos, agua y zonas verdes primero; edificios después,
-  // para que las huellas de los edificios queden siempre por encima del verde y del agua.
   addLayer({ id: "penyera-cv05-cultivated-fill", type: "fill", source: "penyera-cv05-cultivated",
     paint: { "fill-color": "#e6e5c9", "fill-opacity": 0.32, "fill-outline-color": "#d4d2b5" } });
   addLayer({ id: "penyera-cv05-water-fill", type: "fill", source: "penyera-cv05-water",
     paint: { "fill-color": "#83c7e5", "fill-opacity": 0.92, "fill-outline-color": "#63afd4" } });
   addLayer({ id: "penyera-cv05-green-fill", type: "fill", source: "penyera-cv05-green",
     paint: { "fill-color": "#b9dcb8", "fill-opacity": 0.94, "fill-outline-color": "#a4cda2" } });
-  // Toda la vegetación queda debajo de las huellas de edificios.
   addLayer({ id: "penyera-cv05-trees-fill", type: "fill", source: "penyera-cv05-trees",
     paint: { "fill-color": "#c8dfc0", "fill-outline-color": "#b3d1aa", "fill-opacity": 0.86 } });
-  addLayer({ id: "penyera-cv05-buildings-shadow", type: "fill", source: "penyera-cv05-buildings",
-    paint: { "fill-color": "#b9a58e", "fill-translate": [2, 3], "fill-translate-anchor": "viewport", "fill-opacity": 0.42 } });
-  addLayer({ id: "penyera-cv05-buildings-fill", type: "fill", source: "penyera-cv05-buildings",
-    paint: { "fill-color": "#f0e5d5", "fill-outline-color": "#ddcdb9", "fill-opacity": 0.94 } });
-
-  // Los edificios se dibujan encima de las zonas verdes y del agua.
-  // Carreteras con jerarquía visual: principales más anchas, calles urbanas
-  // intermedias y caminos secundarios finos pero siempre legibles.
-  const width = ["interpolate", ["linear"], ["zoom"], 13.5, 0.7, 15, 1.5, 17, 3.2, 19, 5.5];
-  const roadWidth = ["match", ["get", "clase_cas"],
-    "Carretera convencional", ["*", width, 1.45],
-    "Urbano", ["*", width, 0.9],
-    "Camino", ["*", width, 0.65],
-    width
-  ];
-  addLayer({ id: "penyera-cv05-roads-casing", type: "line", source: "penyera-cv05-roads",
-    layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": "#fffdf8", "line-width": ["+", roadWidth, 1.2], "line-opacity": 0.9 } });
-  addLayer({ id: "penyera-cv05-roads-line", type: "line", source: "penyera-cv05-roads",
-    layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": ["match", ["get", "clase_cas"], "Carretera convencional", "#d0bfa8", "Urbano", "#d9cbb9", "#cfc8bc"],
-      "line-width": roadWidth, "line-opacity": 0.82 } });
 }
-
 function addOfficialStreetLabels(map: any) {
   if (!map.getSource("penyera-official-street-labels")) {
     map.addSource("penyera-official-street-labels", { type: "geojson", data: "/map-data/street-names.geojson", tolerance: 0.3 });
