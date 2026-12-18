@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 850" role="img" aria-labelledby="title desc">
+<title id="title">PENYERA — muestra del estilo del mapa</title>
+<desc id="desc">Propuesta visual de mapa 2D minimalista con edificios crema y sombras suaves, zonas verdes pastel, marcadores circulares para los logos de las peñas y nubes que cubren el exterior. No representa todavía la cartografía real.</desc>
+<defs>
+  <filter id="shadow" x="-30%" y="-30%" width="170%" height="180%"><feGaussianBlur stdDeviation="5"/></filter>
+  <filter id="cloudShadow" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="8"/></filter>
+  <pattern id="parkDots" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="7" cy="8" r="2" fill="#b9d1a9" opacity=".55"/><circle cx="23" cy="23" r="2.5" fill="#b9d1a9" opacity=".45"/></pattern>
+  <clipPath id="town"><path d="M92 186 Q135 115 236 126 Q300 73 393 111 Q482 69 557 111 Q660 74 735 119 Q831 75 910 143 Q1016 138 1071 220 Q1132 298 1085 370 Q1131 457 1074 535 Q1097 625 1005 685 Q915 755 830 711 Q741 773 657 728 Q559 780 476 724 Q376 769 300 715 Q201 746 150 674 Q65 632 104 545 Q52 466 105 391 Q48 290 92 186Z"/></clipPath>
+</defs>
+<rect width="1200" height="850" fill="#eaf0ee"/>
+<path d="M92 186 Q135 115 236 126 Q300 73 393 111 Q482 69 557 111 Q660 74 735 119 Q831 75 910 143 Q1016 138 1071 220 Q1132 298 1085 370 Q1131 457 1074 535 Q1097 625 1005 685 Q915 755 830 711 Q741 773 657 728 Q559 780 476 724 Q376 769 300 715 Q201 746 150 674 Q65 632 104 545 Q52 466 105 391 Q48 290 92 186Z" fill="#dce8d7" opacity=".45"/>
+<g clip-path="url(#town)">
+<rect x="55" y="70" width="1090" height="700" fill="#f4f3ee"/>
+<!-- parks -->
+<path d="M110 160 Q205 120 274 176 Q304 235 251 278 Q163 290 112 239Z" fill="#d4e6c8"/>
+<path d="M110 160 Q205 120 274 176 Q304 235 251 278 Q163 290 112 239Z" fill="url(#parkDots)"/>
+<path d="M790 520 Q875 464 978 507 Q1034 572 985 650 Q883 693 810 633Z" fill="#d4e6c8"/>
+<path d="M790 520 Q875 464 978 507 Q1034 572 985 650 Q883 693 810 633Z" fill="url(#parkDots)"/>
+<path d="M420 590 Q478 550 535 581 Q565 630 525 678 Q453 690 417 648Z" fill="#dcebd2"/>
+<!-- roads -->
+<g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M-20 305 C190 270 320 330 470 292 S790 250 1220 300" stroke-width="42"/>
+ <path d="M-30 475 C160 440 280 478 435 452 S820 420 1230 470" stroke-width="35"/>
+ <path d="M290 40 C310 190 270 300 310 420 S350 650 325 830" stroke-width="38"/>
+ <path d="M610 40 C575 190 625 290 600 430 S580 650 630 830" stroke-width="34"/>
+ <path d="M900 30 C870 170 920 280 890 405 S870 620 930 830" stroke-width="38"/>
+ <path d="M70 650 C250 600 390 640 520 620 S820 600 1110 660" stroke-width="25"/>
+</g>
+<g fill="none" stroke="#e2e0d9" stroke-width="2" opacity=".9">
+ <path d="M-20 305 C190 270 320 330 470 292 S790 250 1220 300"/>
+ <path d="M-30 475 C160 440 280 478 435 452 S820 420 1230 470"/>
+ <path d="M290 40 C310 190 270 300 310 420 S350 650 325 830"/>
+ <path d="M610 40 C575 190 625 290 600 430 S580 650 630 830"/>
+ <path d="M900 30 C870 170 920 280 890 405 S870 620 930 830"/>
+</g>
+<!-- building footprints and shadows -->
+<g stroke="#ddcdb9" stroke-width="2" stroke-linejoin="round">
+ <g fill="#b9a58e" opacity=".52" stroke="none" transform="translate(5 7)" filter="url(#shadow)">
+  <rect x="145" y="320" width="78" height="48" rx="3"/><rect x="238" y="342" width="48" height="75" rx="3"/><rect x="365" y="175" width="94" height="48" rx="3"/><rect x="485" y="175" width="56" height="84" rx="3"/><rect x="680" y="170" width="82" height="50" rx="3"/><rect x="780" y="220" width="52" height="72" rx="3"/><rect x="970" y="330" width="75" height="48" rx="3"/><rect x="150" y="520" width="65" height="55" rx="3"/><rect x="360" y="500" width="88" height="52" rx="3"/><rect x="510" y="520" width="60" height="78" rx="3"/><rect x="680" y="520" width="95" height="48" rx="3"/><rect x="960" y="545" width="58" height="72" rx="3"/>
+ </g>
+ <g fill="#f0e5d5">
+  <rect x="145" y="320" width="78" height="48" rx="3"/><rect x="238" y="342" width="48" height="75" rx="3"/><rect x="365" y="175" width="94" height="48" rx="3"/><rect x="485" y="175" width="56" height="84" rx="3"/><rect x="680" y="170" width="82" height="50" rx="3"/><rect x="780" y="220" width="52" height="72" rx="3"/><rect x="970" y="330" width="75" height="48" rx="3"/><rect x="150" y="520" width="65" height="55" rx="3"/><rect x="360" y="500" width="88" height="52" rx="3"/><rect x="510" y="520" width="60" height="78" rx="3"/><rect x="680" y="520" width="95" height="48" rx="3"/><rect x="960" y="545" width="58" height="72" rx="3"/>
+ </g>
+</g>
+<!-- small trees -->
+<g fill="#a9c99a" stroke="#f4f3ee" stroke-width="4"><circle cx="178" cy="210" r="12"/><circle cx="218" cy="232" r="10"/><circle cx="855" cy="580" r="13"/><circle cx="905" cy="615" r="11"/><circle cx="475" cy="625" r="10"/><circle cx="515" cy="640" r="11"/></g>
+<!-- peña logo placeholders -->
+<g font-family="Arial,sans-serif" text-anchor="middle" font-weight="700">
+ <g transform="translate(315 290)"><circle r="35" fill="#173f52" opacity=".18" cy="4"/><circle r="33" fill="#fff"/><circle r="28" fill="#e8eef0" stroke="#fff" stroke-width="4"/><text y="5" font-size="10" fill="#315667">LOGO</text></g>
+ <g transform="translate(585 350)"><circle r="37" fill="#173f52" opacity=".18" cy="4"/><circle r="35" fill="#fff"/><circle r="29" fill="#e8eef0" stroke="#fff" stroke-width="4"/><text y="5" font-size="10" fill="#315667">LOGO</text></g>
+ <g transform="translate(760 390)"><circle r="34" fill="#173f52" opacity=".18" cy="4"/><circle r="32" fill="#fff"/><circle r="27" fill="#e8eef0" stroke="#fff" stroke-width="4"/><text y="5" font-size="10" fill="#315667">LOGO</text></g>
+ <g transform="translate(440 690)"><circle r="32" fill="#173f52" opacity=".18" cy="4"/><circle r="30" fill="#fff"/><circle r="25" fill="#e8eef0" stroke="#fff" stroke-width="4"/><text y="4" font-size="9" fill="#315667">LOGO</text></g>
+</g>
+</g>
+<!-- cloud fog fringe, layered soft white puffs -->
+<path d="M75 202 Q34 174 61 136 Q52 96 103 91 Q120 43 171 72 Q211 31 247 83 Q301 50 326 100 Q382 68 408 112 Q465 77 497 122 Q549 77 584 123 Q638 83 672 128 Q725 82 765 125 Q816 78 855 126 Q916 84 950 132 Q1014 100 1045 152 Q1110 147 1123 207 Q1175 237 1137 284 Q1180 330 1136 370 Q1179 419 1132 460 Q1170 520 1118 552 Q1150 612 1092 640 Q1081 703 1023 698 Q986 755 935 716 Q885 765 844 718 Q790 766 746 720 Q690 767 650 725 Q591 771 548 724 Q492 761 450 716 Q392 754 355 704 Q292 744 256 692 Q190 719 171 665 Q105 676 104 615 Q48 589 82 540 Q36 495 79 455 Q34 404 79 367 Q35 316 77 280 Q39 235 75 202Z" fill="none" stroke="#fff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>
+<g fill="#fff" opacity=".98" filter="url(#cloudShadow)">
+ <circle cx="88" cy="150" r="47"/><circle cx="140" cy="93" r="52"/><circle cx="211" cy="82" r="46"/><circle cx="287" cy="91" r="51"/><circle cx="366" cy="89" r="48"/><circle cx="446" cy="93" r="48"/><circle cx="530" cy="88" r="52"/><circle cx="617" cy="94" r="47"/><circle cx="701" cy="90" r="51"/><circle cx="787" cy="91" r="47"/><circle cx="872" cy="98" r="52"/><circle cx="959" cy="113" r="47"/><circle cx="1040" cy="160" r="52"/><circle cx="1115" cy="240" r="48"/><circle cx="1128" cy="337" r="50"/><circle cx="1122" cy="440" r="48"/><circle cx="1105" cy="542" r="50"/><circle cx="1061" cy="635" r="53"/><circle cx="980" cy="711" r="49"/><circle cx="887" cy="744" r="48"/><circle cx="790" cy="744" r="48"/><circle cx="693" cy="752" r="48"/><circle cx="595" cy="750" r="48"/><circle cx="500" cy="746" r="48"/><circle cx="404" cy="737" r="48"/><circle cx="305" cy="729" r="48"/><circle cx="213" cy="704" r="48"/><circle cx="127" cy="653" r="50"/><circle cx="76" cy="561" r="48"/><circle cx="65" cy="462" r="48"/><circle cx="62" cy="361" r="48"/><circle cx="60" cy="260" r="48"/>
+</g>
+<g fill="#fff" opacity=".98">
+ <circle cx="88" cy="150" r="39"/><circle cx="140" cy="93" r="43"/><circle cx="211" cy="82" r="38"/><circle cx="287" cy="91" r="43"/><circle cx="366" cy="89" r="40"/><circle cx="446" cy="93" r="40"/><circle cx="530" cy="88" r="44"/><circle cx="617" cy="94" r="40"/><circle cx="701" cy="90" r="44"/><circle cx="787" cy="91" r="40"/><circle cx="872" cy="98" r="44"/><circle cx="959" cy="113" r="40"/><circle cx="1040" cy="160" r="44"/><circle cx="1115" cy="240" r="40"/><circle cx="1128" cy="337" r="42"/><circle cx="1122" cy="440" r="40"/><circle cx="1105" cy="542" r="42"/><circle cx="1061" cy="635" r="45"/><circle cx="980" cy="711" r="42"/><circle cx="887" cy="744" r="41"/><circle cx="790" cy="744" r="41"/><circle cx="693" cy="752" r="41"/><circle cx="595" cy="750" r="41"/><circle cx="500" cy="746" r="41"/><circle cx="404" cy="737" r="41"/><circle cx="305" cy="729" r="41"/><circle cx="213" cy="704" r="41"/><circle cx="127" cy="653" r="43"/><circle cx="76" cy="561" r="41"/><circle cx="65" cy="462" r="41"/><circle cx="62" cy="361" r="41"/><circle cx="60" cy="260" r="41"/>
+</g>
+<g font-family="Arial,sans-serif" text-anchor="middle" fill="#24495a">
+ <text x="600" y="35" font-size="19" font-weight="700" letter-spacing="3">PENYERA · MAPA PROPIO</text>
+ <text x="600" y="815" font-size="14" opacity=".75">MUESTRA DE ESTILO · FORMAS Y UBICACIONES TODAVÍA NO GEOGRÁFICAS</text>
+</g>
+</svg>
