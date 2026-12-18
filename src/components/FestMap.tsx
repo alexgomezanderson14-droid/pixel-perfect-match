@@ -50,9 +50,11 @@ const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeA
 
 function applyFestAlfasCartography(map: any) {
   // Ajustes suaves sobre las capas vectoriales existentes de CARTO.
-  const buildingLayers = map.getStyle().layers.filter((layer: any) =>
+  const styleLayers = map.getStyle().layers;
+  // CARTO antiguo (OpenMapTiles v1) usa "building"; Protomaps v2 usa "buildings".
+  const buildingLayers = styleLayers.filter((layer: any) =>
     layer.type === "fill" &&
-    layer["source-layer"] === "building" &&
+    (layer["source-layer"] === "building" || layer["source-layer"] === "buildings") &&
     typeof layer.source === "string"
   );
 
@@ -64,11 +66,15 @@ function applyFestAlfasCartography(map: any) {
       }
     }
     if (layer.type !== "fill") return;
-    if (layer["source-layer"] === "landcover") {
-      map.setPaintProperty(layer.id, "fill-color", "#cfe3bf");
-    } else if (layer["source-layer"] === "park") {
+    const sourceLayer = layer["source-layer"];
+    const filterText = JSON.stringify(layer.filter || []);
+    if (sourceLayer === "landcover" || sourceLayer === "natural") {
+      if (!filterText || /wood|forest|grass|scrub|park|garden|meadow|heath|wetland/i.test(filterText)) {
+        map.setPaintProperty(layer.id, "fill-color", "#cfe3bf");
+      }
+    } else if (sourceLayer === "park") {
       map.setPaintProperty(layer.id, "fill-color", "#c5dfb2");
-    } else if (layer["source-layer"] === "landuse" && JSON.stringify(layer.filter || []).match(/grass|recreation_ground|park|garden/)) {
+    } else if (sourceLayer === "landuse" && /grass|recreation_ground|park|garden|forest|meadow|village_green|orchard/i.test(filterText)) {
       map.setPaintProperty(layer.id, "fill-color", "#cfe3bf");
     }
   });
@@ -138,9 +144,13 @@ export default function FestMap({
     loadMapLibre().then((api) => {
       if (cancelled || !el.current || map.current) return;
       mapApi.current = api;
+      const cartoApiKey = import.meta.env.VITE_CARTO_API_KEY?.trim();
+      const cartoStyleUrl = cartoApiKey
+        ? "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json?key=" + encodeURIComponent(cartoApiKey)
+        : "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json";
       const instance = new api.Map({
         container: el.current,
-        style: "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json",
+        style: cartoStyleUrl,
         center: [-0.103, 38.580],
         zoom: window.matchMedia("(max-width: 639px)").matches ? 14.7 : 15.0,
         pitch: 0,
