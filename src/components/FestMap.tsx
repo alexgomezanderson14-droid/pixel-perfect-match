@@ -47,27 +47,84 @@ function loadMapLibre(): Promise<MapLibreApi> {
 const icons: Record<string, string> = { penya: "★", actuacion: "♪", evento: "●", recinto: "◆", servicio: "+" };
 const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-function addCurrentCadastreBuildings(map: any) {
-  // Huellas oficiales de edificios de la Dirección General del Catastro.
-  // El WMS devuelve cartografía vigente, no modelos 3D ni edificios aproximados de OSM.
-  const sourceId = "festalfas-catastro-buildings";
-  const layerId = "festalfas-catastro-building-footprints";
-  if (map.getSource(sourceId) || map.getLayer(layerId)) return;
-  const wms = "https://ovc.catastro.meh.es/cartografia/INSPIRE/spadgcwms.aspx?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=BU.Building&STYLES=ELFCadastre&SRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=256&HEIGHT=256&FORMAT=image/png&TRANSPARENT=TRUE";
-  map.addSource(sourceId, { type: "raster", tiles: [wms], tileSize: 256, attribution: "Cartografía catastral · Dirección General del Catastro" });
-  const firstSymbol = map.getStyle().layers.find((layer: any) => layer.type === "symbol")?.id;
-  map.addLayer({
-    id: layerId,
-    type: "raster",
-    source: sourceId,
-    minzoom: 14.2,
-    paint: { "raster-opacity": 0.52, "raster-fade-duration": 120 },
-  }, firstSymbol);
+
+function mercatorToLngLat(x: number, y: number): [number, number] {
+  const origin = 20037508.342789244;
+  return [
+    (x / origin) * 180,
+    (Math.atan(Math.exp((y / origin) * Math.PI)) * 2 - Math.PI / 2) * (180 / Math.PI),
+  ];
+}
+
+function parseCatastroGml(xmlText: string): GeoJSON.FeatureCollection<GeoJSON.Polygon> {
+  const xml = new DOMParser().parseFromString(xmlText, "application/xml");
+  if (xml.querySelector("parsererror")) return { type: "FeatureCollection", features: [] };
+  const features: GeoJSON.Feature<GeoJSON.Polygon>[] = [];
+  Array.from(xml.getElementsByTagNameNS("*", "Polygon")).forEach((polygon) => {
+    const rings: number[][][] = [];
+    const ringNodes = [
+      ...Array.from(polygon.getElementsByTagNameNS("*", "exterior")),
+      ...Array.from(polygon.getElementsByTagNameNS("*", "interior")),
+    ];
+    ringNodes.forEach((ringNode) => {
+      const posList = ringNode.getElementsByTagNameNS("*", "posList")[0];
+      if (!posList?.textContent) return;
+      const values = posList.textContent.trim().split(/\s+/).map(Number);
+      const dimension = Number(posList.getAttribute("srsDimension") || ringNode.getAttribute("srsDimension") || "2");
+      if (dimension < 2 || values.length < dimension * 4) return;
+      const coordinates: number[][] = [];
+      for (let i = 0; i + 1 < values.length; i += dimension) {
+        if (Number.isFinite(values[i]) && Number.isFinite(values[i + 1])) coordinates.push(mercatorToLngLat(values[i], values[i + 1]));
+      }
+      if (coordinates.length >= 4) rings.push(coordinates);
+    });
+    if (rings.length && rings[0].length >= 4) {
+      features.push({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: rings } });
+    }
+  });
+  return { type: "FeatureCollection", features };
+}
+
+let catastroRequestSequence = 0;
+async function loadCatastroBuildings(map: any) {
+  const requestSequence = ++catastroRequestSequence;
+  const bounds = map.getBounds();
+  const toMercator = (lng: number, lat: number) => {
+    const x = (lng * 20037508.342789244) / 180;
+    const safeLat = Math.max(-85.05112878, Math.min(85.05112878, lat));
+    const y = Math.log(Math.tan(((90 + safeLat) * Math.PI) / 360)) / (Math.PI / 180);
+    return [x, (y * 20037508.342789244) / 180] as const;
+  };
+  const [west, south] = toMercator(bounds.getWest(), bounds.getSouth());
+  const [east, north] = toMercator(bounds.getEast(), bounds.getNorth());
+  const cellSize = 1400;
+  const jobs: Promise<GeoJSON.FeatureCollection<GeoJSON.Polygon>>[] = [];
+  for (let x = Math.floor(west / cellSize) * cellSize; x < east; x += cellSize) {
+    for (let y = Math.floor(south / cellSize) * cellSize; y < north; y += cellSize) {
+      const minX = Math.max(west, x), maxX = Math.min(east, x + cellSize);
+      const minY = Math.max(south, y), maxY = Math.min(north, y + cellSize);
+      if ((maxX - minX) * (maxY - minY) > 2500000) continue;
+      const query = new URLSearchParams({ minX: String(minX), minY: String(minY), maxX: String(maxX), maxY: String(maxY) });
+      jobs.push(fetch("/api/catastro-buildings?" + query.toString())
+        .then((response) => response.ok ? response.text() : "")
+        .then((body) => body ? parseCatastroGml(body) : { type: "FeatureCollection", features: [] }));
+    }
+  }
+  const collections = await Promise.all(jobs);
+  if (requestSequence !== catastroRequestSequence) return;
+  const features = collections.flatMap((collection) => collection.features);
+  map.getSource("festalfas-catastro-buildings")?.setData({ type: "FeatureCollection", features });
 }
 
 function applyFestAlfasCartography(map: any) {
-  // Se inspeccionan los filtros reales del estilo Voyager: todas las vías trunk
-  // pasan a neutro; las autopistas (motorway) conservan su amarillo.
+  // Ajustes suaves sobre las capas vectoriales existentes de CARTO.
+  // No se carga ninguna capa externa del Catastro ni sus contornos/rotulación.
+  const buildingLayers = map.getStyle().layers.filter((layer: any) =>
+    layer.type === "fill" &&
+    layer["source-layer"] === "building" &&
+    typeof layer.source === "string"
+  );
+
   map.getStyle().layers.forEach((layer: any) => {
     if (layer["source-layer"] === "transportation" && layer.type === "line") {
       const filter = JSON.stringify(layer.filter || []);
@@ -85,17 +142,32 @@ function applyFestAlfasCartography(map: any) {
     }
   });
 
-  // Volumen gráfico discreto para los edificios vectoriales de fondo.
-  if (map.getLayer("building")) {
-    map.setPaintProperty("building", "fill-color", "#d4c7b7");
-    map.setPaintProperty("building", "fill-opacity", ["interpolate", ["linear"], ["zoom"], 14.2, 0, 15.2, 0.9]);
-  }
-  if (map.getLayer("building-top")) {
-    map.setPaintProperty("building-top", "fill-color", "#f2e9dc");
-    map.setPaintProperty("building-top", "fill-outline-color", "#e0d2c1");
-    map.setPaintProperty("building-top", "fill-translate", [-2, -2]);
-    map.setPaintProperty("building-top", "fill-opacity", ["interpolate", ["linear"], ["zoom"], 14.2, 0, 15.2, 1]);
-  }
+  // Las huellas vectoriales de edificios se convierten en piezas color crema.
+  // Una copia ligeramente desplazada debajo de cada capa crea una sombra
+  // gráfica discreta que da sensación de altura sin usar extrusión 3D.
+  buildingLayers.forEach((layer: any) => {
+    const shadowId = `festalfas-building-shadow-${layer.id}`;
+    if (!map.getLayer(shadowId)) {
+      map.addLayer({
+        id: shadowId,
+        type: "fill",
+        source: layer.source,
+        "source-layer": layer["source-layer"],
+        ...(layer.filter ? { filter: layer.filter } : {}),
+        ...(layer.minzoom !== undefined ? { minzoom: layer.minzoom } : {}),
+        ...(layer.maxzoom !== undefined ? { maxzoom: layer.maxzoom } : {}),
+        paint: {
+          "fill-color": "#b9a58e",
+          "fill-translate": [2, 3],
+          "fill-translate-anchor": "viewport",
+          "fill-opacity": 0.48,
+        },
+      }, layer.id);
+    }
+    map.setPaintProperty(layer.id, "fill-color", "#f0e5d5");
+    map.setPaintProperty(layer.id, "fill-outline-color", "#ddcdb9");
+    map.setPaintProperty(layer.id, "fill-opacity", ["interpolate", ["linear"], ["zoom"], 14.0, 0.25, 14.8, 0.92, 15.5, 1]);
+  });
 }
 
 export default function FestMap({
@@ -159,8 +231,14 @@ export default function FestMap({
         if (cancelled || !map.current) return;
         // Cartografía plana, más verde y con volumen gráfico; no toca coordenadas ni marcadores.
         applyFestAlfasCartography(instance);
-        addCurrentCadastreBuildings(instance);
+        instance.addSource("festalfas-catastro-buildings", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+        const roadsLayer = instance.getStyle().layers.find((layer: any) => layer["source-layer"] === "transportation" && layer.type === "line");
+        const insertBefore = roadsLayer?.id;
+        instance.addLayer({ id: "festalfas-catastro-building-shadow", type: "fill", source: "festalfas-catastro-buildings", paint: { "fill-color": "#b9a58e", "fill-translate": [2, 3], "fill-translate-anchor": "viewport", "fill-opacity": 0.48 } }, insertBefore);
+        instance.addLayer({ id: "festalfas-catastro-building-fill", type: "fill", source: "festalfas-catastro-buildings", paint: { "fill-color": "#f0e5d5", "fill-outline-color": "#ddcdb9", "fill-opacity": 0.96 } }, insertBefore);
         setMapReady(true);
+        void loadCatastroBuildings(instance);
+        instance.on("moveend", () => { void loadCatastroBuildings(instance); });
       });
       instance.on("click", (event: any) => pickRef.current?.(event.lngLat.lat, event.lngLat.lng));
       resizeObserver = new ResizeObserver(() => {

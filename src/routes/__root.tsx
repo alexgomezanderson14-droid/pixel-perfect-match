@@ -169,8 +169,8 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="es">
       <head>
         <HeadContent />
-          <meta name="theme-color" content="#2587a8" />
-          <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify({ "@context":"https://schema.org", "@graph":[ { "@type":"WebSite", "@id":"https://pixel-perfect-match-ten-tau.vercel.app/#website", "url":"https://pixel-perfect-match-ten-tau.vercel.app/", "name":"PENYERA", "alternateName":["PENYERA · Peñas y fiestas de l’Alfàs del Pi","PENYERA Alfaz del Pi"], "description":"Guía digital de las peñas, fiestas, Mayorales, eventos, actividades y noticias de l’Alfàs del Pi (Alfaz del Pi, Alicante).", "inLanguage":"es-ES", "publisher":{"@id":"https://pixel-perfect-match-ten-tau.vercel.app/#organization"} }, { "@type":"Organization", "@id":"https://pixel-perfect-match-ten-tau.vercel.app/#organization", "name":"PENYERA", "url":"https://pixel-perfect-match-ten-tau.vercel.app/", "description":"Plataforma digital para descubrir las peñas y seguir la actualidad de las fiestas de l’Alfàs del Pi.", "logo":{"@type":"ImageObject","url":"https://pixel-perfect-match-ten-tau.vercel.app/favicon.svg"}, "areaServed":{"@type":"City","name":"l’Alfàs del Pi","containedInPlace":{"@type":"AdministrativeArea","name":"Alicante, Comunitat Valenciana, España"}} }, { "@type":"Place", "@id":"https://pixel-perfect-match-ten-tau.vercel.app/#alfas-del-pi", "name":"l’Alfàs del Pi (Alfaz del Pi)","address":{"@type":"PostalAddress","addressLocality":"l’Alfàs del Pi","addressRegion":"Alicante","addressCountry":"ES"} } ] })}} />
+          <meta name="theme-color" content="#173f52" />
+          <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify({ "@context":"https://schema.org", "@graph":[ { "@type":"WebSite", "@id":"https://festalfas-preview.gomezandersonalex.workers.dev/#website", "url":"https://festalfas-preview.gomezandersonalex.workers.dev/", "name":"FestAlfàs", "alternateName":["FestAlfàs · Peñas y fiestas de l’Alfàs del Pi","FestAlfàs Alfaz del Pi"], "description":"Guía digital de las peñas, fiestas, Mayorales, eventos, actividades y noticias de l’Alfàs del Pi (Alfaz del Pi, Alicante).", "inLanguage":"es-ES", "publisher":{"@id":"https://festalfas-preview.gomezandersonalex.workers.dev/#organization"} }, { "@type":"Organization", "@id":"https://festalfas-preview.gomezandersonalex.workers.dev/#organization", "name":"FestAlfàs", "url":"https://festalfas-preview.gomezandersonalex.workers.dev/", "description":"Plataforma digital para descubrir las peñas y seguir la actualidad de las fiestas de l’Alfàs del Pi.", "logo":{"@type":"ImageObject","url":"https://festalfas-preview.gomezandersonalex.workers.dev/favicon.svg"}, "areaServed":{"@type":"City","name":"l’Alfàs del Pi","containedInPlace":{"@type":"AdministrativeArea","name":"Alicante, Comunitat Valenciana, España"}} }, { "@type":"Place", "@id":"https://festalfas-preview.gomezandersonalex.workers.dev/#alfas-del-pi", "name":"l’Alfàs del Pi (Alfaz del Pi)","address":{"@type":"PostalAddress","addressLocality":"l’Alfàs del Pi","addressRegion":"Alicante","addressCountry":"ES"} } ] })}} />
       </head>
       <body>
         {children}
@@ -182,6 +182,59 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+
+  // Mantiene actualizada la PWA instalada sin conservar HTML ni bundles antiguos.
+  useEffect(() => {
+    if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
+
+    let disposed = false;
+    let intervalId: number | undefined;
+    let registration: ServiceWorkerRegistration | undefined;
+    let refreshing = false;
+    const hadController = Boolean(navigator.serviceWorker.controller);
+
+    const handleControllerChange = () => {
+      if (!hadController || refreshing || disposed) return;
+      refreshing = true;
+      window.location.reload();
+    };
+
+    const checkForUpdate = () => {
+      if (document.visibilityState === "visible") {
+        registration?.update().catch(() => undefined);
+      }
+    };
+
+    const handleVisibility = () => checkForUpdate();
+
+    navigator.serviceWorker.addEventListener("controllerchange", handleControllerChange);
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    navigator.serviceWorker
+      .register("/sw.js", { scope: "/", updateViaCache: "none" })
+      .then((reg) => {
+        if (disposed) return;
+        registration = reg;
+        checkForUpdate();
+        intervalId = window.setInterval(checkForUpdate, 60 * 60 * 1000);
+
+        // Si el navegador ya tenía una versión pendiente, activarla sin pedir
+        // al usuario que cierre y vuelva a abrir la aplicación.
+        if (reg.waiting && navigator.serviceWorker.controller) {
+          reg.waiting.postMessage({ type: "SKIP_WAITING" });
+        }
+      })
+      .catch((error) => {
+        console.warn("No se pudo registrar la actualización de FestAlfàs:", error);
+      });
+
+    return () => {
+      disposed = true;
+      if (intervalId !== undefined) window.clearInterval(intervalId);
+      navigator.serviceWorker.removeEventListener("controllerchange", handleControllerChange);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>

@@ -242,6 +242,33 @@ async function ensureOriginalPenyes(db: D1Database): Promise<void> {
   await publicSeedPromise;
 }
 
+
+async function handleCatastroBuildings(request: Request): Promise<Response | null> {
+  const url = new URL(request.url);
+  if (request.method !== "GET" || url.pathname !== "/api/catastro-buildings") return null;
+  const values = ["minX", "minY", "maxX", "maxY"].map((key) => Number(url.searchParams.get(key)));
+  if (values.some((value) => !Number.isFinite(value))) return jsonResponse({ error: "Extensión no válida." }, 400);
+  const [minX, minY, maxX, maxY] = values;
+  if (maxX <= minX || maxY <= minY || (maxX - minX) * (maxY - minY) > 2500000) return jsonResponse({ error: "Área demasiado grande." }, 400);
+  const params = new URLSearchParams({
+    service: "WFS", version: "2.0.0", request: "GetFeature", typenames: "BU.BUILDING",
+    bbox: [minX, minY, maxX, maxY].join(","), srsname: "EPSG::3785",
+  });
+  try {
+    const upstream = await fetch("https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx?" + params.toString(), {
+      headers: { Accept: "application/gml+xml, application/xml;q=0.9" },
+      cf: { cacheTtl: 3600, cacheEverything: true },
+    } as RequestInit);
+    if (!upstream.ok) return new Response("Cartografía temporalmente no disponible.", { status: 502 });
+    const body = await upstream.text();
+    if (!body.includes("<") || /ExceptionReport|ServiceException/i.test(body.slice(0, 4000))) return new Response("Respuesta catastral no válida.", { status: 502 });
+    return new Response(body, { headers: { "content-type": "application/gml+xml; charset=utf-8", "cache-control": "public, max-age=900, s-maxage=3600, stale-while-revalidate=86400", "x-content-type-options": "nosniff" } });
+  } catch (error) {
+    console.error("[Catastro WFS]", error);
+    return new Response("No se pudo consultar el Catastro.", { status: 502 });
+  }
+}
+
 async function handlePublicData(request: Request, env: CloudflareEnv): Promise<Response | null> {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.pathname !== "/api/public-data") return null;
@@ -382,6 +409,8 @@ export default {
       // Nitro expone los bindings en request.runtime.cloudflare.env.
       // El segundo argumento solo existe en el Worker nativo sin el adaptador de Nitro.
       const runtimeEnv = ((env as CloudflareEnv | undefined) ?? requestRuntime.runtime?.cloudflare?.env ?? {}) as CloudflareEnv;
+      const catastroResponse = await handleCatastroBuildings(request);
+      if (catastroResponse) return catastroResponse;
       const mediaResponse = await handleB2Request(request, runtimeEnv);
       if (mediaResponse) return mediaResponse;
       const shareResponse = await handleNewsShare(request, runtimeEnv);
