@@ -54,7 +54,7 @@ function addOfficialCv05Layers(map: any) {
   const before = map.getStyle().layers.find((layer: any) => layer.type === "symbol")?.id;
   const add = (id: string, file: string) => {
     if (!map.getSource(id)) {
-      map.addSource(id, { type: "geojson", data: base + file, tolerance: 0.375, buffer: 64 });
+      map.addSource(id, { type: "geojson", data: base + file, tolerance: 0.55, buffer: 48, maxzoom: 16 });
     }
   };
   add("penyera-cv05-buildings", "buildings.geojson");
@@ -101,6 +101,28 @@ function addOfficialCv05Layers(map: any) {
     source: "penyera-cv05-roads",
     paint: { "line-color": "#e8e1d7", "line-width": ["interpolate", ["linear"], ["zoom"], 13.5, 0.65, 17, 3], "line-opacity": 0.96 },
   });
+}
+
+function addCloudBoundary(map: any) {
+  const image = new Image();
+  image.decoding = "async";
+  image.onload = () => {
+    if (!map || map.getSource("penyera-cloud-boundary")) return;
+    if (!map.hasImage("penyera-cloud-cover")) {
+      map.addImage("penyera-cloud-cover", image, { pixelRatio: 1 });
+    }
+    map.addSource("penyera-cloud-boundary", {
+      type: "geojson",
+      data: "/map-data/cloud-boundary-mask.geojson",
+    });
+    map.addLayer({
+      id: "penyera-cloud-boundary-fill",
+      type: "fill",
+      source: "penyera-cloud-boundary",
+      paint: { "fill-pattern": "penyera-cloud-cover" },
+    });
+  };
+  image.src = "/map-data/cloud-cover.svg";
 }
 
 function applyFestAlfasCartography(map: any) {
@@ -197,7 +219,7 @@ export default function FestMap({
     let cancelled = false;
     let resizeObserver: ResizeObserver | null = null;
     let resizeFrame = 0;
-    loadMapLibre().then((api) => {
+    const startMap = () => loadMapLibre().then((api) => {
       if (cancelled || !el.current || map.current) return;
       mapApi.current = api;
       const cartoApiKey = import.meta.env.VITE_CARTO_API_KEY?.trim();
@@ -214,7 +236,7 @@ export default function FestMap({
         maxPitch: 0,
         minZoom: 13.6,
         maxZoom: 19,
-        maxBounds: [[-0.132, 38.548], [-0.028, 38.626]],
+        maxBounds: [[-0.138, 38.536], [-0.024, 38.616]],
         maxBoundsViscosity: 1,
         trackResize: false,
         renderWorldCopies: false,
@@ -229,6 +251,7 @@ export default function FestMap({
         // Cartografía plana, más verde y con volumen gráfico; no toca coordenadas ni marcadores.
         applyFestAlfasCartography(instance);
         addOfficialCv05Layers(instance);
+        addCloudBoundary(instance);
         setMapReady(true);
       });
       instance.on("click", (event: any) => pickRef.current?.(event.lngLat.lat, event.lngLat.lng));
@@ -241,8 +264,16 @@ export default function FestMap({
       console.error("No se pudo iniciar el mapa de FestAlfàs", error);
       if (el.current && !cancelled) el.current.innerHTML = '<div class="flex h-full items-center justify-center rounded-2xl bg-[#eaf0ef] p-5 text-center text-sm font-semibold text-[#52666b]">No se ha podido cargar el mapa. Comprueba tu conexión e inténtalo de nuevo.</div>';
     });
+    const mapObserver = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        mapObserver.disconnect();
+        startMap();
+      }
+    }, { rootMargin: "320px 0px" });
+    if (el.current) mapObserver.observe(el.current);
     return () => {
       cancelled = true;
+      mapObserver.disconnect();
       resizeObserver?.disconnect();
       if (resizeFrame) cancelAnimationFrame(resizeFrame);
       map.current?.remove();
