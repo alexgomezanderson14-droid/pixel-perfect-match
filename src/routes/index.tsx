@@ -1652,21 +1652,22 @@ function Home() {
                 const date = new Date(String(item.dia).slice(0,10)+"T12:00:00");
                 const dateLabel = date.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"});
                 const label = item._agendaOrigen==="penya" ? "Evento de peña" : item.tipo==="actuacion" ? "Actuación" : "Evento oficial";
-                return <article id={item._agendaId} key={item._agendaId} className="group relative isolate aspect-[5/4] min-w-0 overflow-hidden rounded-[1.35rem] bg-[#e9e4dc] shadow-[0_8px_26px_rgba(23,63,82,.10)] sm:rounded-[1.6rem]">
-                  {image ? <img src={image} alt={item.titulo || "Imagen del evento"} loading="lazy" decoding="async" className="absolute inset-0 -z-10 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.035]"/> : <div className="absolute inset-0 -z-10 flex items-center justify-center bg-gradient-to-br from-[#dce9e3] via-[#e9e1df] to-[#f2e7d8] p-6 text-center"><span className="font-display text-2xl font-bold text-[#173f52]">{item.titulo}</span></div>}
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#f4eee5] via-[#f4eee5]/95 to-[#f4eee5]/0 px-4 pb-4 pt-20 text-[#173f52] sm:px-5 sm:pb-5 sm:pt-24">
-                    <div className="flex items-end justify-between gap-3">
-                      <div className="min-w-0 flex-1">
-                        <span className="mb-1.5 inline-block rounded-full bg-white/75 px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-wider text-[#765563] sm:text-[10px]">{label}</span>
-                        <h2 className="line-clamp-2 text-base font-extrabold leading-tight sm:text-lg">{item.titulo}</h2>
-                        <p className="mt-1.5 text-xs font-bold capitalize text-[#59443c] sm:text-sm">{dateLabel}{item.hora ? " · "+item.hora : ""}</p>
-                        {item.lugar && <p className="mt-1 line-clamp-1 text-xs font-semibold text-[#59443c]">📍 {item.lugar}</p>}
-                        {item.descripcion && <p className="mt-1.5 line-clamp-2 text-xs leading-snug text-[#59443c] sm:text-sm">{item.descripcion}</p>}
-                      </div>
-                      {penya && <div className="flex max-w-[30%] shrink-0 flex-col items-end gap-1 text-right"><div className="h-9 w-9 overflow-hidden rounded-full border-2 border-white bg-white shadow-sm sm:h-11 sm:w-11">{penya.foto && <img src={penya.foto} alt="" className="h-full w-full object-cover"/>}</div><span className="line-clamp-2 text-[9px] font-extrabold leading-tight text-[#173f52] sm:text-[10px]">{penya.nombre}</span></div>}
-                    </div>
-                    {item.lat != null && item.lng != null && <button type="button" onClick={()=>goMap(item._agendaId)} className="mt-3 text-[10px] font-extrabold text-[#173f52] underline underline-offset-2 sm:text-xs">Ver ubicación ↗</button>}
+                return <article id={item._agendaId} key={item._agendaId} className="group relative mx-auto w-full max-w-[760px] min-w-0">
+                  <div className="relative overflow-hidden rounded-[1.65rem] border-[5px] border-white bg-[#073d4a] shadow-[0_12px_34px_rgba(7,48,61,.16)] transition-transform duration-500 ease-out group-hover:-translate-y-1">
+                    {image ? <img src={image} alt={item.titulo || "Cartel del evento"} loading="lazy" decoding="async" className="block h-auto max-h-[440px] min-h-[210px] w-full object-contain"/> : <div className="flex aspect-[1.55/1] items-center justify-center bg-gradient-to-br from-[#062d35] via-[#075b6d] to-[#16a8c8] px-8 py-12 text-center"><h2 className="text-3xl font-black uppercase leading-tight tracking-tight text-white sm:text-5xl">{item.titulo}</h2></div>}
+                    <div className="absolute left-4 top-4 rounded-full border border-white/80 bg-white px-3.5 py-1.5 text-xs font-black tabular-nums text-[#071b20] shadow-sm sm:left-5 sm:top-5 sm:px-4 sm:py-2 sm:text-sm">{item.hora || "Hora por confirmar"}</div>
+                    {!image && <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/25 via-transparent to-transparent"/>}
                   </div>
+                  <div className="flex items-start justify-between gap-3 px-2 pb-1 pt-3 sm:px-4 sm:pt-4">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-primary/70 sm:text-xs">{label} · {dateLabel}</p>
+                      <h2 className="mt-1 text-lg font-extrabold leading-tight text-[#173f52] sm:text-xl">{item.titulo}</h2>
+                      {item.lugar && <p className="mt-1 text-xs font-semibold text-muted-foreground sm:text-sm">📍 {item.lugar}</p>}
+                      {item.descripcion && <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground sm:text-sm">{item.descripcion}</p>}
+                    </div>
+                    {penya && <div className="flex max-w-[28%] shrink-0 flex-col items-center gap-1 text-center"><div className="h-10 w-10 overflow-hidden rounded-full border-2 border-white bg-white shadow-sm sm:h-12 sm:w-12">{(penya as any).foto && <img src={(penya as any).foto} alt="" className="h-full w-full object-cover"/>}</div><span className="line-clamp-2 text-[9px] font-extrabold leading-tight text-[#173f52] sm:text-[10px]">{penya.nombre}</span></div>}
+                  </div>
+                  {item.lat != null && item.lng != null && <button type="button" onClick={()=>goMap(item._agendaId)} className="ml-2 mt-1 text-[10px] font-extrabold text-primary underline underline-offset-2 sm:ml-4 sm:text-xs">Ver ubicación ↗</button>}
                 </article>;
               })}
             </div> : <div className="rounded-2xl border border-dashed border-border p-6 text-sm text-muted-foreground">{eventsSearch ? "No hay eventos publicados que coincidan con la búsqueda." : "Todavía no hay eventos publicados en la agenda."}</div>;
