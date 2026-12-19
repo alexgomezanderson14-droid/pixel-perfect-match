@@ -94,6 +94,36 @@ async function isAuthorizedAdminUpload(request: Request, env: CloudflareEnv): Pr
   }
 }
 
+
+async function getAuthenticatedSupabaseUser(request: Request, env: CloudflareEnv): Promise<{id:string;email?:string}|null> {
+  const authorization = request.headers.get("authorization") ?? "";
+  if (!authorization.startsWith("Bearer ")) return null;
+  const token = authorization.slice("Bearer ".length).trim();
+  const publishableKey = env.SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_PUBLISHABLE_KEY || request.headers.get("apikey") || "";
+  if (!token || !publishableKey) return null;
+  let tokenIssuerUrl = "";
+  try {
+    const payloadPart = token.split(".")[1];
+    if (payloadPart) {
+      const normalized = payloadPart.replace(/-/g, "+").replace(/_/g, "/");
+      const payload = JSON.parse(atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "="))) as { iss?: string };
+      const match = String(payload.iss || "").match(/^(https:\/\/[^/]+)\/auth\/v1\/?$/i);
+      if (match) tokenIssuerUrl = match[1];
+    }
+  } catch { return null; }
+  const configuredUrl = env.SUPABASE_URL || env.VITE_SUPABASE_URL || "";
+  const supabaseUrl = configuredUrl || tokenIssuerUrl;
+  if (!supabaseUrl || (tokenIssuerUrl && configuredUrl && new URL(configuredUrl).origin !== new URL(tokenIssuerUrl).origin)) return null;
+  try {
+    const response = await fetch(supabaseUrl.replace(/\/$/, "") + "/auth/v1/user", {
+      headers: { apikey: publishableKey, Authorization: authorization },
+    });
+    if (!response.ok) return null;
+    const user = await response.json() as { id?:string; email?:string };
+    return user.id ? { id:user.id, email:user.email } : null;
+  } catch { return null; }
+}
+
 function jsonResponse(value: unknown, status = 200): Response {
   return new Response(JSON.stringify(value), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
 }
@@ -386,18 +416,35 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
       const titulo = String(body.titulo ?? "").trim(), dia = String(body.dia ?? ""), hora = String(body.hora ?? ""), lugar = String(body.lugar ?? "").trim();
       const descripcion = String(body.descripcion ?? "").trim();
       if (!titulo || titulo.length > 120 || !/^\d{4}-\d{2}-\d{2}$/.test(dia) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(hora) || !lugar || lugar.length > 200 || descripcion.length > 1000) return jsonResponse({ error: "Revisa el nombre, fecha, hora, lugar y descripción." }, 400);
-      const organizador = String(body.organizador ?? "").trim();
-      const penyaId = body.penya_id ? String(body.penya_id) : null;
+      const penyaId = body.penya_id ? String(body.penya_id) : "";
       const imagenUrl = body.imagen_url ? String(body.imagen_url) : null;
-      if (organizador.length > 120 || (imagenUrl && !/^https?:\/\//i.test(imagenUrl))) return jsonResponse({ error: "Los datos de organización o imagen no son válidos." }, 400);
-      if (penyaId) {
-        const penya = await env.DB.prepare("SELECT id FROM penyes WHERE id=? AND estado='aprobada' LIMIT 1").bind(penyaId).first<{id:string}>();
-        if (!penya) return jsonResponse({error:"La peña seleccionada no está disponible."},404);
+      if (!penyaId) return jsonResponse({ error: "Los eventos generales solo puede crearlos la administración de la web." }, 403);
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(penyaId)) return jsonResponse({ error: "La peña seleccionada no es válida." }, 400);
+      if (imagenUrl && (!/^https?:\/\//i.test(imagenUrl) || imagenUrl.length > 2048)) return jsonResponse({ error: "La imagen del evento no es válida." }, 400);
+      const user = await getAuthenticatedSupabaseUser(request, env);
+      if (!user) return jsonResponse({ error: "Inicia sesión para publicar un evento de tu peña." }, 401);
+      const supabaseUrl = env.SUPABASE_URL || env.VITE_SUPABASE_URL || (() => {
+        const payloadPart = (request.headers.get("authorization") ?? "").slice(7).split(".")[1] || "";
+        try { const normalized=payloadPart.replace(/-/g,"+").replace(/_/g,"/"); const payload=JSON.parse(atob(normalized.padEnd(Math.ceil(normalized.length/4)*4,"="))) as {iss?:string}; return String(payload.iss||"").replace(/\/auth\/v1\/?$/i,""); } catch { return ""; }
+      })();
+      const publishableKey = env.SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_PUBLISHABLE_KEY || request.headers.get("apikey") || "";
+      if (!supabaseUrl || !publishableKey) return jsonResponse({ error: "No se puede comprobar la pertenencia a la peña en este momento." }, 503);
+      const membershipUrl = new URL(supabaseUrl.replace(/\/$/, "") + "/rest/v1/penya_miembros");
+      membershipUrl.search = new URLSearchParams({ select:"id", user_id:"eq."+user.id, penya_id:"eq."+penyaId, estado:"eq.aprobado", limit:"1" }).toString();
+      const membershipResponse = await fetch(membershipUrl, { headers:{ apikey:publishableKey, Authorization:request.headers.get("authorization") ?? "", Accept:"application/json" } });
+      if (!membershipResponse.ok) {
+        console.error("[event proposal] No se pudo verificar la membresía", membershipResponse.status);
+        return jsonResponse({ error: "No se ha podido verificar tu pertenencia. Inténtalo de nuevo." }, 503);
       }
+      const memberships = await membershipResponse.json() as Array<{id:string}>;
+      if (!Array.isArray(memberships) || memberships.length === 0) return jsonResponse({ error: "Solo los miembros aprobados de esa peña pueden publicar eventos en su nombre." }, 403);
+      const penya = await env.DB.prepare("SELECT id FROM penyes WHERE id=? AND estado='aprobada' LIMIT 1").bind(penyaId).first<{id:string}>();
+      if (!penya) return jsonResponse({error:"La peña seleccionada no está disponible."},404);
       const id = crypto.randomUUID();
-      await env.DB.prepare("INSERT INTO eventos (id,penya_id,titulo,descripcion,dia,hora,lugar,imagen_url,publicado) VALUES (?,?,?,?,?,?,?,?,0)")
-        .bind(id,penyaId,titulo,[descripcion,organizador ? "Organiza: " + organizador : ""].filter(Boolean).join("\n\n"),dia,hora,lugar,imagenUrl).run();
-      return jsonResponse({ ok: true, id }, 201);
+      await env.DB.prepare("INSERT INTO eventos (id,penya_id,titulo,descripcion,dia,hora,lugar,imagen_url,publicado) VALUES (?,?,?,?,?,?,?,?,1)")
+        .bind(id,penyaId,titulo,descripcion,dia,hora,lugar,imagenUrl).run();
+      await env.DB.prepare("UPDATE penyes SET tiene_evento=1 WHERE id=?").bind(penyaId).run();
+      return jsonResponse({ ok: true, id, publicado:true }, 201);
     } catch (error) {
       console.error("[event proposal]", error);
       return jsonResponse({ error: "No se ha podido guardar la propuesta. Inténtalo de nuevo." }, 500);
