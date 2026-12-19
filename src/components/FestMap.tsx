@@ -177,6 +177,10 @@ export default function FestMap({
   initialCenter,
   initialZoom,
   carpaUpcomingEvent,
+  carpaMurciaEnabled = false,
+  carpaMurciaConfig,
+  carpaMurciaEditMode = false,
+  onCarpaMurciaConfigChange,
 }: {
   lugares: Lugar[];
   focusId?: string | null;
@@ -191,6 +195,10 @@ export default function FestMap({
   initialCenter?: [number, number];
   initialZoom?: number;
   carpaUpcomingEvent?: { title: string; dia?: string; hora?: string; lugar?: string; descripcion?: string; detalleId?: string } | null;
+  carpaMurciaEnabled?: boolean;
+  carpaMurciaConfig?: { lat?: number | null; lng?: number | null; rotation?: number; width?: number; length?: number };
+  carpaMurciaEditMode?: boolean;
+  onCarpaMurciaConfigChange?: (next: { lat: number; lng: number; rotation: number }) => void;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const [mapReady, setMapReady] = useState(false);
@@ -201,6 +209,7 @@ export default function FestMap({
   const lastFocusedId = useRef<string | null>(null);
   const pickMarker = useRef<any>(null);
   const carpaControlMarkers = useRef<any[]>([]);
+  const carpaMurciaControlMarkers = useRef<any[]>([]);
   const pickRef = useRef(onPick);
   pickRef.current = onPick;
   const penyaClickRef = useRef(onPenyaClick);
@@ -279,6 +288,8 @@ export default function FestMap({
       pickMarker.current = null;
       carpaControlMarkers.current.forEach((marker) => marker.remove());
       carpaControlMarkers.current = [];
+      carpaMurciaControlMarkers.current.forEach((marker) => marker.remove());
+      carpaMurciaControlMarkers.current = [];
     };
   }, []);
 
@@ -536,6 +547,59 @@ export default function FestMap({
     drawCarpa();
     return () => { instance.off("idle", drawCarpa); };
   }, [carpaEnabled, carpaEditMode, carpaConfig?.lat, carpaConfig?.lng, carpaConfig?.rotation, carpaConfig?.width, carpaConfig?.length, mapReady]);
+
+  useEffect(() => {
+    const instance = map.current;
+    const api = mapApi.current;
+    if (!mapReady || !instance || !api) return;
+    const sourceId = "penyera-carpa-murcia";
+    const layerIds = ["penyera-carpa-murcia-shadow", "penyera-carpa-murcia-walls", "penyera-carpa-murcia-roof", "penyera-carpa-murcia-ridge"];
+    const draw = () => {
+      if (!instance.isStyleLoaded()) { instance.once("idle", draw); return; }
+      carpaMurciaControlMarkers.current.forEach((marker) => marker.remove());
+      carpaMurciaControlMarkers.current = [];
+      layerIds.forEach((id) => { if (instance.getLayer(id)) instance.removeLayer(id); });
+      if (instance.getSource(sourceId)) instance.removeSource(sourceId);
+      const config = carpaMurciaConfig || {};
+      const hasCenter = Number.isFinite(Number(config.lat)) && Number.isFinite(Number(config.lng));
+      if ((!carpaMurciaEnabled && !carpaMurciaEditMode) || !hasCenter) return;
+      const lat = Number(config.lat), lng = Number(config.lng);
+      const width = Math.max(8, Math.min(60, Number(config.width) || 20));
+      const length = Math.max(12, Math.min(100, Number(config.length) || 50));
+      const angle = (Number(config.rotation) || 0) * Math.PI / 180;
+      const cosLat = Math.cos(lat * Math.PI / 180);
+      const geo = (x:number,y:number) => { const rx=x*Math.cos(angle)-y*Math.sin(angle), ry=x*Math.sin(angle)+y*Math.cos(angle); return [lng+rx/(111320*cosLat),lat+ry/110540]; };
+      const ring = [[-width/2,-length/2],[width/2,-length/2],[width/2,length/2],[-width/2,length/2]];
+      const close = (pts:number[][]) => [...pts,pts[0]!];
+      const feature = (kind:string,pts:number[][]) => ({type:"Feature",properties:{kind},geometry:{type:"Polygon",coordinates:[close(pts.map(([x,y])=>geo(x,y)))]}});
+      const line = (kind:string,pts:number[][]) => ({type:"Feature",properties:{kind},geometry:{type:"LineString",coordinates:pts.map(([x,y])=>geo(x,y))}});
+      const half = width/2;
+      const features = [
+        feature("shadow",ring.map(([x,y])=>[x+1.6,y-2.2])),
+        feature("wall",[[half,-length/2],[half,length/2],[half+0.8,length/2],[half+0.8,-length/2]]),
+        feature("left",[[-half,-length/2],[0,-length/2],[0,length/2],[-half,length/2]]),
+        feature("right",[[0,-length/2],[half,-length/2],[half,length/2],[0,length/2]]),
+        line("ridge",[[0,-length/2],[0,length/2]]),
+      ];
+      instance.addSource(sourceId,{type:"geojson",data:{type:"FeatureCollection",features}});
+      instance.addLayer({id:layerIds[0],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.28}});
+      instance.addLayer({id:layerIds[1],type:"fill",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-color":"#e5e1da","fill-outline-color":"#c9c3ba"}});
+      instance.addLayer({id:layerIds[2],type:"fill",source:sourceId,filter:["in",["get","kind"],["literal",["left","right"]]],paint:{"fill-color":["match",["get","kind"],"left","#fffefa","#f1eee8"],"fill-outline-color":"#d4d0c8"}});
+      instance.addLayer({id:layerIds[3],type:"line",source:sourceId,filter:["==",["get","kind"],"ridge"],paint:{"line-color":"#c3beb5","line-width":1.6}});
+      if (carpaMurciaEditMode && onCarpaMurciaConfigChange) {
+        const make = (label:string,symbol:string,color:string) => { const node=document.createElement("button");node.type="button";node.title=label;node.setAttribute("aria-label",label);node.textContent=symbol;node.style.cssText="width:34px;height:34px;border:2px solid white;border-radius:50%;background:"+color+";color:white;font-size:19px;font-weight:800;box-shadow:0 2px 9px #0006;cursor:grab;display:flex;align-items:center;justify-content:center;touch-action:none;";return node; };
+        const center=new api.Marker({element:make("Arrastrar para mover la carpa de calle Murcia","✥","#176b91"),draggable:true,anchor:"center"}).setLngLat([lng,lat]).addTo(instance);
+        center.on("dragend",()=>{const p=center.getLngLat();onCarpaMurciaConfigChange({lat:p.lat,lng:p.lng,rotation:Number(config.rotation)||0});});carpaMurciaControlMarkers.current.push(center);
+        const dist=length/2+7, handleLng=lng+(-Math.sin(angle)*dist)/(111320*cosLat),handleLat=lat+(Math.cos(angle)*dist)/110540;
+        const rotate=new api.Marker({element:make("Arrastrar para girar la carpa de calle Murcia","↻","#b36b25"),draggable:true,anchor:"center"}).setLngLat([handleLng,handleLat]).addTo(instance);
+        rotate.on("dragend",()=>{const p=rotate.getLngLat(),dx=(p.lng-lng)*111320*cosLat,dy=(p.lat-lat)*110540,rotation=(Math.atan2(-dx,dy)*180/Math.PI+360)%360;onCarpaMurciaConfigChange({lat,lng,rotation:Math.round(rotation*10)/10});});carpaMurciaControlMarkers.current.push(rotate);
+      }
+      if (!(instance as any).__penyeraMurciaPopup) { (instance as any).__penyeraMurciaPopup=true; instance.on("click",layerIds[2],(event:any)=>{event.preventDefault?.();const popup=new api.Popup({closeButton:true,offset:14,maxWidth:"300px",className:"fest-carpa-popup"}).setLngLat(event.lngLat).setHTML(`<div style="font-family:inherit;color:#173f52;"><div style="padding:18px;border-radius:18px;background:linear-gradient(125deg,#173f52,#285d68);color:white;"><small style="font-weight:850;letter-spacing:.15em;text-transform:uppercase;opacity:.75;">Recinto temporal</small><div style="margin-top:5px;font-size:21px;font-weight:900;">Carpa de la calle Murcia</div></div><p style="padding:12px 5px 4px;font-size:12px;line-height:1.5;color:#52666b;">Instalación temporal de fiestas con cubierta blanca a dos aguas.</p></div>`).addTo(instance);popup.on("open",()=>{const content=popup.getElement()?.querySelector(".maplibregl-popup-content") as HTMLElement|null;if(content){content.style.padding="8px";content.style.borderRadius="25px";content.style.overflow="hidden";content.style.boxShadow="0 14px 42px rgba(20,45,54,.22)";}});}); }
+      layerIds.forEach((id)=>{if(instance.getLayer(id))instance.moveLayer(id);});
+    };
+    draw();
+    return () => { instance.off("idle",draw); };
+  }, [carpaMurciaEnabled,carpaMurciaEditMode,carpaMurciaConfig?.lat,carpaMurciaConfig?.lng,carpaMurciaConfig?.rotation,carpaMurciaConfig?.width,carpaMurciaConfig?.length,mapReady]);
 
   useEffect(() => {
     const instance = map.current;
