@@ -44,21 +44,21 @@ function obtenerImagenes(noticia: Noticia): string[] {
 export const Route = createFileRoute("/noticias")({
   head: () => ({
     meta: [
-      { title: "Noticias de las peñas y fiestas de l’Alfàs del Pi | FestAlfàs" },
+      { title: "Noticias de las peñas y fiestas de l’Alfàs del Pi | PENYERA" },
       { name: "description", content: "Lee noticias de las peñas de l’Alfàs del Pi, Mayorales, fiestas, actividades, anuncios y actualidad festera de Alfaz del Pi, Alicante." },
-      { name: "keywords", content: "noticias Alfaz del Pi, actualidad fiestas l'Alfàs, noticias peñas Alfaz, CuBaTa Mayorales 2027, FestAlfàs" },
+      { name: "keywords", content: "noticias Alfaz del Pi, actualidad fiestas l'Alfàs, noticias peñas Alfaz, CuBaTa Mayorales 2027, PENYERA" },
       { name: "robots", content: "index, follow, max-image-preview:large" },
       { property: "og:title", content: "Noticias de peñas y fiestas de l’Alfàs del Pi" },
       { property: "og:description", content: "Actualidad festera, noticias de las peñas y novedades de Mayorales 2027." },
-      { property: "og:url", content: "https://festalfas-preview.gomezandersonalex.workers.dev/noticias" },
+      { property: "og:url", content: "https://festalfas-preview.penyera.workers.dev/noticias" },
       { property: "og:type", content: "website" },
-      { property: "og:site_name", content: "FestAlfàs" },
+      { property: "og:site_name", content: "PENYERA" },
       { property: "og:locale", content: "es_ES" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Noticias de las peñas y fiestas de l’Alfàs del Pi | FestAlfàs" },
+      { name: "twitter:title", content: "Noticias de las peñas y fiestas de l’Alfàs del Pi | PENYERA" },
       { name: "twitter:description", content: "Últimas noticias de las peñas y las fiestas de l’Alfàs del Pi: Mayorales, actos, actividades, anuncios y actualidad festera." },
     ],
-    links: [{ rel: "canonical", href: "https://festalfas-preview.gomezandersonalex.workers.dev/noticias" }],
+    links: [{ rel: "canonical", href: "https://festalfas-preview.penyera.workers.dev/noticias" }],
   }),
   component: NoticiasPage,
 });
@@ -125,7 +125,7 @@ function NoticiasPage() {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     name: "Noticias de las peñas y fiestas de l’Alfàs del Pi",
-    url: "https://festalfas-preview.gomezandersonalex.workers.dev/noticias",
+    url: "https://festalfas-preview.penyera.workers.dev/noticias",
     inLanguage: "es-ES",
     mainEntity: {
       "@type": "ItemList",
@@ -137,8 +137,8 @@ function NoticiasPage() {
           headline: noticia.titulo,
           description: noticia.resumen,
           datePublished: noticia.fecha,
-          author: { "@type": "Organization", name: noticia.autor || "FestAlfàs" },
-          publisher: { "@type": "Organization", name: "FestAlfàs", url: "https://festalfas-preview.gomezandersonalex.workers.dev/" },
+          author: { "@type": "Organization", name: noticia.autor || "PENYERA" },
+          publisher: { "@type": "Organization", name: "PENYERA", url: "https://festalfas-preview.penyera.workers.dev/" },
           ...(noticia.imagen_url ? { image: noticia.imagen_url } : {}),
         },
       })),
@@ -150,7 +150,7 @@ function NoticiasPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(newsStructuredData) }} />
       <header className="border-b border-border/70 bg-card/80">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <Link to="/" className="text-lg font-extrabold tracking-tight text-primary">FestAlfàs</Link>
+          <Link to="/" className="text-lg font-extrabold tracking-tight text-primary">PENYERA</Link>
           <Link to="/" className="rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">Ir a la web</Link>
         </div>
       </header>
@@ -190,7 +190,7 @@ function NoticiasPage() {
         </nav>
       </main>
       <div className="border-t border-border/70 bg-card px-4 py-8 text-center">
-        <p className="mb-4 text-sm font-semibold text-muted-foreground">FestAlfàs · {new Date().getFullYear()}</p>
+        <p className="mb-4 text-sm font-semibold text-muted-foreground">PENYERA · {new Date().getFullYear()}</p>
         <Link to="/" className="text-sm font-bold text-primary underline underline-offset-4">Volver a la portada</Link>
       </div>
       <CopyrightFooter />
