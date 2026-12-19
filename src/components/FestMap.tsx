@@ -294,6 +294,7 @@ export default function FestMap({
 }) {
   const el = useRef<HTMLDivElement>(null);
   const [mapReady, setMapReady] = useState(false);
+  const [viewportVersion, setViewportVersion] = useState(0);
   const map = useRef<any>(null);
   const mapApi = useRef<MapLibreApi | null>(null);
   const markers = useRef<Record<string, any>>({});
@@ -343,6 +344,9 @@ export default function FestMap({
         canvasContextAttributes: { antialias: window.innerWidth > 700 && (window.devicePixelRatio || 1) <= 1.5 },
       });
       map.current = instance;
+      // Actualiza los puntos solo cuando termina el movimiento de cámara.
+      instance.on("moveend", () => setViewportVersion((version) => version + 1));
+      instance.on("zoomend", () => setViewportVersion((version) => version + 1));
       instance.addControl(new api.NavigationControl({ visualizePitch: false }), "top-right");
       instance.on("load", () => {
         if (cancelled || !map.current) return;
@@ -417,7 +421,11 @@ export default function FestMap({
     const instance = map.current;
     const api = mapApi.current;
     if (!mapReady || !instance || !api) return;
-    const incomingIds = new Set(lugares.map((l) => l.id));
+    const bounds = instance.getBounds();
+    // Solo mantenemos marcadores dentro de la cámara actual; los que quedan
+    // fuera se eliminan y se crean cuando la cámara llegue a esa zona.
+    const visibles = lugares.filter((l) => Number.isFinite(l.lat) && Number.isFinite(l.lng) && bounds.contains([l.lng, l.lat]));
+    const incomingIds = new Set(visibles.map((l) => l.id));
     Object.keys(markers.current).forEach((id) => {
       if (!incomingIds.has(id)) {
         markers.current[id].remove();
@@ -425,7 +433,7 @@ export default function FestMap({
         delete markerSignatures.current[id];
       }
     });
-    lugares.forEach((l) => {
+    visibles.forEach((l) => {
       const signature = JSON.stringify([l.lng,l.lat,l.categoria,l.foto,l.fotoZoom,l.fotoX,l.fotoY,l.esMayorales,l.nombre,l.descripcion,l.dia,l.hora,l.detalleId,editPointId===l.id]);
       if (markers.current[l.id] && markerSignatures.current[l.id] === signature) return;
       markers.current[l.id]?.remove();
@@ -438,7 +446,7 @@ export default function FestMap({
       const initial = esc((l.nombre.trim().charAt(0) || "•").toLocaleUpperCase("es"));
       const markerHtml = l.categoria === "penya"
         ? showCrown
-          ? `<div style="position:relative;width:56px;height:56px;display:flex;align-items:center;justify-content:center;border:3px solid #D4AF37;border-radius:50%;padding:2px;box-sizing:border-box;background:#D4AF37;box-shadow:0 2px 8px rgba(0,0,0,.38);"><div style="width:46px;height:46px;box-sizing:border-box;overflow:hidden;display:flex;align-items:center;justify-content:center;border:3px solid #fff;border-radius:50%;background:#fff;color:#173f52;font-size:22px;font-weight:900;line-height:1;">${l.foto ? `<img src="${esc(l.foto)}" alt="" loading="eager" decoding="async" referrerpolicy="no-referrer" style="display:block;width:100%;height:100%;object-fit:cover;border:0;border-radius:50%;margin:0;padding:0;${profilePhotoStyle}" />` : initial}</div><span aria-hidden="true" style="position:absolute;top:-2px;right:-3px;width:23px;height:23px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:2px solid #fff;border-radius:50%;background:#D4AF37;color:#3B2A0A;font-size:14px;font-weight:900;line-height:1;box-shadow:0 2px 5px #0005;">♛</span></div>`
+          ? `<div style="position:relative;width:56px;height:56px;display:flex;align-items:center;justify-content:center;border:3px solid #D4AF37;border-radius:50%;padding:2px;box-sizing:border-box;background:#D4AF37;box-shadow:0 2px 8px rgba(0,0,0,.38);"><div style="width:46px;height:46px;box-sizing:border-box;overflow:hidden;display:flex;align-items:center;justify-content:center;border:3px solid #fff;border-radius:50%;background:#fff;color:#173f52;font-size:22px;font-weight:900;line-height:1;">${l.foto ? `<img src="${esc(l.foto)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" style="display:block;width:100%;height:100%;object-fit:cover;border:0;border-radius:50%;margin:0;padding:0;${profilePhotoStyle}" />` : initial}</div><span aria-hidden="true" style="position:absolute;top:-2px;right:-3px;width:23px;height:23px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:2px solid #fff;border-radius:50%;background:#D4AF37;color:#3B2A0A;font-size:14px;font-weight:900;line-height:1;box-shadow:0 2px 5px #0005;">♛</span></div>`
           : l.foto
             ? `<div style="width:50px;height:50px;box-sizing:border-box;overflow:hidden;border-radius:50%;border:4px solid #fff;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35);padding:0;display:block;"><img src="${esc(l.foto)}" alt="" loading="eager" decoding="async" referrerpolicy="no-referrer" style="display:block;width:100%;height:100%;object-fit:cover;border:0;border-radius:50%;margin:0;padding:0;${profilePhotoStyle}" /></div>`
             : `<div style="width:50px;height:50px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:50%;border:4px solid #fff;background:#fff;color:#173f52;font-size:22px;font-weight:900;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.35);">${initial}</div>`
@@ -528,7 +536,7 @@ export default function FestMap({
       markers.current[l.id] = marker;
       markerSignatures.current[l.id] = signature;
     });
-  }, [lugares, mapReady, editPointId, Boolean(onPointMove)]);
+  }, [lugares, mapReady, editPointId, Boolean(onPointMove), viewportVersion]);
 
 
   useEffect(() => {
