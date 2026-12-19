@@ -473,7 +473,15 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
         if (!value || typeof value.clave !== "string" || typeof value.valor !== "string" || value.clave.length > 120 || value.valor.length > 2_000_000) return jsonResponse({error:"Hay un ajuste no válido."},400);
         await env.DB.prepare("INSERT INTO site_content (clave,valor,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor,updated_at=CURRENT_TIMESTAMP").bind(value.clave,value.valor).run();
       }
-      return jsonResponse({ok:true});
+      // No confirmar una escritura hasta leer de nuevo cada valor desde D1.
+      for (const value of body.values) {
+        const saved = await env.DB.prepare("SELECT valor FROM site_content WHERE clave=? LIMIT 1").bind(value.clave).first<{valor:string}>();
+        if (!saved || saved.valor !== value.valor) {
+          console.error("[admin content write] Read-after-write verification failed", value.clave);
+          return jsonResponse({error:"Cloudflare no ha confirmado el guardado de «"+value.clave+"». Vuelve a intentarlo."},503);
+        }
+      }
+      return jsonResponse({ok:true,verified:true,count:body.values.length});
     }
     if (action === "save-event" || action === "save-act") {
       const item = body.item ?? {};
