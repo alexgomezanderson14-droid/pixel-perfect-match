@@ -423,9 +423,11 @@ export default function FestMap({
     carpaControlMarkers.current = [];
     const sourceId = "penyera-carpa-temporal";
     const layerIds = ["penyera-carpa-shadow-soft", "penyera-carpa-shadow", "penyera-carpa-walls", "penyera-carpa-roofs", "penyera-carpa-ridge"];
-    layerIds.forEach((id) => { if (instance.getLayer(id)) instance.removeLayer(id); });
-    if (instance.getSource(sourceId)) instance.removeSource(sourceId);
-    if (!carpaEnabled && !carpaEditMode) return;
+    if (!carpaEnabled && !carpaEditMode) {
+      layerIds.forEach((id) => { if (instance.getLayer(id)) instance.removeLayer(id); });
+      if (instance.getSource(sourceId)) instance.removeSource(sourceId);
+      return;
+    }
 
     // La instalación se construye en metros alrededor de un centro geográfico.
     // La geometría queda anclada al terreno y las capas se añaden al final del
@@ -502,7 +504,9 @@ export default function FestMap({
       line("ridge-entrance",[[entrance[3]![0],entrance[3]![1]],roofCenter]),
     ];
     const collection={type:"FeatureCollection",features};
-    instance.addSource(sourceId,{type:"geojson",data:collection});
+    const existingCarpaSource = instance.getSource(sourceId);
+    if (existingCarpaSource) existingCarpaSource.setData(collection);
+    else instance.addSource(sourceId,{type:"geojson",data:collection});
 
     // Controles directos de edición: arrastrar el punto central desplaza el
     // conjunto; arrastrar el mando exterior cambia su orientación. Se guarda
@@ -527,7 +531,7 @@ export default function FestMap({
       rotateMarker.on("dragstart",()=>instance.dragPan.disable());rotateMarker.on("dragend",()=>{const p=rotateMarker.getLngLat();const dx=(p.lng-centerLng)*111320*cosLat;const dy=(p.lat-centerLat)*110540;const angle=(Math.atan2(-dx,dy)*180/Math.PI+360)%360;instance.dragPan.enable();onCarpaConfigChange({lat:centerLat,lng:centerLng,rotation:Math.round(angle*10)/10});});
       carpaControlMarkers.current.push(rotateMarker);
     }
-    const add=(layer:any)=>instance.addLayer(layer);
+    const add=(layer:any)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer);};
     add({id:layerIds[0],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow-soft"],paint:{"fill-color":"#655b50","fill-opacity":0.18}});
     add({id:layerIds[1],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.30}});
     add({id:layerIds[2],type:"fill",source:sourceId,filter:["in",["get","kind"],["literal",["wall-main","wall-side","wall-entrance"]]],paint:{"fill-color":"#e5e1da","fill-opacity":1,"fill-outline-color":"#c9c3ba"}});
@@ -619,11 +623,13 @@ export default function FestMap({
       if (!instance.isStyleLoaded()) { instance.once("idle", draw); return; }
       carpaMurciaControlMarkers.current.forEach((marker) => marker.remove());
       carpaMurciaControlMarkers.current = [];
-      layerIds.forEach((id) => { if (instance.getLayer(id)) instance.removeLayer(id); });
-      if (instance.getSource(sourceId)) instance.removeSource(sourceId);
       const config = carpaMurciaConfig || {};
       const hasCenter = Number.isFinite(Number(config.lat)) && Number.isFinite(Number(config.lng));
-      if ((!carpaMurciaEnabled && !carpaMurciaEditMode) || !hasCenter) return;
+      if ((!carpaMurciaEnabled && !carpaMurciaEditMode) || !hasCenter) {
+        layerIds.forEach((id) => { if (instance.getLayer(id)) instance.removeLayer(id); });
+        if (instance.getSource(sourceId)) instance.removeSource(sourceId);
+        return;
+      }
       const lat = Number(config.lat), lng = Number(config.lng);
       const width = Math.max(8, Math.min(60, Number(config.width) || 20));
       const length = Math.max(12, Math.min(100, Number(config.length) || 50));
@@ -642,11 +648,15 @@ export default function FestMap({
         feature("right",[[0,-length/2],[half,-length/2],[half,length/2],[0,length/2]]),
         line("ridge",[[0,-length/2],[0,length/2]]),
       ];
-      instance.addSource(sourceId,{type:"geojson",data:{type:"FeatureCollection",features}});
-      instance.addLayer({id:layerIds[0],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.28}});
-      instance.addLayer({id:layerIds[1],type:"fill",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-color":"#e5e1da","fill-outline-color":"#c9c3ba"}});
-      instance.addLayer({id:layerIds[2],type:"fill",source:sourceId,filter:["in",["get","kind"],["literal",["left","right"]]],paint:{"fill-color":["match",["get","kind"],"left","#fffefa","#f1eee8"],"fill-outline-color":"#d4d0c8"}});
-      instance.addLayer({id:layerIds[3],type:"line",source:sourceId,filter:["==",["get","kind"],"ridge"],paint:{"line-color":"#c3beb5","line-width":1.6}});
+      const murciaCollection={type:"FeatureCollection",features};
+      const existingMurciaSource=instance.getSource(sourceId);
+      if(existingMurciaSource)existingMurciaSource.setData(murciaCollection);
+      else instance.addSource(sourceId,{type:"geojson",data:murciaCollection});
+      const addMurciaLayer=(layer:any)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer);};
+      addMurciaLayer({id:layerIds[0],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.28}});
+      addMurciaLayer({id:layerIds[1],type:"fill",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-color":"#e5e1da","fill-outline-color":"#c9c3ba"}});
+      addMurciaLayer({id:layerIds[2],type:"fill",source:sourceId,filter:["in",["get","kind"],["literal",["left","right"]]],paint:{"fill-color":["match",["get","kind"],"left","#fffefa","#f1eee8"],"fill-outline-color":"#d4d0c8"}});
+      addMurciaLayer({id:layerIds[3],type:"line",source:sourceId,filter:["==",["get","kind"],"ridge"],paint:{"line-color":"#c3beb5","line-width":1.6}});
       if (carpaMurciaEditMode && onCarpaMurciaConfigChange) {
         const make = (label:string,symbol:string,color:string) => { const node=document.createElement("button");node.type="button";node.title=label;node.setAttribute("aria-label",label);node.textContent=symbol;node.style.cssText="width:34px;height:34px;border:2px solid white;border-radius:50%;background:"+color+";color:white;font-size:19px;font-weight:800;box-shadow:0 2px 9px #0006;cursor:grab;display:flex;align-items:center;justify-content:center;touch-action:none;";return node; };
         const center=new api.Marker({element:make("Arrastrar para mover la carpa de calle Murcia","✥","#176b91"),draggable:true,anchor:"center"}).setLngLat([lng,lat]).addTo(instance);
