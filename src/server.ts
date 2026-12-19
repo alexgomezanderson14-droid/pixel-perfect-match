@@ -274,6 +274,8 @@ async function handlePublicData(request: Request, env: CloudflareEnv): Promise<R
   if (request.method !== "GET" || url.pathname !== "/api/public-data") return null;
   if (!env.DB) return jsonResponse({ error: "La base de datos D1 no está enlazada al Worker." }, 503);
   try {
+    // Garantiza las tablas de contenido también en la primera carga pública.
+    await ensureContentTables(env.DB);
     await ensureOriginalPenyes(env.DB);
     const [penyes, actos, eventos, contenido, fotos] = await Promise.all([
       env.DB.prepare("SELECT id,nombre,direccion,lat,lng,foto_url,tipo_musica,tiene_evento,instagram,informacion,estado,miembros_actuales,acepta_visitas FROM penyes WHERE estado = 'aprobada' ORDER BY nombre").all<Record<string, unknown>>(),
