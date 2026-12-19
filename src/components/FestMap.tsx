@@ -140,13 +140,16 @@ function applyFestAlfasCartography(map: any) {
 // edificios locales y etiquetas por encima. Se mueve cada grupo al final
 // explícitamente para que el orden no dependa de la posición original del estilo.
 function restoreCarpaLayerOrder(map: any) {
-  const layers = map.getStyle().layers || [];
-  layers.filter((layer: any) => /^penyera-carpa-/.test(layer.id)).forEach((layer: any) => {
-    if (map.getLayer(layer.id)) map.moveLayer(layer.id);
-  });
+  const ids = (map.getStyle().layers || []).map((layer: any) => layer.id);
+  const haloIds = ids.filter((id: string) => /^penyera-carpa-.*-halo-/.test(id));
+  const bodyIds = ids.filter((id: string) => /^penyera-carpa-/.test(id) && !haloIds.includes(id));
+  // Cubiertas y paredes debajo de los edificios; el resplandor por encima
+  // para que no quede oculto cuando el recinto toca una huella edificada.
+  bodyIds.forEach((id: string) => { if (map.getLayer(id)) map.moveLayer(id); });
   ["penyera-cv05-buildings-shadow", "penyera-cv05-buildings-fill"].forEach((id) => {
     if (map.getLayer(id)) map.moveLayer(id);
   });
+  haloIds.forEach((id: string) => { if (map.getLayer(id)) map.moveLayer(id); });
   map.getStyle().layers.filter((layer: any) => layer.type === "symbol").forEach((layer: any) => {
     if (map.getLayer(layer.id)) map.moveLayer(layer.id);
   });
@@ -430,8 +433,10 @@ export default function FestMap({
             popupContent.style.setProperty("background", "transparent", "important");
             popupContent.style.setProperty("overflow", "visible", "important");
             popupContent.style.setProperty("box-shadow", "0 18px 48px rgba(20,45,54,.22), 0 4px 14px rgba(20,45,54,.09)", "important");
-            popupContent.style.setProperty("border", "1px solid rgba(220,229,225,.95)", "important");
+            popupContent.style.setProperty("border", "0", "important");
+             popupContent.style.setProperty("outline", "0", "important");
           }
+          if (l.categoria === "recinto") { const tip = root?.querySelector(".maplibregl-popup-tip") as HTMLElement | null; if (tip) tip.style.display = "none"; }
           const close = root?.querySelector(".maplibregl-popup-close-button") as HTMLButtonElement | null;
           if (close) {
             close.style.setProperty("position", "absolute", "important");
@@ -573,7 +578,7 @@ export default function FestMap({
     const features = [
       shadow(main,"shadow-soft",3.0,-4.0),shadow(side,"shadow-soft",3.0,-4.0),shadow(entrance,"shadow-soft",3.0,-4.0),
       shadow(main,"shadow",1.3,-1.8),shadow(side,"shadow",1.3,-1.8),shadow(entrance,"shadow",1.3,-1.8),
-      polygon("halo",roundedRect(0,0,mainWidth,mainLength,1.8)),polygon("halo",roundedRect(sideCenterX,sideCenterY,sideWidth,sideLength,1.2)),polygon("halo",roundedRect(0,entranceCenterY,entranceWidth,entranceLength,1.1)),
+      polygon("halo",roundedRect(0,0,mainWidth,mainLength,2.8,10)),polygon("halo",roundedRect(sideCenterX,sideCenterY,sideWidth,sideLength,2.0,10)),polygon("halo",roundedRect(0,entranceCenterY,entranceWidth,entranceLength,1.8,10)),
       ...wallStrips(main),...wallStrips(side),...wallStrips(entrance),
       ...roofBands(main,"main"),...roofBands(side,"side"),...entranceRoof,
       shadow(rect(0,0,0.8,mainLength+0.8),"shadow",0.35,-0.45),
@@ -610,10 +615,10 @@ export default function FestMap({
     // La carpa queda sobre la cartografía de calles, pero por debajo de las
     // huellas y sombras de los edificios para que estos siempre la tapen.
     const add=(layer:any)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer);};
-    add({id:layerIds[0],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#ff4fa3","line-width":54,"line-blur":34,"line-opacity":0.17,"line-join":"round","line-cap":"round"}});
-    add({id:layerIds[1],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#865bff","line-width":42,"line-blur":28,"line-opacity":0.21,"line-join":"round","line-cap":"round"}});
-    add({id:layerIds[2],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#35d9e8","line-width":30,"line-blur":21,"line-opacity":0.20,"line-join":"round","line-cap":"round"}});
-    add({id:layerIds[3],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#fff0a8","line-width":1.1,"line-blur":4.5,"line-opacity":0.18,"line-join":"round","line-cap":"round"}});
+    add({id:layerIds[0],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#ff4fa3","line-width":86,"line-blur":58,"line-opacity":0.24,"line-join":"round","line-cap":"round"}});
+    add({id:layerIds[1],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#865bff","line-width":68,"line-blur":46,"line-opacity":0.27,"line-join":"round","line-cap":"round"}});
+    add({id:layerIds[2],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#35d9e8","line-width":48,"line-blur":34,"line-opacity":0.25,"line-join":"round","line-cap":"round"}});
+    add({id:layerIds[3],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#fff0a8","line-width":0.8,"line-blur":8,"line-opacity":0.10,"line-join":"round","line-cap":"round"}});
     add({id:layerIds[4],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow-soft"],paint:{"fill-color":"#655b50","fill-opacity":0.18}});
     add({id:layerIds[5],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.30}});
     add({id:layerIds[6],type:"fill",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-color":"#d0c4b5","fill-outline-color":"#b9aa98","fill-opacity":1}});
@@ -663,7 +668,7 @@ export default function FestMap({
             content.style.borderRadius="25px";
             content.style.background="#ffffff";
             content.style.overflow="hidden";
-            content.style.boxShadow="0 14px 42px rgba(20,45,54,.22),0 3px 10px rgba(20,45,54,.10)";
+            content.style.boxShadow="0 14px 42px rgba(20,45,54,.22),0 3px 10px rgba(20,45,54,.10)";content.style.border="0";content.style.outline="0";const tip=root?.querySelector(".maplibregl-popup-tip") as HTMLElement|null;if(tip)tip.style.display="none";
           }
           const close=root?.querySelector(".maplibregl-popup-close-button") as HTMLButtonElement|null;
           if(close){
