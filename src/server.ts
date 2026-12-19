@@ -357,18 +357,18 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
       const body = await request.json() as Record<string, unknown>;
       const titulo = String(body.titulo ?? "").trim(), dia = String(body.dia ?? ""), hora = String(body.hora ?? ""), lugar = String(body.lugar ?? "").trim();
       const descripcion = String(body.descripcion ?? "").trim();
-      if (!titulo || titulo.length > 120 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(dia) || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(hora) || !lugar || lugar.length > 200 || descripcion.length > 1000) return jsonResponse({ error: "Revisa el nombre, fecha, hora, lugar y descripción." }, 400);
+      if (!titulo || titulo.length > 120 || !/^\d{4}-\d{2}-\d{2}$/.test(dia) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(hora) || !lugar || lugar.length > 200 || descripcion.length > 1000) return jsonResponse({ error: "Revisa el nombre, fecha, hora, lugar y descripción." }, 400);
       const organizador = String(body.organizador ?? "").trim();
       const penyaId = body.penya_id ? String(body.penya_id) : null;
       const imagenUrl = body.imagen_url ? String(body.imagen_url) : null;
-      if (organizador.length > 120 || (imagenUrl && !/^https?:\\/\\//i.test(imagenUrl))) return jsonResponse({ error: "Los datos de organización o imagen no son válidos." }, 400);
+      if (organizador.length > 120 || (imagenUrl && !/^https?:\/\//i.test(imagenUrl))) return jsonResponse({ error: "Los datos de organización o imagen no son válidos." }, 400);
       if (penyaId) {
         const penya = await env.DB.prepare("SELECT id FROM penyes WHERE id=? AND estado='aprobada' LIMIT 1").bind(penyaId).first<{id:string}>();
         if (!penya) return jsonResponse({error:"La peña seleccionada no está disponible."},404);
       }
       const id = crypto.randomUUID();
       await env.DB.prepare("INSERT INTO eventos (id,penya_id,titulo,descripcion,dia,hora,lugar,imagen_url,publicado) VALUES (?,?,?,?,?,?,?,?,0)")
-        .bind(id,penyaId,titulo,[descripcion,organizador ? "Organiza: " + organizador : ""].filter(Boolean).join("\\n\\n"),dia,hora,lugar,imagenUrl).run();
+        .bind(id,penyaId,titulo,[descripcion,organizador ? "Organiza: " + organizador : ""].filter(Boolean).join("\n\n"),dia,hora,lugar,imagenUrl).run();
       return jsonResponse({ ok: true, id }, 201);
     } catch (error) {
       console.error("[event proposal]", error);
@@ -405,7 +405,7 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
       const table = action === "save-event" ? "eventos" : "actos";
       const id = String(item.id ?? crypto.randomUUID());
       const required = ["dia","titulo"];
-      if (required.some(key=>!String(item[key]??"").trim()) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(item.dia)) || String(item.titulo).length > 160) return jsonResponse({error:"Faltan datos obligatorios del evento."},400);
+      if (required.some(key=>!String(item[key]??"").trim()) || !/^\d{4}-\d{2}-\d{2}$/.test(String(item.dia)) || String(item.titulo).length > 160) return jsonResponse({error:"Faltan datos obligatorios del evento."},400);
       const values = table === "eventos"
         ? [id,item.penya_id||null,String(item.titulo),String(item.descripcion??""),String(item.dia),String(item.hora??""),String(item.lugar??""),item.lat??null,item.lng??null,item.imagen_url??null,item.publicado?1:0]
         : [id,String(item.dia),String(item.hora??""),String(item.titulo),String(item.descripcion??""),String(item.tipo??"actuacion"),String(item.lugar??""),item.lat??null,item.lng??null,item.imagen_url??null,item.publicado?1:0];
