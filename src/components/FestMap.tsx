@@ -50,41 +50,52 @@ const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeA
 
 function addOfficialCv05Layers(map: any) {
   const base = "/map-data/";
-  // OpenFreeMap aporta la cartografía general, pero la cobertura de huellas
-  // de edificios en l’Alfàs es incompleta. Añadimos el recorte local de 9.827
-  // edificios reales del área urbana, optimizado para no cargar datos de otras zonas.
-  const buildingLayer = map.getStyle().layers.find((layer: any) =>
+  const styleLayers = map.getStyle().layers;
+  const buildingLayer = styleLayers.find((layer: any) =>
     layer.type === "fill" &&
     (layer["source-layer"] === "building" || layer["source-layer"] === "buildings") &&
     typeof layer.source === "string"
   );
-  const firstSymbol = map.getStyle().layers.find((layer: any) => layer.type === "symbol");
-  const before = buildingLayer?.id || firstSymbol?.id;
+  const firstSymbol = styleLayers.find((layer: any) => layer.type === "symbol");
+  const beforeBuildings = buildingLayer?.id || firstSymbol?.id;
   const add = (id: string, file: string) => {
     if (!map.getSource(id)) map.addSource(id, {
       type: "geojson", data: base + file, tolerance: 1.25, buffer: 32, maxzoom: 15,
     });
   };
-  // Solo se cargan capas locales que aportan información que no ofrece
-  // el mapa vectorial base. Se insertan antes de los edificios vectoriales.
   add("penyera-cv05-buildings", "alfas-buildings.geojson");
   add("penyera-cv05-trees", "trees.geojson");
   add("penyera-cv05-cultivated", "cultivated.geojson");
   add("penyera-cv05-green", "green-areas-classified.geojson");
   add("penyera-cv05-water", "water-areas-classified.geojson");
 
-  const addLayer = (layer: any) => { if (!map.getLayer(layer.id)) map.addLayer(layer, before); };
+  const addLayer = (layer: any, before?: string) => {
+    if (!map.getLayer(layer.id)) map.addLayer(layer, before);
+  };
+  // Las capas de terreno se dibujan por debajo de las huellas de edificios.
+  addLayer({ id: "penyera-cv05-cultivated-fill", type: "fill", source: "penyera-cv05-cultivated",
+    paint: { "fill-color": "#e6e5c9", "fill-opacity": 0.32, "fill-outline-color": "#d4d2b5" } }, beforeBuildings);
+  addLayer({ id: "penyera-cv05-water-fill", type: "fill", source: "penyera-cv05-water",
+    paint: { "fill-color": "#83c7e5", "fill-opacity": 0.92, "fill-outline-color": "#63afd4" } }, beforeBuildings);
+  addLayer({ id: "penyera-cv05-green-fill", type: "fill", source: "penyera-cv05-green",
+    paint: { "fill-color": "#b9dcb8", "fill-opacity": 0.94, "fill-outline-color": "#a4cda2" } }, beforeBuildings);
+  addLayer({ id: "penyera-cv05-trees-fill", type: "fill", source: "penyera-cv05-trees",
+    paint: { "fill-color": "#c8dfc0", "fill-outline-color": "#b3d1aa", "fill-opacity": 0.86 } }, beforeBuildings);
+
+  // La huella y la extrusión comparten exactamente la misma geometría GeoJSON.
+  // Las alturas son estimaciones visuales por superficie, no mediciones catastrales.
   addLayer({ id: "penyera-cv05-buildings-fill", type: "fill", source: "penyera-cv05-buildings",
     minzoom: 14.2,
-    paint: { "fill-color": "#f0e5d5", "fill-outline-color": "#ddcdb9", "fill-opacity": 0.94 } });
-  addLayer({ id: "penyera-cv05-cultivated-fill", type: "fill", source: "penyera-cv05-cultivated",
-    paint: { "fill-color": "#e6e5c9", "fill-opacity": 0.32, "fill-outline-color": "#d4d2b5" } });
-  addLayer({ id: "penyera-cv05-water-fill", type: "fill", source: "penyera-cv05-water",
-    paint: { "fill-color": "#83c7e5", "fill-opacity": 0.92, "fill-outline-color": "#63afd4" } });
-  addLayer({ id: "penyera-cv05-green-fill", type: "fill", source: "penyera-cv05-green",
-    paint: { "fill-color": "#b9dcb8", "fill-opacity": 0.94, "fill-outline-color": "#a4cda2" } });
-  addLayer({ id: "penyera-cv05-trees-fill", type: "fill", source: "penyera-cv05-trees",
-    paint: { "fill-color": "#c8dfc0", "fill-outline-color": "#b3d1aa", "fill-opacity": 0.86 } });
+    paint: { "fill-color": "#f0e5d5", "fill-outline-color": "#ddcdb9", "fill-opacity": 1 } }, firstSymbol?.id);
+  addLayer({ id: "penyera-cv05-buildings-extrusion", type: "fill-extrusion", source: "penyera-cv05-buildings",
+    minzoom: 14.2,
+    paint: {
+      "fill-extrusion-color": "#eadbc8",
+      "fill-extrusion-height": ["to-number", ["get", "height_m"], 6.4],
+      "fill-extrusion-base": ["to-number", ["get", "min_height_m"], 0],
+      "fill-extrusion-opacity": 1,
+      "fill-extrusion-vertical-gradient": true,
+    } }, firstSymbol?.id);
 }
 function addOfficialStreetLabels(map: any) {
   if (!map.getSource("penyera-official-street-labels")) {
@@ -138,31 +149,42 @@ function applyFestAlfasCartography(map: any) {
     }
   });
 
-  // Las huellas vectoriales de edificios se convierten en piezas color crema.
-  // Una copia ligeramente desplazada debajo de cada capa crea una sombra
-  // gráfica discreta que da sensación de altura sin usar extrusión 3D.
+  // El relieve usa la misma geometría y coordenadas que la huella:
+  // eliminamos la sombra desplazada que provocaba desajustes visuales.
+  const firstSymbolLayer = styleLayers.find((layer: any) => layer.type === "symbol");
   buildingLayers.forEach((layer: any) => {
     const shadowId = `festalfas-building-shadow-${layer.id}`;
-    if (!map.getLayer(shadowId)) {
+    if (map.getLayer(shadowId)) map.removeLayer(shadowId);
+    map.setPaintProperty(layer.id, "fill-color", "#f0e5d5");
+    map.setPaintProperty(layer.id, "fill-outline-color", "#ddcdb9");
+    map.setPaintProperty(layer.id, "fill-opacity", 1);
+    const extrusionId = `festalfas-building-extrusion-${layer.id}`;
+    if (!map.getLayer(extrusionId)) {
       map.addLayer({
-        id: shadowId,
-        type: "fill",
+        id: extrusionId,
+        type: "fill-extrusion",
         source: layer.source,
         "source-layer": layer["source-layer"],
         ...(layer.filter ? { filter: layer.filter } : {}),
         ...(layer.minzoom !== undefined ? { minzoom: layer.minzoom } : {}),
         ...(layer.maxzoom !== undefined ? { maxzoom: layer.maxzoom } : {}),
         paint: {
-          "fill-color": "#b9a58e",
-          "fill-translate": [2, 3],
-          "fill-translate-anchor": "viewport",
-          "fill-opacity": 0.48,
+          "fill-extrusion-color": "#eadbc8",
+          "fill-extrusion-height": ["coalesce",
+            ["to-number", ["get", "render_height"]],
+            ["to-number", ["get", "height"]],
+            ["*", ["to-number", ["get", "render_min_height"], 0], 0],
+            ["*", ["to-number", ["get", "levels"], 2], 3.1],
+            6.4],
+          "fill-extrusion-base": ["coalesce",
+            ["to-number", ["get", "render_min_height"]],
+            ["to-number", ["get", "min_height"]],
+            0],
+          "fill-extrusion-opacity": 1,
+          "fill-extrusion-vertical-gradient": true,
         },
-      }, layer.id);
+      }, firstSymbolLayer?.id);
     }
-    map.setPaintProperty(layer.id, "fill-color", "#f0e5d5");
-    map.setPaintProperty(layer.id, "fill-outline-color", "#ddcdb9");
-    map.setPaintProperty(layer.id, "fill-opacity", ["interpolate", ["linear"], ["zoom"], 14.0, 0.25, 14.8, 0.92, 15.5, 1]);
   });
 
   // Positron prioriza una estética muy limpia y no dibuja los aparcamientos.
@@ -334,9 +356,9 @@ export default function FestMap({
         minZoom: 13.8,
         maxBounds: [[-0.128, 38.562], [-0.076, 38.598]],
         maxBoundsViscosity: 1.0,
-        pitch: 0,
+        pitch: 48,
         bearing: 0,
-        maxPitch: 0,
+        maxPitch: 55,
         trackResize: false,
         renderWorldCopies: false,
         antialias: window.innerWidth > 700 && (window.devicePixelRatio || 1) <= 1.5,
