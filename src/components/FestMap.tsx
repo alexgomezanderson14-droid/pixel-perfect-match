@@ -346,11 +346,16 @@ export default function FestMap({
       instance.addControl(new api.NavigationControl({ visualizePitch: false }), "top-right");
       instance.on("load", () => {
         if (cancelled || !map.current) return;
-        // Cartografía plana, más verde y con volumen gráfico; no toca coordenadas ni marcadores.
-        applyFestAlfasCartography(instance);
-        addOfficialCv05Layers(instance);
-        addOfficialStreetLabels(instance);
+        // La creación de marcadores no puede depender de que una capa decorativa
+        // o una tesela vectorial externa esté disponible. Si falla una mejora
+        // cartográfica, el mapa y todos sus puntos deben seguir apareciendo.
         setMapReady(true);
+        try { applyFestAlfasCartography(instance); }
+        catch (error) { console.warn("No se pudieron aplicar algunos estilos del mapa; se mantienen los marcadores.", error); }
+        try { addOfficialCv05Layers(instance); }
+        catch (error) { console.warn("No se pudieron cargar algunas capas cartográficas locales.", error); }
+        try { addOfficialStreetLabels(instance); }
+        catch (error) { console.warn("No se pudieron cargar las etiquetas de calles.", error); }
       });
       instance.on("click", (event: any) => {
         // En modo edición, los clics sobre marcadores o cubiertas son
