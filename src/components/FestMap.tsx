@@ -481,13 +481,13 @@ export default function FestMap({
             </section>`
           : `<div style="margin-top:12px;padding:11px 12px;border-radius:13px;background:#f4f7f5;color:#718487;font-size:11px;line-height:1.45;">Todavía no hay eventos programados en este recinto.</div>`;
         const html=`<div style="width:100%;font-family:inherit;color:#173f52;">
-          <div style="position:relative;overflow:hidden;padding:15px 15px 13px;border-radius:15px;background:linear-gradient(125deg,#173f52 0%,#285d68 62%,#c6a24b 150%);color:white;">
+          <div style="position:relative;overflow:hidden;padding:18px 17px 15px;border-radius:19px;background:linear-gradient(125deg,#173f52 0%,#285d68 62%,#c6a24b 150%);color:white;">
             <div style="font-size:9px;font-weight:850;letter-spacing:.18em;text-transform:uppercase;color:#ffffffb8;">Recinto festero</div>
             <div style="margin-top:4px;font-size:21px;font-weight:900;letter-spacing:-.04em;line-height:1.05;">Carpa municipal</div>
             <div style="margin-top:5px;font-size:10px;font-weight:650;color:#ffffffd9;">Punto de encuentro de las fiestas</div>
             <div aria-hidden="true" style="position:absolute;right:13px;top:10px;font-size:34px;opacity:.22;">⌂</div>
           </div>
-          <div style="padding:11px 2px 0;">
+          <div style="padding:13px 5px 5px;">
             <p style="margin:0;font-size:11px;line-height:1.5;color:#52666b;">Instalación temporal destinada a actos, celebraciones y actividades festivas de l’Alfàs del Pi.</p>
             <div style="display:flex;align-items:flex-start;gap:8px;margin-top:10px;padding:9px 10px;border-radius:12px;background:#f5f7f5;">
               <span style="font-size:14px;">📍</span><span style="font-size:11px;line-height:1.4;color:#40575e;"><strong style="display:block;color:#173f52;">Ubicación</strong>Parking municipal La Bolleta</span>
@@ -495,8 +495,34 @@ export default function FestMap({
             ${upcomingHtml}
           </div>
         </div>`;
-        const popup=new (mapApi.current as any).Popup({closeButton:true,offset:12,maxWidth:"310px",className:"fest-carpa-popup"}).setLngLat(event.lngLat).setHTML(html).addTo(instance);
+        const popup=new (mapApi.current as any).Popup({closeButton:true,offset:14,maxWidth:"330px",className:"fest-carpa-popup"}).setLngLat(event.lngLat).setHTML(html).addTo(instance);
         popup.on("open",()=>{
+          const root=popup.getElement() as HTMLElement|null;
+          const content=root?.querySelector(".maplibregl-popup-content") as HTMLElement|null;
+          if(content){
+            content.style.padding="8px";
+            content.style.borderRadius="25px";
+            content.style.background="#ffffff";
+            content.style.overflow="hidden";
+            content.style.boxShadow="0 14px 42px rgba(20,45,54,.22),0 3px 10px rgba(20,45,54,.10)";
+          }
+          const close=root?.querySelector(".maplibregl-popup-close-button") as HTMLButtonElement|null;
+          if(close){
+            close.style.position="absolute";
+            close.style.zIndex="3";
+            close.style.top="15px";
+            close.style.right="15px";
+            close.style.width="29px";
+            close.style.height="29px";
+            close.style.padding="0";
+            close.style.border="1px solid rgba(255,255,255,.55)";
+            close.style.borderRadius="50%";
+            close.style.background="rgba(255,255,255,.2)";
+            close.style.color="#fff";
+            close.style.fontSize="20px";
+            close.style.lineHeight="25px";
+            close.style.backdropFilter="blur(8px)";
+          }
           const button=popup.getElement()?.querySelector("[data-detail-id]") as HTMLButtonElement|null;
           button?.addEventListener("click",()=>{const id=button.getAttribute("data-detail-id");if(id)itemClickRef.current?.(id);popup.remove();});
         });
