@@ -546,7 +546,7 @@ function Home() {
     mapPenyaPreview, mapFullscreen, penyaGalleryOpen, fotoAmpliada,
     penyaFotoAmpliada, noticiaSeleccionada, brandInfoOpen,
     showWelcomePreview, managingPenyaPhotos, editingPenyaProfile,
-    showPenyaJoinDialog, eventFormPenya, communityEventForm, form,
+    showPenyaJoinDialog, eventFormPenya, form,
     selectedPenya, penyaDetailFullscreen
   ]);
   useEffect(() => {
