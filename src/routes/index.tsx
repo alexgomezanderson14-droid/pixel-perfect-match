@@ -1391,7 +1391,7 @@ function Home() {
       ...actos.filter((item: any) => nearby(item)).map((item: any) => ({ ...item, detalleId: "acto-" + item.id })),
     ].map((item: any) => {
       const day = String(item.dia || "").slice(0, 10);
-      const time = String(item.hora || "").match(/(?:^|\\D)([01]\\d|2[0-3]):([0-5]\\d)/);
+      const time = String(item.hora || "").match(/(?:^|\D)([01]\d|2[0-3]):([0-5]\d)/);
       const timestamp = day ? new Date(day + "T" + (time ? time[1] + ":" + time[2] : "23:59") + ":00").getTime() : Number.NaN;
       return { item, timestamp };
     }).filter(({ item, timestamp }) => Number.isFinite(timestamp) && timestamp + 3 * 60 * 60 * 1000 >= now && eventoSigueActivo(item, now))
@@ -1664,8 +1664,8 @@ function Home() {
           {(() => {
             const normalizarFecha = (item:any) => {
               const dia = String(item.dia || "").slice(0,10);
-              const horaMatch = String(item.hora || "").match(/(?:^|\\D)([01]\\d|2[0-3]):([0-5]\\d)/);
-              if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dia)) return Number.NaN;
+              const horaMatch = String(item.hora || "").match(/(?:^|\D)([01]\d|2[0-3]):([0-5]\d)/);
+              if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return Number.NaN;
               return new Date(dia + "T" + (horaMatch ? horaMatch[1]+":"+horaMatch[2] : "23:59") + ":00").getTime();
             };
             const agenda = [
