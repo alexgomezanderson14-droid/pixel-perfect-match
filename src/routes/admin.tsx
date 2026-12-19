@@ -88,17 +88,14 @@ return <main className="admin-workspace min-h-screen w-full overflow-x-hidden pa
     <div><h2 className="font-extrabold">Carpa municipal de La Bolleta</h2><p className="mt-1 text-xs text-muted-foreground">Superposición temporal sobre el mapa. Puedes ajustar su centro, orientación y dimensiones.</p></div>
     <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={content["carpa_mapa_activa"]==="true"} onChange={e=>setContent({...content,carpa_mapa_activa:e.target.checked?"true":"false"})}/> Mostrar carpa en el mapa</label>
   </div>
-  <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-    <label className="space-y-1 text-xs font-bold">Latitud del centro<input className={field} type="number" step="0.000001" value={content["carpa_lat"]||"38.580445"} onChange={e=>setContent({...content,carpa_lat:e.target.value})}/></label>
-    <label className="space-y-1 text-xs font-bold">Longitud del centro<input className={field} type="number" step="0.000001" value={content["carpa_lng"]||"-0.102545"} onChange={e=>setContent({...content,carpa_lng:e.target.value})}/></label>
-    <label className="space-y-1 text-xs font-bold">Rotación · grados<input className={field} type="number" min="-180" max="180" step="1" value={content["carpa_rotation"]||"0"} onChange={e=>setContent({...content,carpa_rotation:e.target.value})}/></label>
-    <label className="space-y-1 text-xs font-bold">Anchura principal · metros<input className={field} type="number" min="8" max="35" step="1" value={content["carpa_width"]||"20"} onChange={e=>setContent({...content,carpa_width:e.target.value})}/></label>
-    <label className="space-y-1 text-xs font-bold">Longitud principal · metros<input className={field} type="number" min="15" max="75" step="1" value={content["carpa_length"]||"50"} onChange={e=>setContent({...content,carpa_length:e.target.value})}/></label>
+  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+    <label className="space-y-1 text-xs font-bold">Anchura de la carpa principal · metros<input className={field} type="number" min="8" max="35" step="1" value={content["carpa_width"]||"20"} onChange={e=>setContent({...content,carpa_width:e.target.value})}/></label>
+    <label className="space-y-1 text-xs font-bold">Longitud de la carpa principal · metros<input className={field} type="number" min="15" max="75" step="1" value={content["carpa_length"]||"50"} onChange={e=>setContent({...content,carpa_length:e.target.value})}/></label>
   </div>
-  <p className="mt-3 text-xs text-muted-foreground">En el mapa, arrastra el control azul del centro para mover toda la instalación. Arrastra el control naranja exterior para girarla. No necesitas introducir coordenadas ni grados manualmente; los campos siguen disponibles para ajustes precisos.</p>
-  <div className="mt-3 h-72 overflow-hidden rounded-2xl border border-border/70">
+  <p className="mt-3 text-xs text-muted-foreground">Haz clic en el aparcamiento para colocar el centro de la carpa. Después, arrastra el control azul para moverla y el naranja para girarla. La cubierta blanca se previsualiza directamente mientras la ajustas.</p>
+  <div className="mt-3 h-[430px] overflow-hidden rounded-2xl border border-border/70">
     <ClientOnly fallback={<div className="h-full animate-pulse bg-muted"/>}><Suspense fallback={<div className="h-full animate-pulse bg-muted"/>}>
-      <FestMap lugares={[]} carpaEnabled={true} carpaEditMode={true} carpaConfig={{lat:Number(content["carpa_lat"]||38.580445),lng:Number(content["carpa_lng"]||-0.102545),rotation:Number(content["carpa_rotation"]||0),width:Number(content["carpa_width"]||20),length:Number(content["carpa_length"]||50)}} onCarpaConfigChange={({lat,lng,rotation})=>setContent(current=>({...current,carpa_lat:lat.toFixed(6),carpa_lng:lng.toFixed(6),carpa_rotation:String(rotation)}))}/>
+      <FestMap lugares={[]} carpaEnabled={true} carpaEditMode={true} initialCenter={[Number(content["carpa_lng"]||-0.102545),Number(content["carpa_lat"]||38.580445)]} initialZoom={18} onPick={(lat,lng)=>setContent(current=>({...current,carpa_lat:lat.toFixed(6),carpa_lng:lng.toFixed(6)}))} carpaConfig={{lat:Number(content["carpa_lat"]||38.580445),lng:Number(content["carpa_lng"]||-0.102545),rotation:Number(content["carpa_rotation"]||0),width:Number(content["carpa_width"]||20),length:Number(content["carpa_length"]||50)}} onCarpaConfigChange={({lat,lng,rotation})=>setContent(current=>({...current,carpa_lat:lat.toFixed(6),carpa_lng:lng.toFixed(6),carpa_rotation:String(rotation)}))}/>
     </Suspense></ClientOnly>
   </div>
   <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
