@@ -370,7 +370,7 @@ export default function FestMap({
       markers.current[l.id] = marker;
       markerSignatures.current[l.id] = signature;
     });
-  }, [lugares, mapReady, editPointId, Boolean(onPointMove)]
+  }, [lugares, mapReady, editPointId, Boolean(onPointMove)]);
 
 
   useEffect(() => {
