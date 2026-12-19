@@ -321,44 +321,15 @@ export default function FestMap({
     const startMap = () => loadMapLibre().then((api) => {
       if (cancelled || !el.current || map.current) return;
       mapApi.current = api;
-      // Zona permitida: casco urbano de l’Alfàs y alrededores próximos.
-      // El límite se calcula para el VISO completo, no solo para el centro:
-      // así no se puede arrastrar la cámara hasta mostrar territorio exterior.
-      // Área de desplazamiento cuadrada de aproximadamente 2 km por lado alrededor del punto inicial.
-      const mapCenter: [number, number] = [Number("-0.10229998737249646"), Number("38.57998426262741")];
-      const allowedBounds: [[number, number], [number, number]] = [[mapCenter[0] - 0.0114, mapCenter[1] - 0.009], [mapCenter[0] + 0.0114, mapCenter[1] + 0.009]];
-      const mapWidth = Math.max(1, el.current.clientWidth);
-      const mapHeight = Math.max(1, el.current.clientHeight);
-      const centerLat = (allowedBounds[0][1] + allowedBounds[1][1]) / 2;
-      const latSpan = allowedBounds[1][1] - allowedBounds[0][1];
-      const lngSpan = allowedBounds[1][0] - allowedBounds[0][0];
-      // MapLibre usa tiles de 512 px. Este zoom mínimo hace que el área
-      // geográfica visible quepa dentro de los límites incluso en escritorio.
-      const requiredZoom = Math.log2(Math.max(
-        (360 * mapWidth) / (512 * lngSpan),
-        (360 * Math.cos(centerLat * Math.PI / 180) * mapHeight) / (512 * latSpan),
-      ));
-      const cameraMinZoom = Math.max(14.8, Math.ceil((requiredZoom + 0.12) * 10) / 10);
-      const metersPerPixel = 156543.03392 * Math.cos(centerLat * Math.PI / 180) / Math.pow(2, cameraMinZoom);
-      const halfLng = (mapWidth / 2) * metersPerPixel / (111320 * Math.cos(centerLat * Math.PI / 180));
-      const halfLat = (mapHeight / 2) * metersPerPixel / 110540;
-      const cameraBounds: [[number, number], [number, number]] = [
-        [allowedBounds[0][0] + halfLng, allowedBounds[0][1] + halfLat],
-        [allowedBounds[1][0] - halfLng, allowedBounds[1][1] - halfLat],
-      ];
       const instance = new api.Map({
         container: el.current,
         style: "https://tiles.openfreemap.org/styles/positron",
-        // Centro de referencia de la zona festera: Plaça Major, junto a la iglesia de Sant Josep.
-        center: mapCenter,
-        zoom: Math.max(cameraMinZoom, initialZoom ?? (window.matchMedia("(max-width: 639px)").matches ? 14.7 : 15.0)),
+        // Vista inicial de l’Alfàs del Pi, sin límites de desplazamiento ni zoom.
+        center: initialCenter || [-0.103, 38.580],
+        zoom: initialZoom ?? (window.matchMedia("(max-width: 639px)").matches ? 14.7 : 15.0),
         pitch: 0,
         bearing: 0,
         maxPitch: 0,
-        minZoom: cameraMinZoom,
-        maxZoom: 19,
-        maxBounds: cameraBounds,
-        maxBoundsViscosity: 1,
         trackResize: false,
         renderWorldCopies: false,
         antialias: window.innerWidth > 700 && (window.devicePixelRatio || 1) <= 1.5,
@@ -375,9 +346,6 @@ export default function FestMap({
         // La creación de marcadores no puede depender de que una capa decorativa
         // o una tesela vectorial externa esté disponible. Si falla una mejora
         // cartográfica, el mapa y todos sus puntos deben seguir apareciendo.
-        // Fijar también el centro al terminar la carga: evita que un estado
-        // inicial anterior o una cámara restaurada deje la vista en l’Albir.
-        instance.jumpTo({ center: mapCenter, zoom: Math.max(cameraMinZoom, initialZoom ?? (window.matchMedia("(max-width: 639px)").matches ? 14.7 : 15.0)) });
         setMapReady(true);
         try { applyFestAlfasCartography(instance); }
         catch (error) { console.warn("No se pudieron aplicar algunos estilos del mapa; se mantienen los marcadores.", error); }
@@ -409,28 +377,8 @@ export default function FestMap({
         pickRef.current?.(event.lngLat.lat, event.lngLat.lng);
       });
       resizeObserver = new ResizeObserver(() => {
-        if (resizeFrame) return;
-        resizeFrame = requestAnimationFrame(() => {
-          resizeFrame = 0;
-          if (!map.current || !el.current) return;
-          const width = Math.max(1, el.current.clientWidth);
-          const height = Math.max(1, el.current.clientHeight);
-          const required = Math.log2(Math.max(
-            (360 * width) / (512 * lngSpan),
-            (360 * Math.cos(centerLat * Math.PI / 180) * height) / (512 * latSpan),
-          ));
-          const min = Math.max(14.8, Math.ceil((required + 0.12) * 10) / 10);
-          const mpp = 156543.03392 * Math.cos(centerLat * Math.PI / 180) / Math.pow(2, min);
-          const insetLng = (width / 2) * mpp / (111320 * Math.cos(centerLat * Math.PI / 180));
-          const insetLat = (height / 2) * mpp / 110540;
-          map.current.resize();
-          map.current.setMinZoom(min);
-          map.current.setMaxBounds([
-            [allowedBounds[0][0] + insetLng, allowedBounds[0][1] + insetLat],
-            [allowedBounds[1][0] - insetLng, allowedBounds[1][1] - insetLat],
-          ]);
-          if (map.current.getZoom() < min) map.current.setZoom(min);
-        });
+        if (!map.current) return;
+        map.current.resize();
       });
       resizeObserver.observe(el.current);
     }).catch((error) => {
