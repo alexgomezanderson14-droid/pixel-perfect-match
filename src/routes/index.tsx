@@ -45,8 +45,12 @@ export const Route = createFileRoute("/")({
       { property: "og:locale", content: "es_ES" },
       { name: "twitter:title", content: "PENYERA | Peñas y comunidad festera de l’Alfàs del Pi" },
       { name: "twitter:description", content: "Toda la actualidad de las peñas, actividades y eventos de l’Alfàs del Pi." },
+      { property: "og:url", content: "https://festalfas-preview.penyera.workers.dev/" },
+      { property: "og:image", content: "https://festalfas-preview.penyera.workers.dev/penyera-logo-oficial.svg" },
+      { name: "twitter:image", content: "https://festalfas-preview.penyera.workers.dev/penyera-logo-oficial.svg" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [{ rel: "canonical", href: "https://festalfas-preview.penyera.workers.dev/" }],
   }),
   component: Home,
 });
