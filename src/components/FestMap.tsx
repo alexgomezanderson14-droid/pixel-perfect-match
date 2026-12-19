@@ -151,7 +151,7 @@ function applyFestAlfasCartography(map: any) {
 // explícitamente para que el orden no dependa de la posición original del estilo.
 function restoreCarpaLayerOrder(map: any) {
   const ids = (map.getStyle().layers || []).map((layer: any) => layer.id);
-  const haloIds = ids.filter((id: string) => /^penyera-carpa-.*-halo-/.test(id));
+  const haloIds = ids.filter((id: string) => /^penyera-carpa-(?:.*-)?halo-/.test(id));
   const bodyIds = ids.filter((id: string) => /^penyera-carpa-/.test(id) && !haloIds.includes(id));
   // Cubiertas y paredes debajo de los edificios; el resplandor por encima
   // para que no quede oculto cuando el recinto toca una huella edificada.
