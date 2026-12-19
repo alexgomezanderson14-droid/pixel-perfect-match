@@ -337,7 +337,12 @@ export default function FestMap({
 
   useEffect(() => {
     const instance = map.current;
-    if (!mapReady || !instance || !instance.isStyleLoaded()) return;
+    if (!mapReady || !instance) return;
+    const drawCarpa = () => {
+    if (!instance.isStyleLoaded()) {
+      instance.once("idle", drawCarpa);
+      return;
+    }
     carpaControlMarkers.current.forEach((marker) => marker.remove());
     carpaControlMarkers.current = [];
     const sourceId = "penyera-carpa-temporal";
@@ -458,6 +463,11 @@ export default function FestMap({
       instance.on("mouseenter","penyera-carpa-roofs",()=>{instance.getCanvas().style.cursor="pointer";});
       instance.on("mouseleave","penyera-carpa-roofs",()=>{instance.getCanvas().style.cursor="";});
     }
+    // Asegura que la carpa quede encima de todas las capas vectoriales del estilo.
+    layerIds.forEach((id) => { if (instance.getLayer(id)) instance.moveLayer(id); });
+    };
+    drawCarpa();
+    return () => { instance.off("idle", drawCarpa); };
   }, [carpaEnabled, carpaEditMode, carpaConfig?.lat, carpaConfig?.lng, carpaConfig?.rotation, carpaConfig?.width, carpaConfig?.length, mapReady]);
 
   useEffect(() => {
