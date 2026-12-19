@@ -66,6 +66,7 @@ function addOfficialCv05Layers(map: any) {
   add("penyera-cv05-cultivated", "cultivated.geojson");
   add("penyera-cv05-green", "green-areas-classified.geojson");
   add("penyera-cv05-water", "water-areas-classified.geojson");
+  add("penyera-cv05-sports", "sports-facilities.geojson");
 
   const addLayer = (layer: any, before?: string) => {
     if (!map.getLayer(layer.id)) map.addLayer(layer, before);
@@ -88,6 +89,15 @@ function addOfficialCv05Layers(map: any) {
   addLayer({ id: "penyera-cv05-buildings-fill", type: "fill", source: "penyera-cv05-buildings",
     minzoom: 14.2,
     paint: { "fill-color": "#f0e5d5", "fill-outline-color": "#ddcdb9", "fill-opacity": 1 } }, firstSymbol?.id);
+
+  // Instalaciones deportivas municipales digitalizadas sobre la referencia satélite.
+  addLayer({ id: "penyera-sports-fill", type: "fill", source: "penyera-cv05-sports",
+    paint: { "fill-color": ["match", ["get", "kind"], "track", "#d9b7a5", "field", "#83b987", "court", "#7bb9c8", "pool", "#65bde2", "building", "#e7d8c5", "#b8c9bd"], "fill-opacity": 0.88 } });
+  addLayer({ id: "penyera-sports-outline", type: "line", source: "penyera-cv05-sports",
+    paint: { "line-color": "#fffdf7", "line-width": 1.6, "line-opacity": 0.9, "line-join": "round" } });
+  addLayer({ id: "penyera-sports-labels", type: "symbol", source: "penyera-cv05-sports",
+    layout: { "text-field": ["get", "name"], "text-size": 10, "text-font": ["Open Sans Semibold"], "text-offset": [0, 0], "text-anchor": "center", "text-allow-overlap": false },
+    paint: { "text-color": "#244653", "text-halo-color": "#fffdf7", "text-halo-width": 1.8 } });
 }
 
 function addOfficialStreetLabels(map: any) {
@@ -713,7 +723,7 @@ export default function FestMap({
       carpaMurciaControlMarkers.current = [];
       const config = carpaMurciaConfig || {};
       const hasCenter = Number.isFinite(Number(config.lat)) && Number.isFinite(Number(config.lng));
-      if ((!carpaMurciaEnabled && !carpaMurciaEditMode) || !hasCenter) {
+      if (!carpaMurciaEditMode || !hasCenter) {
         layerIds.forEach((id) => { if (instance.getLayer(id)) instance.removeLayer(id); });
         if (instance.getSource(sourceId)) instance.removeSource(sourceId);
         return;
