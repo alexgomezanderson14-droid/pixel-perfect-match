@@ -363,7 +363,30 @@ export default function FestMap({
         const popup = new api.Popup({ offset: 18, closeButton: true, maxWidth: "280px" }).setHTML(popupHtml);
         marker.setPopup(popup);
         popup.on("open", () => {
-          const button = popup.getElement()?.querySelector("[data-detail-id]") as HTMLButtonElement | null;
+          const root = popup.getElement() as HTMLElement | null;
+          const popupContent = root?.querySelector(".maplibregl-popup-content") as HTMLElement | null;
+          if (popupContent) {
+            popupContent.style.padding = "10px 12px";
+            popupContent.style.borderRadius = "22px";
+            popupContent.style.background = "#ffffff";
+            popupContent.style.overflow = "hidden";
+            popupContent.style.boxShadow = "0 14px 38px rgba(20,45,54,.20), 0 3px 9px rgba(20,45,54,.09)";
+            popupContent.style.border = "1px solid rgba(220,229,225,.9)";
+          }
+          const close = root?.querySelector(".maplibregl-popup-close-button") as HTMLButtonElement | null;
+          if (close) {
+            close.style.top = "5px";
+            close.style.right = "6px";
+            close.style.width = "25px";
+            close.style.height = "25px";
+            close.style.border = "0";
+            close.style.borderRadius = "50%";
+            close.style.background = "#edf3f0";
+            close.style.color = "#31545d";
+            close.style.fontSize = "18px";
+            close.style.lineHeight = "23px";
+          }
+          const button = root?.querySelector("[data-detail-id]") as HTMLButtonElement | null;
           button?.addEventListener("click", () => itemClickRef.current?.(l.detalleId!));
         });
       }
@@ -617,7 +640,7 @@ export default function FestMap({
         const rotate=new api.Marker({element:make("Arrastrar para girar la carpa de calle Murcia","↻","#b36b25"),draggable:true,anchor:"center"}).setLngLat([handleLng,handleLat]).addTo(instance);
         rotate.on("dragstart",()=>instance.dragPan.disable());rotate.on("dragend",()=>{const p=rotate.getLngLat(),dx=(p.lng-lng)*111320*cosLat,dy=(p.lat-lat)*110540,rotation=(Math.atan2(-dx,dy)*180/Math.PI+360)%360;instance.dragPan.enable();onCarpaMurciaConfigChange({lat,lng,rotation:Math.round(rotation*10)/10});});carpaMurciaControlMarkers.current.push(rotate);
       }
-      if (!(instance as any).__penyeraMurciaPopup) { (instance as any).__penyeraMurciaPopup=true; instance.on("click",layerIds[2],(event:any)=>{event.preventDefault?.();const popup=new api.Popup({closeButton:true,offset:14,maxWidth:"300px",className:"fest-carpa-popup"}).setLngLat(event.lngLat).setHTML(`<div style="font-family:inherit;color:#173f52;"><div style="padding:18px;border-radius:18px;background:linear-gradient(125deg,#173f52,#285d68);color:white;"><small style="font-weight:850;letter-spacing:.15em;text-transform:uppercase;opacity:.75;">Recinto temporal</small><div style="margin-top:5px;font-size:21px;font-weight:900;">Carpa de la calle Murcia</div></div><p style="padding:12px 5px 4px;font-size:12px;line-height:1.5;color:#52666b;">Instalación temporal de fiestas con cubierta blanca a dos aguas.</p></div>`).addTo(instance);popup.on("open",()=>{const content=popup.getElement()?.querySelector(".maplibregl-popup-content") as HTMLElement|null;if(content){content.style.padding="8px";content.style.borderRadius="25px";content.style.overflow="hidden";content.style.boxShadow="0 14px 42px rgba(20,45,54,.22)";}});}); }
+      if (!(instance as any).__penyeraMurciaPopup) { (instance as any).__penyeraMurciaPopup=true; instance.on("click",layerIds[2],(event:any)=>{event.preventDefault?.();const popup=new api.Popup({closeButton:true,offset:14,maxWidth:"300px",className:"fest-carpa-popup"}).setLngLat(event.lngLat).setHTML(`<div style="font-family:inherit;color:#173f52;"><div style="padding:18px;border-radius:18px;background:linear-gradient(125deg,#173f52,#285d68);color:white;"><small style="font-weight:850;letter-spacing:.15em;text-transform:uppercase;opacity:.75;">Recinto temporal</small><div style="margin-top:5px;font-size:21px;font-weight:900;">Carpa de la calle Murcia</div></div><p style="padding:12px 5px 4px;font-size:12px;line-height:1.5;color:#52666b;">Instalación temporal de fiestas con cubierta blanca a dos aguas.</p></div>`).addTo(instance);popup.on("open",()=>{const root=popup.getElement() as HTMLElement|null;const content=root?.querySelector(".maplibregl-popup-content") as HTMLElement|null;if(content){content.style.padding="9px";content.style.borderRadius="24px";content.style.background="#fff";content.style.overflow="hidden";content.style.boxShadow="0 14px 42px rgba(20,45,54,.22),0 3px 10px rgba(20,45,54,.10)";content.style.border="1px solid rgba(220,229,225,.9)";}const close=root?.querySelector(".maplibregl-popup-close-button") as HTMLButtonElement|null;if(close){close.style.top="7px";close.style.right="7px";close.style.width="27px";close.style.height="27px";close.style.padding="0";close.style.border="1px solid rgba(255,255,255,.55)";close.style.borderRadius="50%";close.style.background="rgba(255,255,255,.22)";close.style.color="#fff";close.style.fontSize="19px";close.style.lineHeight="24px";close.style.backdropFilter="blur(7px)";}});}); }
       layerIds.forEach((id)=>{if(instance.getLayer(id))instance.moveLayer(id);});
     };
     draw();
