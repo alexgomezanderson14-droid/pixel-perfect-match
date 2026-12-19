@@ -556,8 +556,8 @@ export default function FestMap({
     }
 
     // La instalación se construye en metros alrededor de un centro geográfico.
-    // La geometría queda anclada al terreno y las capas se añaden al final del
-    // estilo para quedar por encima de calles, edificios, etiquetas y parques.
+    // La geometría queda anclada al terreno. Las extrusiones se insertan tras
+    // los edificios y antes de las etiquetas para compartir profundidad 3D sin taparlas.
     const centerLat = Number.isFinite(Number(carpaConfig?.lat)) ? Number(carpaConfig?.lat) : 38.580445;
     const centerLng = Number.isFinite(Number(carpaConfig?.lng)) ? Number(carpaConfig?.lng) : -0.102545;
     const rotation = (Number(carpaConfig?.rotation) || 0) * Math.PI / 180;
@@ -618,7 +618,6 @@ export default function FestMap({
         return polygon("wall",[[a[0],a[1]],[b[0],b[1]],[b[0]+ix,b[1]+iy],[a[0]+ix,a[1]+iy]]);
       });
     };
-    const roofCenter:[number,number] = [0,entranceCenterY];
     const entranceRoof = roofBands(entrance,"entrance");
     const ridgeBeam = (x:number,y:number,length:number) => polygon("ridge",[[x-0.16,y-length/2],[x+0.16,y-length/2],[x+0.16,y+length/2],[x-0.16,y+length/2]]);
     const shadow = (ring:number[][],kind:string,dx:number,dy:number) => polygon(kind,ring.map(([x,y])=>[x+dx,y+dy]));
@@ -734,8 +733,6 @@ export default function FestMap({
       instance.on("mouseenter","penyera-carpa-roofs",()=>{instance.getCanvas().style.cursor="pointer";});
       instance.on("mouseleave","penyera-carpa-roofs",()=>{instance.getCanvas().style.cursor="";});
     }
-    // Asegura que la carpa quede encima de todas las capas vectoriales del estilo.
-    layerIds.forEach((id) => { if (instance.getLayer(id)) instance.moveLayer(id); });
     };
     drawCarpa();
     return () => { instance.off("idle", drawCarpa); };
