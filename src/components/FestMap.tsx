@@ -270,9 +270,15 @@ export default function FestMap({
         const target = event.originalEvent?.target as HTMLElement | null;
         if (target?.closest(".maplibregl-marker")) return;
         const overlayLayers = [
+          "penyera-carpa-shadow-soft",
+          "penyera-carpa-shadow",
+          "penyera-carpa-walls",
           "penyera-carpa-roofs",
-          "penyera-carpa-murcia-roof",
+          "penyera-carpa-ridge",
+          "penyera-carpa-murcia-shadow",
           "penyera-carpa-murcia-walls",
+          "penyera-carpa-murcia-roof",
+          "penyera-carpa-murcia-ridge",
         ].filter((id) => instance.getLayer(id));
         if (overlayLayers.length) {
           const hits = instance.queryRenderedFeatures(event.point, { layers: overlayLayers });
