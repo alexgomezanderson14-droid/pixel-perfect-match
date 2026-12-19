@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
 import { uploadPublicPhoto } from "@/lib/public-upload.functions";
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -51,17 +50,9 @@ export default function AddPenyaEventForm({ penyaId, penyaName, onClose, onSaved
       const imagePath = (await uploadPublicPhoto({ data: fd })).url;
 
       const imageUrl = imagePath;
-      const { error: insertError } = await supabase.from("eventos").insert({
-        penya_id: penyaId,
-        titulo: titulo.trim(),
-        descripcion: descripcion.trim(),
-        dia,
-        hora: hora.trim(),
-        lugar: lugar.trim(),
-        imagen_url: imageUrl,
-        publicado: false,
-      });
-      if (insertError) throw new Error("No se ha podido enviar el evento: " + insertError.message);
+      const response = await fetch("/api/admin-data", { method:"POST", headers:{ "content-type":"application/json" }, credentials:"same-origin", body:JSON.stringify({ action:"save-event", item:{ penya_id:penyaId, titulo:titulo.trim(), descripcion:descripcion.trim(), dia, hora:hora.trim(), lugar:lugar.trim(), imagen_url:imageUrl, publicado:false } }) });
+      const result = await response.json().catch(()=>null) as {error?:string}|null;
+      if (!response.ok) throw new Error(result?.error || "No se ha podido enviar el evento.");
 
       // The event itself is the source of truth; this flag is only a convenience for the card.
       // Do not report failure after a successful insert if this optional update is denied.
