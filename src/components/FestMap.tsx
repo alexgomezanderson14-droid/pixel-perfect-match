@@ -327,7 +327,7 @@ export default function FestMap({
         // El mapa queda acotado al núcleo urbano de l’Alfàs del Pi: libertad de movimiento dentro de la zona, sin desplazarse a Benidorm, l’Albir o Altea.
         center: initialCenter || [Number("-0.10229998737249646"), Number("38.57998426262741")],
         zoom: initialZoom ?? (window.matchMedia("(max-width: 639px)").matches ? 14.7 : 15.0),
-        minZoom: 13.8,
+        minZoom: 14.7,
         maxBounds: [[-0.128, 38.562], [-0.076, 38.598]],
         maxBoundsViscosity: 1.0,
         pitch: 48,
