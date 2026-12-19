@@ -334,7 +334,7 @@ export default function FestMap({
         maxPitch: 0,
         minZoom: 13.6,
         maxZoom: 19,
-        maxBounds: [[-0.138, 38.536], [-0.024, 38.616]],
+        // Primera fase: limitar el mapa al casco urbano de l’Alfàs del Pi.\n        // Las zonas de Mig Any y l’Albir se configurarán con sus propios límites\n        // cuando estén definidos sus recintos exactos.\n        maxBounds: [[-0.121, 38.563], [-0.083, 38.598]],
         maxBoundsViscosity: 1,
         trackResize: false,
         renderWorldCopies: false,
