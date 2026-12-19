@@ -60,7 +60,7 @@ function addOfficialCv05Layers(map: any) {
   const beforeBuildings = buildingLayer?.id || firstSymbol?.id;
   const add = (id: string, file: string) => {
     if (!map.getSource(id)) map.addSource(id, {
-      type: "geojson", data: base + file, tolerance: 1.25, buffer: 32, maxzoom: 15,
+      type: "geojson", data: base + file, tolerance: 0.15, buffer: 64, maxzoom: 18,
     });
   };
   add("penyera-cv05-buildings", "alfas-buildings.geojson");
@@ -327,8 +327,8 @@ export default function FestMap({
         // El mapa queda acotado al núcleo urbano de l’Alfàs del Pi: libertad de movimiento dentro de la zona, sin desplazarse a Benidorm, l’Albir o Altea.
         center: initialCenter || [Number("-0.10229998737249646"), Number("38.57998426262741")],
         zoom: initialZoom ?? (window.matchMedia("(max-width: 639px)").matches ? 15.2 : 15.4),
-        minZoom: 15.2,
-        maxBounds: [[-0.119, 38.567], [-0.085, 38.594]],
+        minZoom: 15.8,
+        maxBounds: [[-0.113, 38.571], [-0.091, 38.590]],
         maxBoundsViscosity: 1.0,
         pitch: 55,
         bearing: -12,
@@ -595,12 +595,12 @@ export default function FestMap({
     const roofBands = (ring:number[][], prefix:string) => {
       const west=ring[0]![0], east=ring[1]![0], south=ring[0]![1], north=ring[2]![1], mid=(west+east)/2;
       const bands:any[]=[];
-      const segments=6;
+      const segments=14;
       for(const [start,end,sideName] of [[west,mid,"left"],[mid,east,"right"]] as [number,number,string][]) {
         for(let i=0;i<segments;i++) {
           const x0=start+(end-start)*i/segments, x1=start+(end-start)*(i+1)/segments;
           const progress=(i+1)/segments;
-          const top=4.95+progress*0.95;
+          const top=4.8+(sideName==="left"?progress:1-progress)*1.35;
           const feature=polygon("roof",[[x0,south],[x1,south],[x1,north],[x0,north]]);
           feature.properties={...feature.properties,top,tone:sideName==="left"?"#fffefa":"#f1eee8",part:prefix};
           bands.push(feature);
@@ -619,12 +619,7 @@ export default function FestMap({
       });
     };
     const roofCenter:[number,number] = [0,entranceCenterY];
-    const entranceRoof = [
-      polygon("roof",[[entrance[0]![0],entrance[0]![1]],[entrance[1]![0],entrance[1]![1]],roofCenter]),
-      polygon("roof",[[entrance[1]![0],entrance[1]![1]],[entrance[2]![0],entrance[2]![1]],roofCenter]),
-      polygon("roof",[[entrance[2]![0],entrance[2]![1]],[entrance[3]![0],entrance[3]![1]],roofCenter]),
-      polygon("roof",[[entrance[3]![0],entrance[3]![1]],[entrance[0]![0],entrance[0]![1]],roofCenter]),
-    ].map(feature=>({...feature,properties:{...feature.properties,top:5.9,tone:"#f8f6f1",part:"entrance"}}));
+    const entranceRoof = roofBands(entrance,"entrance");
     const ridgeBeam = (x:number,y:number,length:number) => polygon("ridge",[[x-0.16,y-length/2],[x+0.16,y-length/2],[x+0.16,y+length/2],[x-0.16,y+length/2]]);
     const shadow = (ring:number[][],kind:string,dx:number,dy:number) => polygon(kind,ring.map(([x,y])=>[x+dx,y+dy]));
     const features = [
@@ -632,7 +627,7 @@ export default function FestMap({
       shadow(main,"shadow",1.0,-1.5),shadow(side,"shadow",1.0,-1.5),shadow(entrance,"shadow",1.0,-1.5),
       ...wallStrips(main),...wallStrips(side),...wallStrips(entrance),
       ...roofBands(main,"main"),...roofBands(side,"side"),...entranceRoof,
-      ridgeBeam(0,0,mainLength),ridgeBeam(sideCenterX,sideCenterY,sideLength),
+      ridgeBeam(0,0,mainLength),ridgeBeam(sideCenterX,sideCenterY,sideLength),ridgeBeam(0,entranceCenterY,entranceLength),
     ];
     const collection={type:"FeatureCollection",features};
     const existingCarpaSource = instance.getSource(sourceId);
@@ -663,12 +658,13 @@ export default function FestMap({
       carpaControlMarkers.current.push(rotateMarker);
     }
     const buildingLayerBelow = instance.getLayer("penyera-cv05-buildings-extrusion") ? "penyera-cv05-buildings-extrusion" : instance.getStyle().layers.find((layer:any)=>layer.type==="symbol")?.id;
-    const add=(layer:any)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer,buildingLayerBelow);};
-    add({id:layerIds[0],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow-soft"],paint:{"fill-color":"#655b50","fill-opacity":0.18}});
-    add({id:layerIds[1],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.30}});
-    add({id:layerIds[2],type:"fill-extrusion",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-extrusion-color":"#e5e1da","fill-extrusion-height":4.8,"fill-extrusion-base":0,"fill-extrusion-opacity":1,"fill-extrusion-vertical-gradient":true}});
-    add({id:layerIds[3],type:"fill-extrusion",source:sourceId,filter:["==",["get","kind"],"roof"],paint:{"fill-extrusion-color":["get","tone"],"fill-extrusion-height":["get","top"],"fill-extrusion-base":4.8,"fill-extrusion-opacity":1,"fill-extrusion-vertical-gradient":true}});
-    add({id:layerIds[4],type:"fill-extrusion",source:sourceId,filter:["==",["get","kind"],"ridge"],paint:{"fill-extrusion-color":"#e7e2d9","fill-extrusion-height":6.12,"fill-extrusion-base":5.9,"fill-extrusion-opacity":1}});
+    const firstSymbol = instance.getStyle().layers.find((layer:any)=>layer.type==="symbol")?.id;
+    const add=(layer:any,before?:string)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer,before);};
+    add({id:layerIds[0],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow-soft"],paint:{"fill-color":"#655b50","fill-opacity":0.18}},buildingLayerBelow);
+    add({id:layerIds[1],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.30}},buildingLayerBelow);
+    add({id:layerIds[2],type:"fill-extrusion",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-extrusion-color":"#e5e1da","fill-extrusion-height":4.8,"fill-extrusion-base":0,"fill-extrusion-opacity":1,"fill-extrusion-vertical-gradient":true}},firstSymbol);
+    add({id:layerIds[3],type:"fill-extrusion",source:sourceId,filter:["==",["get","kind"],"roof"],paint:{"fill-extrusion-color":["get","tone"],"fill-extrusion-height":["get","top"],"fill-extrusion-base":4.8,"fill-extrusion-opacity":1,"fill-extrusion-vertical-gradient":true}},firstSymbol);
+    add({id:layerIds[4],type:"fill-extrusion",source:sourceId,filter:["==",["get","kind"],"ridge"],paint:{"fill-extrusion-color":"#e7e2d9","fill-extrusion-height":6.2,"fill-extrusion-base":6.12,"fill-extrusion-opacity":1}},firstSymbol);
     if (!(instance as any).__penyeraCarpaEvents) {
       (instance as any).__penyeraCarpaEvents = true;
       instance.on("click","penyera-carpa-roofs",(event:any)=>{
@@ -775,9 +771,11 @@ export default function FestMap({
       const wallStrips=ring.map((a,i)=>{const b=ring[(i+1)%ring.length]!,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,dx=-mx,dy=centerY-my,len=Math.hypot(dx,dy)||1,ix=dx/len*0.28,iy=dy/len*0.28;return feature("wall",[a,b,[b[0]+ix,b[1]+iy],[a[0]+ix,a[1]+iy]]);});
       const roofBands:any[]=[];
       for(const [start,end,tone] of [[-width/2,0,"#fffefa"],[0,width/2,"#f1eee8"]] as [number,number,string][]) {
-        for(let i=0;i<6;i++) {
-          const x0=start+(end-start)*i/6,x1=start+(end-start)*(i+1)/6;
-          roofBands.push(feature("roof",[[x0,-length/2],[x1,-length/2],[x1,length/2],[x0,length/2]],{top:4.95+(i+1)/6*0.95,tone}));
+        for(let i=0;i<14;i++) {
+          const x0=start+(end-start)*i/14,x1=start+(end-start)*(i+1)/14;
+          const progress=(i+1)/14;
+          const top=4.8+(start<0?progress:1-progress)*1.35;
+          roofBands.push(feature("roof",[[x0,-length/2],[x1,-length/2],[x1,length/2],[x0,length/2]],{top,tone}));
         }
       }
       const features = [
@@ -790,11 +788,12 @@ export default function FestMap({
       if(existingMurciaSource)existingMurciaSource.setData(murciaCollection);
       else instance.addSource(sourceId,{type:"geojson",data:murciaCollection});
       const buildingsBelow=instance.getLayer("penyera-cv05-buildings-extrusion")?"penyera-cv05-buildings-extrusion":instance.getStyle().layers.find((layer:any)=>layer.type==="symbol")?.id;
-      const addMurciaLayer=(layer:any)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer,buildingsBelow);};
-      addMurciaLayer({id:layerIds[0],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.28}});
-      addMurciaLayer({id:layerIds[1],type:"fill-extrusion",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-extrusion-color":"#e5e1da","fill-extrusion-height":4.8,"fill-extrusion-base":0,"fill-extrusion-opacity":1,"fill-extrusion-vertical-gradient":true}});
-      addMurciaLayer({id:layerIds[2],type:"fill-extrusion",source:sourceId,filter:["==",["get","kind"],"roof"],paint:{"fill-extrusion-color":["get","tone"],"fill-extrusion-height":["get","top"],"fill-extrusion-base":4.8,"fill-extrusion-opacity":1,"fill-extrusion-vertical-gradient":true}});
-      addMurciaLayer({id:layerIds[3],type:"fill-extrusion",source:sourceId,filter:["==",["get","kind"],"ridge"],paint:{"fill-extrusion-color":"#e7e2d9","fill-extrusion-height":6.12,"fill-extrusion-base":5.9,"fill-extrusion-opacity":1}});
+      const firstSymbol=instance.getStyle().layers.find((layer:any)=>layer.type==="symbol")?.id;
+      const addMurciaLayer=(layer:any,before?:string)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer,before);};
+      addMurciaLayer({id:layerIds[0],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.28}},buildingsBelow);
+      addMurciaLayer({id:layerIds[1],type:"fill-extrusion",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-extrusion-color":"#e5e1da","fill-extrusion-height":4.8,"fill-extrusion-base":0,"fill-extrusion-opacity":1,"fill-extrusion-vertical-gradient":true}},firstSymbol);
+      addMurciaLayer({id:layerIds[2],type:"fill-extrusion",source:sourceId,filter:["==",["get","kind"],"roof"],paint:{"fill-extrusion-color":["get","tone"],"fill-extrusion-height":["get","top"],"fill-extrusion-base":4.8,"fill-extrusion-opacity":1,"fill-extrusion-vertical-gradient":true}},firstSymbol);
+      addMurciaLayer({id:layerIds[3],type:"fill-extrusion",source:sourceId,filter:["==",["get","kind"],"ridge"],paint:{"fill-extrusion-color":"#e7e2d9","fill-extrusion-height":6.2,"fill-extrusion-base":6.12,"fill-extrusion-opacity":1}},firstSymbol);
       if (carpaMurciaEditMode && onCarpaMurciaConfigChange) {
         const make = (label:string,symbol:string,color:string) => { const node=document.createElement("button");node.type="button";node.title=label;node.setAttribute("aria-label",label);node.textContent=symbol;node.style.cssText="width:34px;height:34px;border:2px solid white;border-radius:50%;background:"+color+";color:white;font-size:19px;font-weight:800;box-shadow:0 2px 9px #0006;cursor:grab;display:flex;align-items:center;justify-content:center;touch-action:none;";return node; };
         const center=new api.Marker({element:make("Arrastrar para mover la carpa de calle Murcia","✥","#176b91"),draggable:true,anchor:"center"}).setLngLat([lng,lat]).addTo(instance);
