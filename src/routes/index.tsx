@@ -1151,15 +1151,40 @@ function Home() {
     } catch { /* Se cargarán los datos actuales del servidor. */ }
     void cargar();
   }, [cargar]);
-  // D1 no ofrece el canal Realtime de Supabase. Actualizamos los datos
-  // públicos al volver a la pestaña para mantener el directorio al día.
+  // D1 no ofrece el canal Realtime de Supabase. Además de refrescar al
+  // volver a la pestaña, sincronizamos periódicamente los ajustes del mapa:
+  // así las carpas y los puntos recién guardados en administración aparecen
+  // también si la portada permanece abierta en otra pestaña.
   useEffect(() => {
-    const refreshWhenVisible = () => {
-      if (document.visibilityState === "visible") void cargar();
+    let refreshing = false;
+    const refreshMapSettings = async () => {
+      if (refreshing || document.visibilityState !== "visible") return;
+      refreshing = true;
+      try {
+        const response = await fetch("/api/public-data", { cache: "no-store" });
+        if (!response.ok) return;
+        const payload = await response.json() as { site_content?: Array<{ clave: string; valor: string }> };
+        if (Array.isArray(payload.site_content)) {
+          const latest = Object.fromEntries(payload.site_content.map((row) => [row.clave, row.valor]));
+          setSiteContent((current) => ({ ...current, ...latest }));
+        }
+      } catch {
+        // La última configuración válida se mantiene si falla la sincronización.
+      } finally {
+        refreshing = false;
+      }
     };
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") {
+        void cargar();
+        void refreshMapSettings();
+      }
+    };
+    const interval = window.setInterval(() => { void refreshMapSettings(); }, 10000);
     window.addEventListener("focus", refreshWhenVisible);
     document.addEventListener("visibilitychange", refreshWhenVisible);
     return () => {
+      window.clearInterval(interval);
       window.removeEventListener("focus", refreshWhenVisible);
       document.removeEventListener("visibilitychange", refreshWhenVisible);
     };
