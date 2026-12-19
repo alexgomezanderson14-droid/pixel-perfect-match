@@ -173,7 +173,6 @@ function applyFestAlfasCartography(map: any) {
           "fill-extrusion-height": ["coalesce",
             ["to-number", ["get", "render_height"]],
             ["to-number", ["get", "height"]],
-            ["*", ["to-number", ["get", "render_min_height"], 0], 0],
             ["*", ["to-number", ["get", "levels"], 2], 3.1],
             6.4],
           "fill-extrusion-base": ["coalesce",
