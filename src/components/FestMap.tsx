@@ -174,6 +174,8 @@ export default function FestMap({
   carpaConfig,
   carpaEditMode = false,
   onCarpaConfigChange,
+  initialCenter,
+  initialZoom,
 }: {
   lugares: Lugar[];
   focusId?: string | null;
@@ -185,6 +187,8 @@ export default function FestMap({
   carpaConfig?: { lat?: number; lng?: number; rotation?: number; width?: number; length?: number };
   carpaEditMode?: boolean;
   onCarpaConfigChange?: (next: { lat: number; lng: number; rotation: number }) => void;
+  initialCenter?: [number, number];
+  initialZoom?: number;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const [mapReady, setMapReady] = useState(false);
@@ -216,8 +220,8 @@ export default function FestMap({
         // Estilo vectorial sin API key: permite colocar los edificios debajo
         // de nombres, plazas, colegios, paradas y puntos de interés.
         style: "https://tiles.openfreemap.org/styles/positron",
-        center: [-0.103, 38.580],
-        zoom: window.matchMedia("(max-width: 639px)").matches ? 14.7 : 15.0,
+        center: initialCenter || [-0.103, 38.580],
+        zoom: initialZoom ?? (window.matchMedia("(max-width: 639px)").matches ? 14.7 : 15.0),
         pitch: 0,
         bearing: 0,
         maxPitch: 0,
