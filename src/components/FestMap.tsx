@@ -503,6 +503,21 @@ export default function FestMap({
       return [centerLng + rx / (111320 * cosLat), centerLat + ry / 110540];
     };
     const closeRing = (points: number[][]) => [...points, points[0]!];
+    // Redondeo geométrico del perímetro para que el halo siga las siluetas
+    // sin esquinas en punta. La cubierta conserva sus paños rectos originales.
+    const roundedRect = (cx:number,cy:number,width:number,length:number,radius=1.35,steps=5) => {
+      const r=Math.min(radius,width/2-0.01,length/2-0.01);
+      const corners=[
+        {x:cx+width/2-r,y:cy-length/2+r,start:-90},
+        {x:cx+width/2-r,y:cy+length/2-r,start:0},
+        {x:cx-width/2+r,y:cy+length/2-r,start:90},
+        {x:cx-width/2+r,y:cy-length/2+r,start:180},
+      ];
+      return corners.flatMap(c=>Array.from({length:steps+1},(_,i)=>{
+        const angle=(c.start+i*90/steps)*Math.PI/180;
+        return [c.x+r*Math.cos(angle),c.y+r*Math.sin(angle)];
+      }));
+    };
     const rect = (cx: number, cy: number, width: number, length: number) => [
       [cx-width/2,cy-length/2],[cx+width/2,cy-length/2],
       [cx+width/2,cy+length/2],[cx-width/2,cy+length/2],
@@ -558,7 +573,7 @@ export default function FestMap({
     const features = [
       shadow(main,"shadow-soft",3.0,-4.0),shadow(side,"shadow-soft",3.0,-4.0),shadow(entrance,"shadow-soft",3.0,-4.0),
       shadow(main,"shadow",1.3,-1.8),shadow(side,"shadow",1.3,-1.8),shadow(entrance,"shadow",1.3,-1.8),
-      polygon("halo",main),polygon("halo",side),polygon("halo",entrance),
+      polygon("halo",roundedRect(0,0,mainWidth,mainLength,1.8)),polygon("halo",roundedRect(sideCenterX,sideCenterY,sideWidth,sideLength,1.2)),polygon("halo",roundedRect(0,entranceCenterY,entranceWidth,entranceLength,1.1)),
       ...wallStrips(main),...wallStrips(side),...wallStrips(entrance),
       ...roofBands(main,"main"),...roofBands(side,"side"),...entranceRoof,
       shadow(rect(0,0,0.8,mainLength+0.8),"shadow",0.35,-0.45),
@@ -705,6 +720,19 @@ export default function FestMap({
       const cosLat = Math.cos(lat * Math.PI / 180);
       const geo = (x:number,y:number) => { const rx=x*Math.cos(angle)-y*Math.sin(angle), ry=x*Math.sin(angle)+y*Math.cos(angle); return [lng+rx/(111320*cosLat),lat+ry/110540]; };
       const ring = [[-width/2,-length/2],[width/2,-length/2],[width/2,length/2],[-width/2,length/2]];
+      const roundedRing = (radius=1.5,steps=5) => {
+        const r=Math.min(radius,width/2-0.01,length/2-0.01);
+        const corners=[
+          {x:width/2-r,y:-length/2+r,start:-90},
+          {x:width/2-r,y:length/2-r,start:0},
+          {x:-width/2+r,y:length/2-r,start:90},
+          {x:-width/2+r,y:-length/2+r,start:180},
+        ];
+        return corners.flatMap(c=>Array.from({length:steps+1},(_,i)=>{
+          const a=(c.start+i*90/steps)*Math.PI/180;
+          return [c.x+r*Math.cos(a),c.y+r*Math.sin(a)];
+        }));
+      };
       const close = (pts:number[][]) => [...pts,pts[0]!];
       const feature = (kind:string,pts:number[][],extra:Record<string,any>={}) => ({type:"Feature",properties:{kind,...extra},geometry:{type:"Polygon",coordinates:[close(pts.map(([x,y])=>geo(x,y)))]}});
       const centerY=0;
@@ -715,7 +743,7 @@ export default function FestMap({
         feature("roof",[[0,-length/2+ridgeLift],[width/2,-length/2],[width/2,length/2],[0,length/2+ridgeLift]],{tone:"#ded6ca"}),
       ];
       const features = [
-        feature("halo",ring),
+        feature("halo",roundedRing(1.7)),
         feature("shadow",ring.map(([x,y])=>[x+2.6,y-3.4])),
         ...wallStrips,...roofBands,
         feature("ridge",[[-0.16,-length/2],[0.16,-length/2],[0.16,length/2],[-0.16,length/2]],{top:6.12}),
@@ -726,10 +754,10 @@ export default function FestMap({
       else instance.addSource(sourceId,{type:"geojson",data:murciaCollection});
       // Igual que la carpa principal: encima de las calles y detrás de edificios.
       const addMurciaLayer=(layer:any)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer);};
-       addMurciaLayer({id:layerIds[0],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#ff4fa3","line-width":46,"line-blur":25,"line-opacity":0.22}});
-       addMurciaLayer({id:layerIds[1],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#865bff","line-width":34,"line-blur":19,"line-opacity":0.27}});
-       addMurciaLayer({id:layerIds[2],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#35d9e8","line-width":23,"line-blur":13,"line-opacity":0.31}});
-       addMurciaLayer({id:layerIds[3],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#fff0a8","line-width":2.2,"line-blur":2.2,"line-opacity":0.48}});
+       addMurciaLayer({id:layerIds[0],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#ff4fa3","line-width":54,"line-blur":34,"line-opacity":0.17,"line-join":"round","line-cap":"round"}});
+       addMurciaLayer({id:layerIds[1],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#865bff","line-width":42,"line-blur":28,"line-opacity":0.21,"line-join":"round","line-cap":"round"}});
+       addMurciaLayer({id:layerIds[2],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#35d9e8","line-width":30,"line-blur":21,"line-opacity":0.20,"line-join":"round","line-cap":"round"}});
+       addMurciaLayer({id:layerIds[3],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#fff0a8","line-width":1.1,"line-blur":4.5,"line-opacity":0.18,"line-join":"round","line-cap":"round"}});
        addMurciaLayer({id:layerIds[4],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.24}});
        addMurciaLayer({id:layerIds[5],type:"fill",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-color":"#d9d0c4","fill-outline-color":"#c7b9a8","fill-opacity":1}});
        addMurciaLayer({id:layerIds[6],type:"fill",source:sourceId,filter:["==",["get","kind"],"roof"],paint:{"fill-color":["get","tone"],"fill-outline-color":"#e4ddd3","fill-opacity":1}});
