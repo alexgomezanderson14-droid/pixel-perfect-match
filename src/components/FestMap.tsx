@@ -347,7 +347,7 @@ export default function FestMap({
       const instance = new api.Map({
         container: el.current,
         style: "https://tiles.openfreemap.org/styles/positron",
-        center: initialCenter || [-0.103, 38.580],
+        // Centro de referencia de la zona festera: Plaça Major, junto a la iglesia de Sant Josep.\n        center: initialCenter || [-0.10248, 38.58016],
         zoom: Math.max(cameraMinZoom, initialZoom ?? (window.matchMedia("(max-width: 639px)").matches ? 14.7 : 15.0)),
         pitch: 0,
         bearing: 0,
