@@ -53,7 +53,7 @@ export default function AddPenyaEventForm({ penyaId, penyaName, onClose, onSaved
       const imagePath = (await uploadPublicPhoto({ data: fd })).url;
 
       const imageUrl = imagePath;
-      const response = await fetch("/api/events/proposals", { method:"POST", headers:{ "content-type":"application/json", "authorization":"Bearer "+sessionData.session.access_token }, credentials:"same-origin", body:JSON.stringify({ penya_id:penyaId, titulo:titulo.trim(), descripcion:descripcion.trim(), dia, hora:hora.trim(), lugar:lugar.trim(), imagen_url:imageUrl }) });
+      const response = await fetch("/api/events/proposals", { method:"POST", headers:{ "content-type":"application/json", "authorization":"Bearer "+sessionData.session.access_token, "apikey":import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY }, credentials:"same-origin", body:JSON.stringify({ penya_id:penyaId, titulo:titulo.trim(), descripcion:descripcion.trim(), dia, hora:hora.trim(), lugar:lugar.trim(), imagen_url:imageUrl }) });
       const result = await response.json().catch(()=>null) as {error?:string}|null;
       if (!response.ok) throw new Error(result?.error || "No se ha podido enviar el evento.");
 
