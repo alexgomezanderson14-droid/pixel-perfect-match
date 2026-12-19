@@ -380,32 +380,53 @@ export default function FestMap({
         element.addEventListener("mouseleave", () => { marker.setOffset([0, 0]); element.style.zIndex = ""; element.style.filter = ""; });
       } else {
         const categoryLabel: Record<string, string> = { actuacion: "Actuación", evento: "Evento", recinto: "Recinto", servicio: "Servicio", bano: "Baños públicos", emergencia: "Emergencias", agua: "Punto de agua", parking: "Aparcamiento", accesibilidad: "Accesibilidad", informacion: "Información", personalizado: "Punto personalizado" };
-        const popupHtml = `${l.foto ? `<img src="${esc(l.foto)}" alt="" style="width:180px;height:110px;object-fit:cover;border-radius:10px;margin-bottom:6px"/>` : ""}<small>${categoryLabel[l.categoria] || "Punto de interés"}</small><br/><strong>${esc(l.nombre)}</strong>${l.descripcion ? `<br/><span>${esc(l.descripcion)}</span>` : ""}${l.dia ? `<br/><small>${esc(l.dia)}${l.hora ? " · " + esc(l.hora) : ""}</small>` : ""}${l.detalleId ? `<br/><button type="button" data-detail-id="${esc(l.detalleId)}" class="fest-popup-detail">Ver actividad</button>` : ""}`;
-        const popup = new api.Popup({ offset: 18, closeButton: true, maxWidth: "280px" }).setHTML(popupHtml);
+        const category = categoryLabel[l.categoria] || "Punto de interés";
+        const popupHtml = `<article style="width:100%;overflow:hidden;border-radius:21px;background:#fff;color:#173f52;font-family:inherit;">
+          <header style="position:relative;padding:16px 48px 14px 16px;background:linear-gradient(125deg,#173f52 0%,#285d68 72%,#527b72 140%);color:#fff;">
+            <div style="font-size:9px;font-weight:850;letter-spacing:.16em;text-transform:uppercase;color:#ffffffb8;">${esc(category)}</div>
+            <div style="margin-top:5px;font-size:19px;font-weight:900;letter-spacing:-.035em;line-height:1.12;">${esc(l.nombre)}</div>
+          </header>
+          <div style="padding:13px 14px 14px;">
+            ${l.foto ? `<img src="${esc(l.foto)}" alt="" style="display:block;width:100%;max-height:142px;object-fit:cover;border-radius:13px;margin:0 0 10px"/>` : ""}
+            ${l.descripcion ? `<p style="margin:0;color:#52666b;font-size:12px;line-height:1.5;">${esc(l.descripcion)}</p>` : ""}
+            ${l.dia ? `<div style="margin-top:10px;padding:9px 10px;border-radius:12px;background:#f2f6f3;color:#52666b;font-size:11px;font-weight:750;">${esc(l.dia)}${l.hora ? " · " + esc(l.hora) : ""}</div>` : ""}
+            ${l.detalleId ? `<button type="button" data-detail-id="${esc(l.detalleId)}" style="display:inline-flex;align-items:center;justify-content:center;margin-top:12px;padding:9px 14px;border:0;border-radius:999px;background:#173f52;color:#fff;font-size:11px;font-weight:850;cursor:pointer;">Ver actividad <span style="margin-left:5px;">→</span></button>` : ""}
+          </div>
+        </article>`;
+        const popup = new api.Popup({ offset: 18, closeButton: true, maxWidth: "310px", className: "fest-map-object-popup" }).setHTML(popupHtml);
         marker.setPopup(popup);
         popup.on("open", () => {
           const root = popup.getElement() as HTMLElement | null;
           const popupContent = root?.querySelector(".maplibregl-popup-content") as HTMLElement | null;
           if (popupContent) {
-            popupContent.style.padding = "10px 12px";
-            popupContent.style.borderRadius = "22px";
-            popupContent.style.background = "#ffffff";
-            popupContent.style.overflow = "hidden";
-            popupContent.style.boxShadow = "0 14px 38px rgba(20,45,54,.20), 0 3px 9px rgba(20,45,54,.09)";
-            popupContent.style.border = "1px solid rgba(220,229,225,.9)";
+            popupContent.style.setProperty("padding", "0", "important");
+            popupContent.style.setProperty("border-radius", "23px", "important");
+            popupContent.style.setProperty("background", "transparent", "important");
+            popupContent.style.setProperty("overflow", "visible", "important");
+            popupContent.style.setProperty("box-shadow", "0 16px 44px rgba(20,45,54,.24), 0 3px 10px rgba(20,45,54,.10)", "important");
+            popupContent.style.setProperty("border", "1px solid rgba(220,229,225,.95)", "important");
           }
           const close = root?.querySelector(".maplibregl-popup-close-button") as HTMLButtonElement | null;
           if (close) {
-            close.style.top = "5px";
-            close.style.right = "6px";
-            close.style.width = "25px";
-            close.style.height = "25px";
-            close.style.border = "0";
-            close.style.borderRadius = "50%";
-            close.style.background = "#edf3f0";
-            close.style.color = "#31545d";
-            close.style.fontSize = "18px";
-            close.style.lineHeight = "23px";
+            close.style.setProperty("position", "absolute", "important");
+            close.style.setProperty("z-index", "5", "important");
+            close.style.setProperty("top", "12px", "important");
+            close.style.setProperty("right", "12px", "important");
+            close.style.setProperty("float", "none", "important");
+            close.style.setProperty("display", "flex", "important");
+            close.style.setProperty("align-items", "center", "important");
+            close.style.setProperty("justify-content", "center", "important");
+            close.style.setProperty("width", "27px", "important");
+            close.style.setProperty("height", "27px", "important");
+            close.style.setProperty("padding", "0", "important");
+            close.style.setProperty("border", "1px solid rgba(255,255,255,.45)", "important");
+            close.style.setProperty("border-radius", "50%", "important");
+            close.style.setProperty("background", "rgba(255,255,255,.17)", "important");
+            close.style.setProperty("color", "#fff", "important");
+            close.style.setProperty("font-size", "20px", "important");
+            close.style.setProperty("line-height", "1", "important");
+            close.style.setProperty("text-align", "center", "important");
+            close.style.setProperty("backdrop-filter", "blur(8px)", "important");
           }
           const button = root?.querySelector("[data-detail-id]") as HTMLButtonElement | null;
           button?.addEventListener("click", () => itemClickRef.current?.(l.detalleId!));
