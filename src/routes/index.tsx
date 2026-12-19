@@ -494,7 +494,17 @@ function Home() {
   const [mapFullscreen, setMapFullscreen] = useState(false);
   const [mapShouldLoad, setMapShouldLoad] = useState(false);
   const mapViewportRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => { window.scrollTo({ top: 0, behavior: "auto" }); }, [currentPage, mapFullscreen]);
+  const mapScrollPositionRef = useRef<number | null>(null);
+  useEffect(() => { window.scrollTo({ top: 0, behavior: "auto" }); }, [currentPage]);
+  useEffect(() => {
+    if (mapFullscreen || mapScrollPositionRef.current === null) return;
+    const savedScrollPosition = mapScrollPositionRef.current;
+    const frame = window.requestAnimationFrame(() => {
+      window.scrollTo({ top: savedScrollPosition, behavior: "auto" });
+      mapScrollPositionRef.current = null;
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [mapFullscreen]);
   useEffect(() => {
     if (currentPage !== "noticias" || noticiaSeleccionada) return;
     const frame = window.requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "auto" }));
@@ -1640,8 +1650,12 @@ function Home() {
               </div>
               {penyes.some((p)=>p.lat==null||p.lng==null)||actos.some((a)=>a.lat==null||a.lng==null)||eventos.some((e)=>e.lat==null||e.lng==null) ? <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900">Algunas peñas o actividades no aparecen en el mapa porque todavía no tienen coordenadas exactas verificadas. No se han inventado ubicaciones.</p> : null}
             </div>}
-            {!mapFullscreen && <div ref={mapViewportRef} className="relative h-[390px] overflow-hidden rounded-[1.25rem] sm:h-[500px] sm:rounded-[1.5rem] md:h-[600px]">
-              <button type="button" onClick={() => setMapFullscreen(true)} aria-label="Ampliar mapa a pantalla completa" className="absolute left-3 top-3 z-[1200] rounded-full border border-white/70 bg-white/95 px-4 py-2 text-sm font-bold text-[#173f52] shadow-lg">⛶ Pantalla completa</button>
+            <div ref={mapViewportRef} className={mapFullscreen ? "fixed inset-0 z-[99999] h-[100dvh] w-screen overflow-hidden bg-[#f3eee6]" : "relative h-[390px] overflow-hidden rounded-[1.25rem] sm:h-[500px] sm:rounded-[1.5rem] md:h-[600px] sm:rounded-[1.5rem]"}>
+              {!mapFullscreen ? (
+                <button type="button" onClick={() => { mapScrollPositionRef.current = window.scrollY; setMapFullscreen(true); }} aria-label="Ampliar mapa a pantalla completa" className="absolute left-3 top-3 z-[1200] rounded-full border border-white/70 bg-white/95 px-4 py-2 text-sm font-bold text-[#173f52] shadow-lg">⛶ Pantalla completa</button>
+              ) : (
+                <button type="button" onClick={() => setMapFullscreen(false)} className="absolute left-4 top-[max(1rem,env(safe-area-inset-top))] z-[100000] rounded-full border border-white bg-white px-5 py-3 text-sm font-bold text-[#173f52] shadow-xl">✕ Cerrar mapa</button>
+              )}
               <ClientOnly fallback={<div className="h-full animate-pulse bg-muted" />}>
                 <Suspense fallback={<div className="h-full animate-pulse bg-muted" />}>
                   {mapShouldLoad ? <FestMap lugares={visibles} carpaEnabled={siteContent["carpa_mapa_activa"] === "true"} carpaConfig={{lat:Number(siteContent["carpa_lat"]||38.580445),lng:Number(siteContent["carpa_lng"]||-0.102545),rotation:Number(siteContent["carpa_rotation"]||0),width:Number(siteContent["carpa_width"]||20),length:Number(siteContent["carpa_length"]||50)}} carpaMurciaEnabled={carpaMurciaConfig.enabled===true} carpaMurciaConfig={carpaMurciaConfig} carpaUpcomingEvent={carpaUpcomingEvent} focusId={focus} onPenyaClick={(id) => { setPenyaDetailFullscreen(false); setMapPenyaPreview(true); setSelectedPenya(penyes.find((p) => String(p.id) === String(id)) ?? null); }} onItemClick={(id)=>{setCurrentPage("eventos");setFilterDay("all");setFilterCategory(id.startsWith("acto-")?"actuaciones":"penyes");window.scrollTo({top:0,behavior:"smooth"});}} /> : <div className="h-full animate-pulse bg-gradient-to-br from-[#e8efed] to-[#d5e1df]" aria-label="El mapa se cargará al acercarte" />}
@@ -1927,18 +1941,6 @@ function Home() {
       </main>}
 
 
-      {mapFullscreen && typeof document !== "undefined" && createPortal(
-        <div role="dialog" aria-modal="true" aria-label="Mapa a pantalla completa" className="fixed inset-0 z-[99999] h-[100dvh] w-screen overflow-hidden bg-[#f3eee6]">
-          <div className="absolute inset-0">
-            <ClientOnly fallback={<div className="h-full w-full animate-pulse bg-muted" />}>
-              <Suspense fallback={<div className="h-full w-full animate-pulse bg-muted" />}>
-                <FestMap lugares={visibles} focusId={focus} onPenyaClick={(id) => { setMapFullscreen(false); setPenyaDetailFullscreen(false); setMapPenyaPreview(true); setSelectedPenya(penyes.find((p) => String(p.id) === String(id)) ?? null); }} onItemClick={(id)=>{setMapFullscreen(false);setCurrentPage("eventos");setFilterDay("all");setFilterCategory(id.startsWith("acto-")?"actuaciones":"penyes");window.scrollTo({top:0,behavior:"smooth"});}} />
-              </Suspense>
-            </ClientOnly>
-          </div>
-          <button type="button" onClick={() => setMapFullscreen(false)} className="absolute left-4 top-[max(1rem,env(safe-area-inset-top))] z-[100000] rounded-full border border-white bg-white px-5 py-3 text-sm font-bold text-[#173f52] shadow-xl">✕ Cerrar mapa</button>
-        </div>, document.body
-      )}
       {<footer className="space-y-4 px-5 pb-32 text-center text-sm text-muted-foreground">
         <p>PENYERA · {new Date().getFullYear()}</p>
         <button onClick={() => void shareWebsite()} className="glass-btn rounded-full px-6 py-3 font-bold text-primary">↗ Compartir la web</button>
