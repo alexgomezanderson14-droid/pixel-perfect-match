@@ -55,9 +55,17 @@ jobs:
             echo "Añade los cuatro secretos requeridos en Settings → Secrets and variables → Actions. No se ha desplegado nada."
             exit 1
           fi
+          if [ "${#FESTALFAS_ADMIN_PASSWORD}" -lt 16 ]; then
+            echo "::error::FESTALFAS_ADMIN_PASSWORD debe tener al menos 16 caracteres."
+            exit 1
+          fi
+          if [ "${#FESTALFAS_SESSION_SECRET}" -lt 32 ]; then
+            echo "::error::FESTALFAS_SESSION_SECRET debe tener al menos 32 caracteres."
+            exit 1
+          fi
       - name: Install dependencies
         run: bun install --frozen-lockfile
-      - name: Build with the real Supabase project configuration
+      - name: Build the Cloudflare preview app
         run: bun run build
       - name: Deploy only the preview Worker
         uses: cloudflare/wrangler-action@v3
