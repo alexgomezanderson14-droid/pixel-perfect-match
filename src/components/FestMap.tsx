@@ -479,7 +479,6 @@ export default function FestMap({
       for(const [start,end,sideName] of [[west,mid,"left"],[mid,east,"right"]] as [number,number,string][]) {
         for(let i=0;i<segments;i++) {
           const x0=start+(end-start)*i/segments, x1=start+(end-start)*(i+1)/segments;
-          const progress=(i+1)/segments;
           const toneBase=sideName==="left"?"#fffefa":"#f1eee8";
           const feature=polygon("roof",[[x0,south],[x1,south],[x1,north],[x0,north]]);
           feature.properties={...feature.properties,tone:i%2===0?toneBase:(sideName==="left"?"#faf7f1":"#ece8e1"),part:prefix};
@@ -649,7 +648,6 @@ export default function FestMap({
       for(const [start,end,tone] of [[-width/2,0,"#fffefa"],[0,width/2,"#f1eee8"]] as [number,number,string][]) {
         for(let i=0;i<14;i++) {
           const x0=start+(end-start)*i/14,x1=start+(end-start)*(i+1)/14;
-          const progress=(i+1)/14;
           const shade=i%2===0?tone:(start<0?"#faf7f1":"#ece8e1");
           roofBands.push(feature("roof",[[x0,-length/2],[x1,-length/2],[x1,length/2],[x0,length/2]],{tone:shade}));
         }
