@@ -496,15 +496,27 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
         ? "INSERT INTO eventos (id,penya_id,titulo,descripcion,dia,hora,lugar,lat,lng,imagen_url,publicado) VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET penya_id=excluded.penya_id,titulo=excluded.titulo,descripcion=excluded.descripcion,dia=excluded.dia,hora=excluded.hora,lugar=excluded.lugar,lat=excluded.lat,lng=excluded.lng,imagen_url=excluded.imagen_url,publicado=excluded.publicado"
         : "INSERT INTO actos (id,dia,hora,titulo,descripcion,tipo,lugar,lat,lng,imagen_url,publicado) VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET dia=excluded.dia,hora=excluded.hora,titulo=excluded.titulo,descripcion=excluded.descripcion,tipo=excluded.tipo,lugar=excluded.lugar,lat=excluded.lat,lng=excluded.lng,imagen_url=excluded.imagen_url,publicado=excluded.publicado";
       await env.DB.prepare(sql).bind(...values).run();
-      return jsonResponse({ok:true,id});
+      const saved = await env.DB.prepare("SELECT id,titulo,dia,hora,descripcion,publicado FROM "+table+" WHERE id=? LIMIT 1").bind(id).first<{id:string;titulo:string;dia:string;hora:string;descripcion:string;publicado:number}>();
+      if (!saved || saved.titulo !== String(item.titulo) || saved.dia !== String(item.dia) || saved.hora !== String(item.hora??"") || saved.descripcion !== String(item.descripcion??"") || Number(saved.publicado) !== (item.publicado?1:0)) {
+        console.error("[admin event write] Read-after-write verification failed", table, id);
+        return jsonResponse({error:"Cloudflare no ha confirmado el guardado del evento. Vuelve a intentarlo."},503);
+      }
+      return jsonResponse({ok:true,verified:true,id});
     }
     if (action === "delete-event" || action === "delete-act" || action === "approve-event") {
       const id = String(body.id ?? "");
       if (!id) return jsonResponse({error:"Falta el identificador."},400);
       const table = action === "delete-act" ? "actos" : "eventos";
-      if (action === "approve-event") await env.DB.prepare("UPDATE eventos SET publicado=1 WHERE id=?").bind(id).run();
-      else await env.DB.prepare("DELETE FROM " + table + " WHERE id=?").bind(id).run();
-      return jsonResponse({ok:true});
+      if (action === "approve-event") {
+        await env.DB.prepare("UPDATE eventos SET publicado=1 WHERE id=?").bind(id).run();
+        const approved = await env.DB.prepare("SELECT publicado FROM eventos WHERE id=? LIMIT 1").bind(id).first<{publicado:number}>();
+        if (!approved || Number(approved.publicado) !== 1) return jsonResponse({error:"Cloudflare no ha confirmado la publicación del evento."},503);
+      } else {
+        await env.DB.prepare("DELETE FROM " + table + " WHERE id=?").bind(id).run();
+        const remaining = await env.DB.prepare("SELECT id FROM " + table + " WHERE id=? LIMIT 1").bind(id).first<{id:string}>();
+        if (remaining) return jsonResponse({error:"Cloudflare no ha confirmado la eliminación."},503);
+      }
+      return jsonResponse({ok:true,verified:true});
     }
     return jsonResponse({error:"Operación no reconocida."},400);
   } catch (error) {
