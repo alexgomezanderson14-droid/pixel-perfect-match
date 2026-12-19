@@ -346,6 +346,36 @@ export default function FestMap({
       instance.addControl(new api.NavigationControl({ visualizePitch: false }), "top-right");
       instance.on("load", () => {
         if (cancelled || !map.current) return;
+        // Relieve real del terreno mediante teselas DEM Terrarium. Se solicita
+        // únicamente la tesela necesaria para la cámara actual.
+        try {
+          if (!instance.getSource("penyera-terrain-dem")) {
+            instance.addSource("penyera-terrain-dem", {
+              type: "raster-dem",
+              tiles: ["https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png"],
+              tileSize: 256,
+              encoding: "terrarium",
+              maxzoom: 15,
+              attribution: "Terrain data © AWS Terrain Tiles",
+            });
+          }
+          if (!instance.getLayer("penyera-terrain-hillshade")) {
+            instance.addLayer({
+              id: "penyera-terrain-hillshade",
+              type: "hillshade",
+              source: "penyera-terrain-dem",
+              paint: {
+                "hillshade-exaggeration": 0.28,
+                "hillshade-shadow-color": "#77766e",
+                "hillshade-highlight-color": "#fffdf6",
+                "hillshade-illumination-direction": 335,
+              },
+            }, instance.getStyle().layers?.find((layer: any) => layer.type === "fill")?.id);
+          }
+          instance.setTerrain({ source: "penyera-terrain-dem", exaggeration: 1.25 });
+        } catch (error) {
+          console.warn("No se pudo activar el relieve del terreno; se mantiene el mapa base.", error);
+        }
         // La creación de marcadores no puede depender de que una capa decorativa
         // o una tesela vectorial externa esté disponible. Si falla una mejora
         // cartográfica, el mapa y todos sus puntos deben seguir apareciendo.
@@ -658,7 +688,7 @@ export default function FestMap({
     const add=(layer:any)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer);};
     add({id:layerIds[0],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow-soft"],paint:{"fill-color":"#655b50","fill-opacity":0.18}});
     add({id:layerIds[1],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.30}});
-    add({id:layerIds[2],type:"fill",source:sourceId,filter:["in",["get","kind"],["literal",["wall-main","wall-side","wall-entrance"]]],paint:{"fill-color":"#e5e1da","fill-opacity":1,"fill-outline-color":"#c9c3ba"}});
+    add({id:layerIds[2],type:"fill-extrusion",source:sourceId,filter:["in",["get","kind"],["literal",["wall-main","wall-side","wall-entrance"]]],paint:{"fill-extrusion-color":"#e5e1da","fill-extrusion-height":4.8,"fill-extrusion-base":0,"fill-extrusion-opacity":1,"fill-extrusion-vertical-gradient":true}});
     add({id:layerIds[3],type:"fill",source:sourceId,filter:["in",["get","kind"],["literal",["main-left","main-right","side-left","side-right","entrance-front","entrance-right","entrance-back","entrance-left"]]],paint:{"fill-color":["match",["get","kind"],"main-left","#fffefa","main-right","#f1eee8","side-left","#fffefa","side-right","#f1eee8","entrance-front","#fffefa","entrance-right","#f3f0e9","entrance-back","#faf8f3","entrance-left","#eeeae3","#fffefa"],"fill-outline-color":"#d4d0c8","fill-opacity":1}});
     add({id:layerIds[4],type:"line",source:sourceId,filter:["in",["get","kind"],["literal",["ridge-main","ridge-side","ridge-entrance"]]],paint:{"line-color":"#c3beb5","line-width":1.6,"line-opacity":0.95}});
     if (!(instance as any).__penyeraCarpaEvents) {
@@ -778,7 +808,7 @@ export default function FestMap({
       else instance.addSource(sourceId,{type:"geojson",data:murciaCollection});
       const addMurciaLayer=(layer:any)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer);};
       addMurciaLayer({id:layerIds[0],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.28}});
-      addMurciaLayer({id:layerIds[1],type:"fill",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-color":"#e5e1da","fill-outline-color":"#c9c3ba"}});
+      addMurciaLayer({id:layerIds[1],type:"fill-extrusion",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-extrusion-color":"#e5e1da","fill-extrusion-height":4.8,"fill-extrusion-base":0,"fill-extrusion-opacity":1,"fill-extrusion-vertical-gradient":true}});
       addMurciaLayer({id:layerIds[2],type:"fill",source:sourceId,filter:["in",["get","kind"],["literal",["left","right"]]],paint:{"fill-color":["match",["get","kind"],"left","#fffefa","#f1eee8"],"fill-outline-color":"#d4d0c8"}});
       addMurciaLayer({id:layerIds[3],type:"line",source:sourceId,filter:["==",["get","kind"],"ridge"],paint:{"line-color":"#c3beb5","line-width":1.6}});
       if (carpaMurciaEditMode && onCarpaMurciaConfigChange) {
