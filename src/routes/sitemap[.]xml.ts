@@ -9,7 +9,7 @@ const pages = [
 ];
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${pages.map(({ path, priority, changefreq }) => `  <url><loc>https://festalfas-preview.gomezandersonalex.workers.dev${path}</loc><changefreq>${changefreq}</changefreq><priority>${priority}</priority></url>`).join("\n")}
+${pages.map(({ path, priority, changefreq }) => `  <url><loc>https://festalfas-preview.penyera.workers.dev${path}</loc><changefreq>${changefreq}</changefreq><priority>${priority}</priority></url>`).join("\n")}
 </urlset>`;
 
 export const Route = createFileRoute("/sitemap.xml")({
