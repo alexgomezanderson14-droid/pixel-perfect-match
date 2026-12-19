@@ -95,10 +95,10 @@ return <main className="admin-workspace min-h-screen w-full overflow-x-hidden pa
     <label className="space-y-1 text-xs font-bold">Anchura principal · metros<input className={field} type="number" min="8" max="35" step="1" value={content["carpa_width"]||"20"} onChange={e=>setContent({...content,carpa_width:e.target.value})}/></label>
     <label className="space-y-1 text-xs font-bold">Longitud principal · metros<input className={field} type="number" min="15" max="75" step="1" value={content["carpa_length"]||"50"} onChange={e=>setContent({...content,carpa_length:e.target.value})}/></label>
   </div>
-  <p className="mt-3 text-xs text-muted-foreground">En el mapa de ajuste, haz clic en el punto que será el centro del conjunto. La carpa se dibuja encima de las capas del mapa y permanece anclada a esas coordenadas al mover o ampliar la vista.</p>
+  <p className="mt-3 text-xs text-muted-foreground">En el mapa, arrastra el control azul del centro para mover toda la instalación. Arrastra el control naranja exterior para girarla. No necesitas introducir coordenadas ni grados manualmente; los campos siguen disponibles para ajustes precisos.</p>
   <div className="mt-3 h-72 overflow-hidden rounded-2xl border border-border/70">
     <ClientOnly fallback={<div className="h-full animate-pulse bg-muted"/>}><Suspense fallback={<div className="h-full animate-pulse bg-muted"/>}>
-      <FestMap lugares={[]} carpaEnabled={true} carpaConfig={{lat:Number(content["carpa_lat"]||38.580445),lng:Number(content["carpa_lng"]||-0.102545),rotation:Number(content["carpa_rotation"]||0),width:Number(content["carpa_width"]||20),length:Number(content["carpa_length"]||50)}} onPick={(lat,lng)=>setContent(current=>({...current,carpa_lat:lat.toFixed(6),carpa_lng:lng.toFixed(6)}))}/>
+      <FestMap lugares={[]} carpaEnabled={true} carpaEditMode={true} carpaConfig={{lat:Number(content["carpa_lat"]||38.580445),lng:Number(content["carpa_lng"]||-0.102545),rotation:Number(content["carpa_rotation"]||0),width:Number(content["carpa_width"]||20),length:Number(content["carpa_length"]||50)}} onCarpaConfigChange={({lat,lng,rotation})=>setContent(current=>({...current,carpa_lat:lat.toFixed(6),carpa_lng:lng.toFixed(6),carpa_rotation:String(rotation)}))}/>
     </Suspense></ClientOnly>
   </div>
   <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
