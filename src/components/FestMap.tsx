@@ -264,7 +264,22 @@ export default function FestMap({
         addOfficialStreetLabels(instance);
         setMapReady(true);
       });
-      instance.on("click", (event: any) => pickRef.current?.(event.lngLat.lat, event.lngLat.lng));
+      instance.on("click", (event: any) => {
+        // En modo edición, los clics sobre marcadores o cubiertas son
+        // interacciones con esos elementos, nunca una nueva orden de ubicación.
+        const target = event.originalEvent?.target as HTMLElement | null;
+        if (target?.closest(".maplibregl-marker")) return;
+        const overlayLayers = [
+          "penyera-carpa-roofs",
+          "penyera-carpa-murcia-roof",
+          "penyera-carpa-murcia-walls",
+        ].filter((id) => instance.getLayer(id));
+        if (overlayLayers.length) {
+          const hits = instance.queryRenderedFeatures(event.point, { layers: overlayLayers });
+          if (hits.length) return;
+        }
+        pickRef.current?.(event.lngLat.lat, event.lngLat.lng);
+      });
       resizeObserver = new ResizeObserver(() => {
         if (resizeFrame) return;
         resizeFrame = requestAnimationFrame(() => { resizeFrame = 0; map.current?.resize(); });
