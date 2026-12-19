@@ -373,6 +373,9 @@ export default function FestMap({
         // La creación de marcadores no puede depender de que una capa decorativa
         // o una tesela vectorial externa esté disponible. Si falla una mejora
         // cartográfica, el mapa y todos sus puntos deben seguir apareciendo.
+        // Fijar también el centro al terminar la carga: evita que un estado
+        // inicial anterior o una cámara restaurada deje la vista en l’Albir.
+        instance.jumpTo({ center: initialCenter || [-0.10248, 38.58016], zoom: Math.max(cameraMinZoom, initialZoom ?? (window.matchMedia("(max-width: 639px)").matches ? 14.7 : 15.0)) });
         setMapReady(true);
         try { applyFestAlfasCartography(instance); }
         catch (error) { console.warn("No se pudieron aplicar algunos estilos del mapa; se mantienen los marcadores.", error); }
