@@ -136,19 +136,16 @@ function applyFestAlfasCartography(map: any) {
   });
 }
 
-// Las carpas deben quedar por encima de TODA la red viaria y por debajo
-// de las huellas de edificios y de las etiquetas. Reordenamos el grupo completo
-// justo antes de la primera capa de edificios, sin dejar calles por encima.
+// Prioridad visual: calles y cartografía base abajo; carpas encima;
+// edificios locales y etiquetas por encima. Se mueve cada grupo al final
+// explícitamente para que el orden no dependa de la posición original del estilo.
 function restoreCarpaLayerOrder(map: any) {
   const layers = map.getStyle().layers || [];
-  const carpaLayers = layers.filter((layer: any) => /^penyera-carpa-/.test(layer.id));
-  const firstBuilding = layers.find((layer: any) =>
-    layer.id === "penyera-cv05-buildings-shadow" ||
-    layer.id === "penyera-cv05-buildings-fill"
-  );
-  const before = firstBuilding?.id;
-  [...carpaLayers].reverse().forEach((layer: any) => {
-    if (map.getLayer(layer.id)) map.moveLayer(layer.id, before);
+  layers.filter((layer: any) => /^penyera-carpa-/.test(layer.id)).forEach((layer: any) => {
+    if (map.getLayer(layer.id)) map.moveLayer(layer.id);
+  });
+  ["penyera-cv05-buildings-shadow", "penyera-cv05-buildings-fill"].forEach((id) => {
+    if (map.getLayer(id)) map.moveLayer(id);
   });
   map.getStyle().layers.filter((layer: any) => layer.type === "symbol").forEach((layer: any) => {
     if (map.getLayer(layer.id)) map.moveLayer(layer.id);
@@ -647,7 +644,9 @@ export default function FestMap({
     };
     drawCarpa();
     return () => { instance.off("idle", drawCarpa); };
-  }, [carpaEnabled, carpaEditMode, carpaConfig?.lat, carpaConfig?.lng, carpaConfig?.rotation, carpaConfig?.width, carpaConfig?.length, mapReady]);
+  // Al cambiar los filtros del mapa se reconstruyen las carpas para que
+  // nunca dependan del conjunto de marcadores visibles.
+  }, [carpaEnabled, carpaEditMode, carpaConfig?.lat, carpaConfig?.lng, carpaConfig?.rotation, carpaConfig?.width, carpaConfig?.length, mapReady, lugares]);
 
   useEffect(() => {
     const instance = map.current;
@@ -711,7 +710,7 @@ export default function FestMap({
     };
     draw();
     return () => { instance.off("idle",draw); };
-  }, [carpaMurciaEnabled,carpaMurciaEditMode,carpaMurciaConfig?.lat,carpaMurciaConfig?.lng,carpaMurciaConfig?.rotation,carpaMurciaConfig?.width,carpaMurciaConfig?.length,mapReady]);
+  }, [carpaMurciaEnabled,carpaMurciaEditMode,carpaMurciaConfig?.lat,carpaMurciaConfig?.lng,carpaMurciaConfig?.rotation,carpaMurciaConfig?.width,carpaMurciaConfig?.length,mapReady,lugares]);
 
   useEffect(() => {
     const instance = map.current;
