@@ -54,6 +54,7 @@ export const Route = createFileRoute("/")({
 const cats: Categoria[] = ["penya", "actuacion", "evento", "recinto", "servicio", "bano", "emergencia", "agua", "parking", "accesibilidad", "informacion", "personalizado"];
 const catBg: Record<Categoria, string> = {
   penya: "bg-cat-penya", actuacion: "bg-cat-actuacion", evento: "bg-cat-evento", recinto: "bg-cat-recinto", servicio: "bg-cat-servicio",
+  bano: "bg-cat-servicio", emergencia: "bg-cat-servicio", agua: "bg-cat-servicio", parking: "bg-cat-servicio", accesibilidad: "bg-cat-servicio", informacion: "bg-cat-servicio", personalizado: "bg-cat-servicio",
 };
 
 function fmtDia(d: string) {
