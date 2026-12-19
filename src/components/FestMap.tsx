@@ -494,7 +494,7 @@ export default function FestMap({
       for(const [start,end,sideName] of [[west,mid,"left"],[mid,east,"right"]] as [number,number,string][]) {
         for(let i=0;i<segments;i++) {
           const x0=start+(end-start)*i/segments, x1=start+(end-start)*(i+1)/segments;
-          const toneBase=sideName==="left"?"#fffefa":"#f1eee8";
+          const toneBase=sideName==="left"?"#fffefa":"#e9e3da";
           const feature=polygon("roof",[[x0,south],[x1,south],[x1,north],[x0,north]]);
           feature.properties={...feature.properties,tone:i%2===0?toneBase:(sideName==="left"?"#faf7f1":"#ece8e1"),part:prefix};
           bands.push(feature);
@@ -553,11 +553,6 @@ export default function FestMap({
     }
     // La carpa queda sobre la cartografía de calles, pero por debajo de las
     // huellas y sombras de los edificios para que estos siempre la tapen.
-    const buildingOverlayAnchor = instance.getLayer("penyera-cv05-buildings-shadow")
-      ? "penyera-cv05-buildings-shadow"
-      : instance.getLayer("penyera-cv05-buildings-fill")
-        ? "penyera-cv05-buildings-fill"
-        : instance.getStyle().layers.find((layer:any)=>layer.type==="symbol")?.id;
     const add=(layer:any)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer);};
     add({id:layerIds[0],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow-soft"],paint:{"fill-color":"#655b50","fill-opacity":0.18}});
     add({id:layerIds[1],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.30}});
@@ -666,17 +661,17 @@ export default function FestMap({
       const close = (pts:number[][]) => [...pts,pts[0]!];
       const feature = (kind:string,pts:number[][],extra:Record<string,any>={}) => ({type:"Feature",properties:{kind,...extra},geometry:{type:"Polygon",coordinates:[close(pts.map(([x,y])=>geo(x,y)))]}});
       const centerY=0;
-      const wallStrips=ring.map((a,i)=>{const b=ring[(i+1)%ring.length]!,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,dx=-mx,dy=centerY-my,len=Math.hypot(dx,dy)||1,ix=dx/len*0.28,iy=dy/len*0.28;return feature("wall",[a,b,[b[0]+ix,b[1]+iy],[a[0]+ix,a[1]+iy]]);});
+      const wallStrips=ring.map((a,i)=>{const b=ring[(i+1)%ring.length]!,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,dx=-mx,dy=centerY-my,len=Math.hypot(dx,dy)||1,ix=dx/len*0.65,iy=dy/len*0.65;return feature("wall",[a,b,[b[0]+ix,b[1]+iy],[a[0]+ix,a[1]+iy]]);});
       const roofBands:any[]=[];
       for(const [start,end,tone] of [[-width/2,0,"#fffefa"],[0,width/2,"#f1eee8"]] as [number,number,string][]) {
         for(let i=0;i<14;i++) {
           const x0=start+(end-start)*i/14,x1=start+(end-start)*(i+1)/14;
-          const shade=i%2===0?tone:(start<0?"#faf7f1":"#ece8e1");
+          const shade=i%2===0?tone:(start<0?"#f5f1ea":"#e5dfd6");
           roofBands.push(feature("roof",[[x0,-length/2],[x1,-length/2],[x1,length/2],[x0,length/2]],{tone:shade}));
         }
       }
       const features = [
-        feature("shadow",ring.map(([x,y])=>[x+1.6,y-2.2])),
+        feature("shadow",ring.map(([x,y])=>[x+2.6,y-3.4])),
         ...wallStrips,...roofBands,
         feature("ridge",[[-0.16,-length/2],[0.16,-length/2],[0.16,length/2],[-0.16,length/2]],{top:6.12}),
       ];
@@ -685,11 +680,6 @@ export default function FestMap({
       if(existingMurciaSource)existingMurciaSource.setData(murciaCollection);
       else instance.addSource(sourceId,{type:"geojson",data:murciaCollection});
       // Igual que la carpa principal: encima de las calles y detrás de edificios.
-      const buildingOverlayAnchor=instance.getLayer("penyera-cv05-buildings-shadow")
-        ? "penyera-cv05-buildings-shadow"
-        : instance.getLayer("penyera-cv05-buildings-fill")
-          ? "penyera-cv05-buildings-fill"
-          : instance.getStyle().layers.find((layer:any)=>layer.type==="symbol")?.id;
       const addMurciaLayer=(layer:any)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer);};
       addMurciaLayer({id:layerIds[0],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.24}});
       addMurciaLayer({id:layerIds[1],type:"fill",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-color":"#d9d0c4","fill-outline-color":"#c7b9a8","fill-opacity":1}});
