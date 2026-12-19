@@ -1638,7 +1638,7 @@ function Home() {
         </section>}
         <section id="mapa" className="scroll-mt-24">
           <SectionTitle>Mapa de peñas y fiestas</SectionTitle>
-          <div className="glass grid grid-cols-1 gap-3 rounded-[1.5rem] p-2 sm:gap-4 sm:rounded-[2rem] sm:p-3">
+          <div className={mapFullscreen ? "contents" : "glass grid grid-cols-1 gap-3 rounded-[1.5rem] p-2 sm:gap-4 sm:rounded-[2rem] sm:p-3"}>
             {!mapFullscreen && <div className="space-y-3 p-1 sm:p-2">
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={ui.buscar} aria-label="Buscar en el mapa" className="w-full rounded-full border border-input bg-glass px-4 py-2.5 outline-none focus:ring-2 focus:ring-ring" />
               <div className="flex flex-wrap gap-2">
