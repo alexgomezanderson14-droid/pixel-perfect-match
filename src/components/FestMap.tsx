@@ -325,7 +325,7 @@ export default function FestMap({
         container: el.current,
         style: "https://tiles.openfreemap.org/styles/positron",
         // Vista inicial de l’Alfàs del Pi, sin límites de desplazamiento ni zoom.
-        center: initialCenter || [-0.103, 38.580],
+        center: initialCenter || [Number("-0.10229998737249646"), Number("38.57998426262741")],
         zoom: initialZoom ?? (window.matchMedia("(max-width: 639px)").matches ? 14.7 : 15.0),
         pitch: 0,
         bearing: 0,
