@@ -464,13 +464,13 @@ export default function FestMap({
     const rotation = (Number(carpaConfig?.rotation) || 0) * Math.PI / 180;
     const mainWidth = Math.max(8, Math.min(35, Number(carpaConfig?.width) || 20));
     const mainLength = Math.max(15, Math.min(75, Number(carpaConfig?.length) || 50));
-    // La distribución sigue el croquis: nave principal longitudinal,
-    // anexo estrecho pegado al lateral de la calle y acceso independiente
-    // en el extremo opuesto. Las líneas interiores son las cumbreras.
-    const sideWidth = Math.max(4, mainWidth * 0.28);
-    const sideLength = Math.max(8, mainLength * 0.46);
-    const entranceWidth = Math.max(8, mainWidth * 0.5);
-    const entranceLength = Math.max(8, mainWidth * 0.6);
+    // Proporciones revisadas según la indicación: la nave principal es
+    // claramente la mayor; el anexo lateral tiene más anchura y superficie
+    // que el módulo cuadrado de entrada, que queda como pieza más pequeña.
+    const sideWidth = Math.max(6, mainWidth * 0.46);
+    const sideLength = Math.max(10, mainLength * 0.58);
+    const entranceWidth = Math.max(6, mainWidth * 0.38);
+    const entranceLength = entranceWidth;
     const cosLat = Math.cos(centerLat * Math.PI / 180);
     const geo = ([x, y]: number[]) => {
       const rx = x * Math.cos(rotation) - y * Math.sin(rotation);
