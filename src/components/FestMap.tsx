@@ -136,12 +136,19 @@ function applyFestAlfasCartography(map: any) {
   });
 }
 
-// Las carpas se dibujan encima de todas las capas de calles. Después se
-// recupera la jerarquía correcta: edificios locales por encima de las carpas
-// y etiquetas/símbolos por encima de ambos.
+// Las carpas deben quedar por encima de TODA la red viaria y por debajo
+// de las huellas de edificios y de las etiquetas. Reordenamos el grupo completo
+// justo antes de la primera capa de edificios, sin dejar calles por encima.
 function restoreCarpaLayerOrder(map: any) {
-  ["penyera-cv05-buildings-shadow", "penyera-cv05-buildings-fill"].forEach((id) => {
-    if (map.getLayer(id)) map.moveLayer(id);
+  const layers = map.getStyle().layers || [];
+  const carpaLayers = layers.filter((layer: any) => /^penyera-carpa-/.test(layer.id));
+  const firstBuilding = layers.find((layer: any) =>
+    layer.id === "penyera-cv05-buildings-shadow" ||
+    layer.id === "penyera-cv05-buildings-fill"
+  );
+  const before = firstBuilding?.id;
+  [...carpaLayers].reverse().forEach((layer: any) => {
+    if (map.getLayer(layer.id)) map.moveLayer(layer.id, before);
   });
   map.getStyle().layers.filter((layer: any) => layer.type === "symbol").forEach((layer: any) => {
     if (map.getLayer(layer.id)) map.moveLayer(layer.id);
@@ -458,13 +465,12 @@ export default function FestMap({
     const rotation = (Number(carpaConfig?.rotation) || 0) * Math.PI / 180;
     const mainWidth = Math.max(8, Math.min(35, Number(carpaConfig?.width) || 20));
     const mainLength = Math.max(15, Math.min(75, Number(carpaConfig?.length) || 50));
-    // Proporciones revisadas según la indicación: la nave principal es
-    // claramente la mayor; el anexo lateral tiene más anchura y superficie
-    // que el módulo cuadrado de entrada, que queda como pieza más pequeña.
-    const sideWidth = Math.max(6, mainWidth * 0.46);
-    const sideLength = Math.max(10, mainLength * 0.58);
-    const entranceWidth = Math.max(6, mainWidth * 0.38);
-    const entranceLength = entranceWidth;
+    // Proporciones del croquis aprobado: nave principal ~1.000 m²,
+    // anexo lateral ~25 m² adosado al muro y entrada ~120 m² en el extremo.
+    const sideWidth = 5;
+    const sideLength = 5;
+    const entranceWidth = 10;
+    const entranceLength = 12;
     const cosLat = Math.cos(centerLat * Math.PI / 180);
     const geo = ([x, y]: number[]) => {
       const rx = x * Math.cos(rotation) - y * Math.sin(rotation);
@@ -487,20 +493,29 @@ export default function FestMap({
       type:"Feature", properties:{kind},
       geometry:{type:"Polygon",coordinates:[closeRing(points.map(geo))]},
     });
+    // Dos grandes faldones inclinados: una cara clara y otra sombreada.
+    // El desplazamiento del eje de cumbrera y los aleros crea volumen en 2D.
     const roofBands = (ring:number[][], prefix:string) => {
       const west=ring[0]![0], east=ring[1]![0], south=ring[0]![1], north=ring[2]![1], mid=(west+east)/2;
-      const bands:any[]=[];
-      const segments=14;
-      for(const [start,end,sideName] of [[west,mid,"left"],[mid,east,"right"]] as [number,number,string][]) {
-        for(let i=0;i<segments;i++) {
-          const x0=start+(end-start)*i/segments, x1=start+(end-start)*(i+1)/segments;
-          const toneBase=sideName==="left"?"#fffefa":"#e9e3da";
-          const feature=polygon("roof",[[x0,south],[x1,south],[x1,north],[x0,north]]);
-          feature.properties={...feature.properties,tone:i%2===0?toneBase:(sideName==="left"?"#faf7f1":"#ece8e1"),part:prefix};
-          bands.push(feature);
-        }
-      }
-      return bands;
+      const lift=Math.max(0.65,(north-south)*0.018);
+      const left=polygon("roof",[[west,south],[mid,south+lift],[mid,north+lift],[west,north]]);
+      left.properties={...left.properties,tone:"#faf8f3",part:prefix};
+      const right=polygon("roof",[[mid,south+lift],[east,south],[east,north],[mid,north+lift]]);
+      right.properties={...right.properties,tone:"#ded6ca",part:prefix};
+      return [left,right];
+    };
+    // La entrada tiene una cubierta apuntada, con cuatro faldones que
+    // convergen en una cumbrera/punta central, no una cubierta rectangular.
+    const pointedRoof = (ring:number[][], prefix:string) => {
+      const cx=ring.reduce((sum,p)=>sum+p[0],0)/ring.length;
+      const cy=ring.reduce((sum,p)=>sum+p[1],0)/ring.length;
+      const apex:[number,number]=[cx,cy+Math.max(2.2,entranceWidth*0.22)];
+      return ring.map((point,i)=>{
+        const next=ring[(i+1)%ring.length]!;
+        const face=polygon("roof",[[point[0],point[1]],[next[0],next[1]],apex]);
+        face.properties={...face.properties,tone:i%2===0?"#faf8f3":"#ded6ca",part:prefix};
+        return face;
+      });
     };
     const wallStrips = (ring:number[][], thickness=0.65) => {
       const cx=ring.reduce((sum,p)=>sum+p[0],0)/ring.length, cy=ring.reduce((sum,p)=>sum+p[1],0)/ring.length;
@@ -512,7 +527,7 @@ export default function FestMap({
         return polygon("wall",[[a[0],a[1]],[b[0],b[1]],[b[0]+ix,b[1]+iy],[a[0]+ix,a[1]+iy]]);
       });
     };
-    const entranceRoof = roofBands(entrance,"entrance");
+    const entranceRoof = pointedRoof(entrance,"entrance");
     const ridgeBeam = (x:number,y:number,length:number) => polygon("ridge",[[x-0.16,y-length/2],[x+0.16,y-length/2],[x+0.16,y+length/2],[x-0.16,y+length/2]]);
     const shadow = (ring:number[][],kind:string,dx:number,dy:number) => polygon(kind,ring.map(([x,y])=>[x+dx,y+dy]));
     const features = [
@@ -662,14 +677,11 @@ export default function FestMap({
       const feature = (kind:string,pts:number[][],extra:Record<string,any>={}) => ({type:"Feature",properties:{kind,...extra},geometry:{type:"Polygon",coordinates:[close(pts.map(([x,y])=>geo(x,y)))]}});
       const centerY=0;
       const wallStrips=ring.map((a,i)=>{const b=ring[(i+1)%ring.length]!,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,dx=-mx,dy=centerY-my,len=Math.hypot(dx,dy)||1,ix=dx/len*0.65,iy=dy/len*0.65;return feature("wall",[a,b,[b[0]+ix,b[1]+iy],[a[0]+ix,a[1]+iy]]);});
-      const roofBands:any[]=[];
-      for(const [start,end,tone] of [[-width/2,0,"#fffefa"],[0,width/2,"#f1eee8"]] as [number,number,string][]) {
-        for(let i=0;i<14;i++) {
-          const x0=start+(end-start)*i/14,x1=start+(end-start)*(i+1)/14;
-          const shade=i%2===0?tone:(start<0?"#f5f1ea":"#e5dfd6");
-          roofBands.push(feature("roof",[[x0,-length/2],[x1,-length/2],[x1,length/2],[x0,length/2]],{tone:shade}));
-        }
-      }
+      const ridgeLift=Math.max(0.65,length*0.018);
+      const roofBands=[
+        feature("roof",[[-width/2,-length/2],[0,-length/2+ridgeLift],[0,length/2+ridgeLift],[-width/2,length/2]],{tone:"#faf8f3"}),
+        feature("roof",[[0,-length/2+ridgeLift],[width/2,-length/2],[width/2,length/2],[0,length/2+ridgeLift]],{tone:"#ded6ca"}),
+      ];
       const features = [
         feature("shadow",ring.map(([x,y])=>[x+2.6,y-3.4])),
         ...wallStrips,...roofBands,
