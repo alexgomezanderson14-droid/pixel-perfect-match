@@ -51,13 +51,7 @@ const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeA
 function addOfficialCv05Layers(map: any) {
   const base = "/map-data/";
   const styleLayers = map.getStyle().layers;
-  const buildingLayer = styleLayers.find((layer: any) =>
-    layer.type === "fill" &&
-    (layer["source-layer"] === "building" || layer["source-layer"] === "buildings") &&
-    typeof layer.source === "string"
-  );
   const firstSymbol = styleLayers.find((layer: any) => layer.type === "symbol");
-  const beforeBuildings = buildingLayer?.id || firstSymbol?.id;
   const add = (id: string, file: string) => {
     if (!map.getSource(id)) map.addSource(id, {
       type: "geojson", data: base + file, tolerance: 0.15, buffer: 64, maxzoom: 18,
@@ -72,31 +66,26 @@ function addOfficialCv05Layers(map: any) {
   const addLayer = (layer: any, before?: string) => {
     if (!map.getLayer(layer.id)) map.addLayer(layer, before);
   };
-  // Las capas de terreno se dibujan por debajo de las huellas de edificios.
+  // Terreno y vegetación en 2D, por debajo de las huellas de edificios.
   addLayer({ id: "penyera-cv05-cultivated-fill", type: "fill", source: "penyera-cv05-cultivated",
-    paint: { "fill-color": "#e6e5c9", "fill-opacity": 0.32, "fill-outline-color": "#d4d2b5" } }, beforeBuildings);
+    paint: { "fill-color": "#e6e5c9", "fill-opacity": 0.32, "fill-outline-color": "#d4d2b5" } });
   addLayer({ id: "penyera-cv05-water-fill", type: "fill", source: "penyera-cv05-water",
-    paint: { "fill-color": "#83c7e5", "fill-opacity": 0.92, "fill-outline-color": "#63afd4" } }, beforeBuildings);
+    paint: { "fill-color": "#83c7e5", "fill-opacity": 0.92, "fill-outline-color": "#63afd4" } });
   addLayer({ id: "penyera-cv05-green-fill", type: "fill", source: "penyera-cv05-green",
-    paint: { "fill-color": "#b9dcb8", "fill-opacity": 0.94, "fill-outline-color": "#a4cda2" } }, beforeBuildings);
+    paint: { "fill-color": "#b9dcb8", "fill-opacity": 0.94, "fill-outline-color": "#a4cda2" } });
   addLayer({ id: "penyera-cv05-trees-fill", type: "fill", source: "penyera-cv05-trees",
-    paint: { "fill-color": "#c8dfc0", "fill-outline-color": "#b3d1aa", "fill-opacity": 0.86 } }, beforeBuildings);
+    paint: { "fill-color": "#c8dfc0", "fill-outline-color": "#b3d1aa", "fill-opacity": 0.86 } });
 
-  // La huella y la extrusión comparten exactamente la misma geometría GeoJSON.
-  // Las alturas son estimaciones visuales por superficie, no mediciones catastrales.
+  // Falsa profundidad 2D: sombra desplazada, cuerpo cálido y contorno fino.
+  // Se elimina por completo la extrusión; las alturas estimadas no se dibujan.
+  addLayer({ id: "penyera-cv05-buildings-shadow", type: "fill", source: "penyera-cv05-buildings",
+    minzoom: 14.2,
+    paint: { "fill-color": "#8f8172", "fill-translate": [2, 2], "fill-translate-anchor": "viewport", "fill-opacity": 0.24 } }, firstSymbol?.id);
   addLayer({ id: "penyera-cv05-buildings-fill", type: "fill", source: "penyera-cv05-buildings",
     minzoom: 14.2,
     paint: { "fill-color": "#f0e5d5", "fill-outline-color": "#ddcdb9", "fill-opacity": 1 } }, firstSymbol?.id);
-  addLayer({ id: "penyera-cv05-buildings-extrusion", type: "fill-extrusion", source: "penyera-cv05-buildings",
-    minzoom: 14.2,
-    paint: {
-      "fill-extrusion-color": "#eadbc8",
-      "fill-extrusion-height": ["to-number", ["get", "height_m"], 6.4],
-      "fill-extrusion-base": ["to-number", ["get", "min_height_m"], 0],
-      "fill-extrusion-opacity": 1,
-      "fill-extrusion-vertical-gradient": true,
-    } }, firstSymbol?.id);
 }
+
 function addOfficialStreetLabels(map: any) {
   if (!map.getSource("penyera-official-street-labels")) {
     map.addSource("penyera-official-street-labels", { type: "geojson", data: "/map-data/street-names.geojson", tolerance: 0.3 });
@@ -119,137 +108,30 @@ function addOfficialStreetLabels(map: any) {
 }
 
 function applyFestAlfasCartography(map: any) {
-  // Ajustes suaves sobre las capas vectoriales existentes de CARTO.
-  const styleLayers = map.getStyle().layers;
-  // CARTO antiguo (OpenMapTiles v1) usa "building"; Protomaps v2 usa "buildings".
-  const buildingLayers = styleLayers.filter((layer: any) =>
-    (layer.type === "fill" || layer.type === "fill-extrusion") &&
-    (layer["source-layer"] === "building" || layer["source-layer"] === "buildings") &&
-    typeof layer.source === "string"
-  );
-
+  // Mantiene la cartografía Voyager plana y suaviza sus colores.
   map.getStyle().layers.forEach((layer: any) => {
-    if (layer["source-layer"] === "transportation" && layer.type === "line") {
+    if (layer.type === "line" && layer["source-layer"] === "transportation") {
       const filter = JSON.stringify(layer.filter || []);
       if (filter.includes('"trunk"') && !filter.includes('"motorway"')) {
         map.setPaintProperty(layer.id, "line-color", "#e8e4dc");
       }
     }
     if (layer.type !== "fill") return;
-    const sourceLayer = layer["source-layer"];
-    const filterText = JSON.stringify(layer.filter || []);
-    if (sourceLayer === "landcover" || sourceLayer === "natural") {
-      if (!filterText || /wood|forest|grass|scrub|park|garden|meadow|heath|wetland/i.test(filterText)) {
-        map.setPaintProperty(layer.id, "fill-color", "#c7e2c7");
-      }
-    } else if (sourceLayer === "park") {
-      map.setPaintProperty(layer.id, "fill-color", "#bdddbb");
-    } else if (sourceLayer === "landuse" && /grass|recreation_ground|park|garden|forest|meadow|village_green|orchard/i.test(filterText)) {
-      map.setPaintProperty(layer.id, "fill-color", "#cfe3bf");
-    }
+    if (layer["source-layer"] === "landcover") map.setPaintProperty(layer.id, "fill-color", "#cfe3bf");
+    if (layer["source-layer"] === "park") map.setPaintProperty(layer.id, "fill-color", "#c5dfb2");
   });
-
-  // La capa base utiliza huellas OSM distintas de la cartografía local de l'Alfàs.
-  // Mezclarlas produce edificios duplicados y paredes que no coinciden con su planta.
-  // Ocultamos únicamente los edificios del estilo base: la capa local, recortada
-  // al perímetro permitido, será la única fuente de huellas y volumen en esta zona.
-  buildingLayers.forEach((layer: any) => {
-    const shadowId = `festalfas-building-shadow-${layer.id}`;
-    const extrusionId = `festalfas-building-extrusion-${layer.id}`;
-    if (map.getLayer(shadowId)) map.removeLayer(shadowId);
-    if (map.getLayer(extrusionId)) map.removeLayer(extrusionId);
-    map.setLayoutProperty(layer.id, "visibility", "none");
-  });
-
-  // Positron prioriza una estética muy limpia y no dibuja los aparcamientos.
-  // Recuperamos esa información desde las teselas vectoriales y damos más
-  // contraste a calles secundarias, pistas y caminos peatonales.
-  const vectorSource = Object.entries(map.getStyle().sources).find(([, source]: [string, any]) => source.type === "vector")?.[0];
-  const baseLayer = buildingLayers[0]?.id || styleLayers.find((layer: any) => layer.type === "symbol")?.id;
-  if (vectorSource && baseLayer) {
-    const addIfMissing = (layer: any) => {
-      if (!map.getLayer(layer.id)) map.addLayer(layer, baseLayer);
-    };
-
-    // Textura cartográfica de aparcamiento: las teselas vectoriales aportan
-    // el contorno real de cada zona etiquetada como parking y esta trama
-    // aporta una lectura visual de plazas y pasillo, recortada por ese contorno.
-    // No se dibujan plazas inventadas como geometrías geográficas independientes.
-    if (!map.hasImage("penyera-parking-surface")) {
-      const tile = document.createElement("canvas");
-      tile.width = 128;
-      tile.height = 128;
-      const ctx = tile.getContext("2d");
-      if (ctx) {
-        ctx.fillStyle = "#d4ddd8";
-        ctx.fillRect(0, 0, 128, 128);
-        ctx.fillStyle = "#c5d0ca";
-        ctx.fillRect(0, 48, 128, 32);
-        ctx.strokeStyle = "#f8fbf8";
-        ctx.lineWidth = 2;
-        ctx.globalAlpha = 0.92;
-        // Plazas perpendiculares a ambos lados de un pasillo central.
-        for (let x = 8; x <= 120; x += 22) {
-          ctx.beginPath();
-          ctx.moveTo(x, 3);
-          ctx.lineTo(x, 47);
-          ctx.moveTo(x, 81);
-          ctx.lineTo(x, 125);
-          ctx.stroke();
-        }
-        ctx.beginPath();
-        ctx.moveTo(0, 47);
-        ctx.lineTo(128, 47);
-        ctx.moveTo(0, 81);
-        ctx.lineTo(128, 81);
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-        map.addImage("penyera-parking-surface", tile, { pixelRatio: 2 });
-      }
-    }
-
-    addIfMissing({
-      id: "festalfas-parking-areas",
-      type: "fill",
-      source: vectorSource,
-      "source-layer": "landuse",
-      filter: ["any", ["==", ["get", "class"], "parking"], ["==", ["get", "subclass"], "parking"]],
-      paint: {
-        "fill-pattern": "penyera-parking-surface",
-        "fill-opacity": 0.96,
-        "fill-outline-color": "#82968d",
-      },
-    });
-    addIfMissing({
-      id: "festalfas-secondary-roads-casing",
-      type: "line",
-      source: vectorSource,
-      "source-layer": "transportation",
-      filter: ["match", ["get", "class"], ["path", "track", "service", "minor"], true, false],
-      layout: { "line-cap": "round", "line-join": "round" },
-      paint: {
-        "line-color": "#c8b9a5",
-        "line-opacity": 0.9,
-        "line-width": ["interpolate", ["linear"], ["zoom"], 13.5, 2.0, 16, 3.2, 19, 5.2],
-      },
-    });
-    addIfMissing({
-      id: "festalfas-secondary-roads",
-      type: "line",
-      source: vectorSource,
-      "source-layer": "transportation",
-      filter: ["match", ["get", "class"], ["path", "track", "service", "minor"], true, false],
-      layout: { "line-cap": "round", "line-join": "round" },
-      paint: {
-        "line-color": ["match", ["get", "class"], "path", "#e7d9c4", "track", "#e7d9c4", "service", "#fffdf9", "minor", "#fffdf9", "#fffdf9"],
-        "line-opacity": 1,
-        "line-width": ["interpolate", ["linear"], ["zoom"], 13.5, 1.0, 16, 1.9, 19, 3.5],
-      },
-    });
+  // Las teselas base también reciben sombra y cubierta clara, sin extrusión.
+  if (map.getLayer("building")) {
+    map.setPaintProperty("building", "fill-color", "#d4c7b7");
+    map.setPaintProperty("building", "fill-translate", [2, 2]);
+    map.setPaintProperty("building", "fill-opacity", 0.35);
+  }
+  if (map.getLayer("building-top")) {
+    map.setPaintProperty("building-top", "fill-color", "#f2e9dc");
+    map.setPaintProperty("building-top", "fill-outline-color", "#e0d2c1");
+    map.setPaintProperty("building-top", "fill-translate", [-1, -1]);
   }
 }
-
-
 
 export default function FestMap({
   lugares,
@@ -323,16 +205,17 @@ export default function FestMap({
       mapApi.current = api;
       const instance = new api.Map({
         container: el.current,
-        style: "https://styles.maptoolkit.org/summer-3d.json",
-        // El mapa queda acotado al núcleo urbano de l’Alfàs del Pi: libertad de movimiento dentro de la zona, sin desplazarse a Benidorm, l’Albir o Altea.
+        style: "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json",
+        // Cartografía plana 2D, manteniendo el encuadre urbano acotado aprobado.
         center: initialCenter || [Number("-0.10229998737249646"), Number("38.57998426262741")],
-        zoom: initialZoom ?? (window.matchMedia("(max-width: 639px)").matches ? 15.2 : 15.4),
+        zoom: initialZoom ?? (window.matchMedia("(max-width: 639px)").matches ? 15.8 : 16.0),
         minZoom: 15.8,
+        maxZoom: 19,
         maxBounds: [[-0.113, 38.571], [-0.091, 38.590]],
         maxBoundsViscosity: 1.0,
-        pitch: 55,
-        bearing: -12,
-        maxPitch: 72,
+        pitch: 0,
+        bearing: 0,
+        maxPitch: 0,
         trackResize: false,
         renderWorldCopies: false,
         antialias: window.innerWidth > 700 && (window.devicePixelRatio || 1) <= 1.5,
@@ -346,11 +229,8 @@ export default function FestMap({
       instance.addControl(new api.NavigationControl({ visualizePitch: false }), "top-right");
       instance.on("load", () => {
         if (cancelled || !map.current) return;
-        // El estilo Summer 3D incorpora el modelo de elevación real (DEM)
-        // y la cartografía 3D de Maptoolkit. No se añade un segundo DEM encima.
-        // La creación de marcadores no puede depender de que una capa decorativa
-        // o una tesela vectorial externa esté disponible. Si falla una mejora
-        // cartográfica, el mapa y todos sus puntos deben seguir apareciendo.
+        // Cartografía 2D con profundidad gráfica mediante sombras y tonos suaves.
+        // Los marcadores se inicializan aunque falle alguna capa decorativa.
         setMapReady(true);
         try { applyFestAlfasCartography(instance); }
         catch (error) { console.warn("No se pudieron aplicar algunos estilos del mapa; se mantienen los marcadores.", error); }
