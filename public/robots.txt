@@ -3,4 +3,4 @@ Allow: /
 Disallow: /admin
 Disallow: /admin/
 
-Sitemap: https://pixel-perfect-match-ten-tau.vercel.app/sitemap.xml
+Sitemap: https://festalfas-preview.gomezandersonalex.workers.dev/sitemap.xml
