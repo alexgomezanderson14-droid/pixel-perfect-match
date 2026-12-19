@@ -443,7 +443,8 @@ export default function FestMap({
       carpaControlMarkers.current.push(rotateMarker);
     }
     const add=(layer:any)=>instance.addLayer(layer);
-    add({id:layerIds[0],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow-soft"],paint:{"fill-color":"#655b50","fill-opacity":0.18}});\n    add({id:layerIds[1],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.30}});
+    add({id:layerIds[0],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow-soft"],paint:{"fill-color":"#655b50","fill-opacity":0.18}});
+    add({id:layerIds[1],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.30}});
     add({id:layerIds[2],type:"fill",source:sourceId,filter:["in",["get","kind"],["literal",["wall-main","wall-side","wall-entrance"]]],paint:{"fill-color":"#e5e1da","fill-opacity":1,"fill-outline-color":"#c9c3ba"}});
     add({id:layerIds[3],type:"fill",source:sourceId,filter:["in",["get","kind"],["literal",["main-left","main-right","side-left","side-right","entrance-front","entrance-right","entrance-back","entrance-left"]]],paint:{"fill-color":["match",["get","kind"],"main-left","#fffefa","main-right","#f1eee8","side-left","#fffefa","side-right","#f1eee8","entrance-front","#fffefa","entrance-right","#f3f0e9","entrance-back","#faf8f3","entrance-left","#eeeae3","#fffefa"],"fill-outline-color":"#d4d0c8","fill-opacity":1}});
     add({id:layerIds[4],type:"line",source:sourceId,filter:["in",["get","kind"],["literal",["ridge-main","ridge-side","ridge-entrance"]]],paint:{"line-color":"#c3beb5","line-width":1.6,"line-opacity":0.95}});
