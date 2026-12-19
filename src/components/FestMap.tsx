@@ -168,6 +168,8 @@ export default function FestMap({
   carpaUpcomingEvent,
   carpaMurciaEnabled = false,
   hideBuildings = false,
+  focusPrimaryRecinto = false,
+  primaryRecinto,
   carpaMurciaConfig,
   carpaMurciaEditMode = false,
   onCarpaMurciaConfigChange,
@@ -189,6 +191,8 @@ export default function FestMap({
   carpaUpcomingEvent?: { title: string; dia?: string; hora?: string; lugar?: string; descripcion?: string; detalleId?: string } | null;
   carpaMurciaEnabled?: boolean;
   hideBuildings?: boolean;
+  focusPrimaryRecinto?: boolean;
+  primaryRecinto?: { lat: number; lng: number };
   carpaMurciaConfig?: { lat?: number | null; lng?: number | null; rotation?: number; width?: number; length?: number };
   carpaMurciaEditMode?: boolean;
   onCarpaMurciaConfigChange?: (next: { lat: number; lng: number; rotation: number }) => void;
@@ -203,6 +207,7 @@ export default function FestMap({
   const markers = useRef<Record<string, any>>({});
   const markerSignatures = useRef<Record<string, string>>({});
   const lastFocusedId = useRef<string | null>(null);
+  const primaryRecintoFocused = useRef(false);
   const pickMarker = useRef<any>(null);
   const carpaControlMarkers = useRef<any[]>([]);
   const carpaMurciaControlMarkers = useRef<any[]>([]);
@@ -239,9 +244,9 @@ export default function FestMap({
         maxPitch: 0,
         trackResize: false,
         renderWorldCopies: false,
-        antialias: window.innerWidth > 700 && (window.devicePixelRatio || 1) <= 1.5,
+        antialias: true,
         attributionControl: { compact: false },
-        canvasContextAttributes: { antialias: window.innerWidth > 700 && (window.devicePixelRatio || 1) <= 1.5 },
+        canvasContextAttributes: { antialias: true },
       });
       map.current = instance;
       // Actualiza los puntos solo cuando termina el movimiento de cámara.
@@ -266,8 +271,14 @@ export default function FestMap({
         const target = event.originalEvent?.target as HTMLElement | null;
         if (target?.closest(".maplibregl-marker")) return;
         const overlayLayers = [
-          "penyera-carpa-halo-soft",
+          "penyera-carpa-halo-pink",
+          "penyera-carpa-halo-violet",
+          "penyera-carpa-halo-cyan",
           "penyera-carpa-halo-edge",
+          "penyera-carpa-murcia-halo-pink",
+          "penyera-carpa-murcia-halo-violet",
+          "penyera-carpa-murcia-halo-cyan",
+          "penyera-carpa-murcia-halo-edge",
           "penyera-carpa-shadow-soft",
           "penyera-carpa-shadow",
           "penyera-carpa-walls",
@@ -584,10 +595,10 @@ export default function FestMap({
     // La carpa queda sobre la cartografía de calles, pero por debajo de las
     // huellas y sombras de los edificios para que estos siempre la tapen.
     const add=(layer:any)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer);};
-    add({id:layerIds[0],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#ff4fa3","line-width":25,"line-blur":13,"line-opacity":0.30}});
-    add({id:layerIds[1],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#865bff","line-width":19,"line-blur":10,"line-opacity":0.40}});
-    add({id:layerIds[2],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#35d9e8","line-width":13,"line-blur":7,"line-opacity":0.48}});
-    add({id:layerIds[3],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#fff0a8","line-width":3.5,"line-blur":1.2,"line-opacity":0.96}});
+    add({id:layerIds[0],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#ff4fa3","line-width":46,"line-blur":25,"line-opacity":0.22}});
+    add({id:layerIds[1],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#865bff","line-width":34,"line-blur":19,"line-opacity":0.27}});
+    add({id:layerIds[2],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#35d9e8","line-width":23,"line-blur":13,"line-opacity":0.31}});
+    add({id:layerIds[3],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#fff0a8","line-width":2.2,"line-blur":2.2,"line-opacity":0.48}});
     add({id:layerIds[4],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow-soft"],paint:{"fill-color":"#655b50","fill-opacity":0.18}});
     add({id:layerIds[5],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.30}});
     add({id:layerIds[6],type:"fill",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-color":"#d0c4b5","fill-outline-color":"#b9aa98","fill-opacity":1}});
@@ -715,10 +726,10 @@ export default function FestMap({
       else instance.addSource(sourceId,{type:"geojson",data:murciaCollection});
       // Igual que la carpa principal: encima de las calles y detrás de edificios.
       const addMurciaLayer=(layer:any)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer);};
-       addMurciaLayer({id:layerIds[0],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#ff4fa3","line-width":25,"line-blur":13,"line-opacity":0.30}});
-       addMurciaLayer({id:layerIds[1],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#865bff","line-width":19,"line-blur":10,"line-opacity":0.40}});
-       addMurciaLayer({id:layerIds[2],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#35d9e8","line-width":13,"line-blur":7,"line-opacity":0.48}});
-       addMurciaLayer({id:layerIds[3],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#fff0a8","line-width":3.5,"line-blur":1.2,"line-opacity":0.96}});
+       addMurciaLayer({id:layerIds[0],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#ff4fa3","line-width":46,"line-blur":25,"line-opacity":0.22}});
+       addMurciaLayer({id:layerIds[1],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#865bff","line-width":34,"line-blur":19,"line-opacity":0.27}});
+       addMurciaLayer({id:layerIds[2],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#35d9e8","line-width":23,"line-blur":13,"line-opacity":0.31}});
+       addMurciaLayer({id:layerIds[3],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#fff0a8","line-width":2.2,"line-blur":2.2,"line-opacity":0.48}});
        addMurciaLayer({id:layerIds[4],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.24}});
        addMurciaLayer({id:layerIds[5],type:"fill",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-color":"#d9d0c4","fill-outline-color":"#c7b9a8","fill-opacity":1}});
        addMurciaLayer({id:layerIds[6],type:"fill",source:sourceId,filter:["==",["get","kind"],"roof"],paint:{"fill-color":["get","tone"],"fill-outline-color":"#e4ddd3","fill-opacity":1}});
@@ -759,6 +770,17 @@ export default function FestMap({
     } else pickMarker.current.setLngLat([pick.lng, pick.lat]);
     instance.easeTo({ center: [pick.lng, pick.lat], duration: 450 });
   }, [pick, mapReady]);
+
+  useEffect(() => {
+    const instance = map.current;
+    if (!focusPrimaryRecinto) { primaryRecintoFocused.current = false; return; }
+    if (!mapReady || !instance || primaryRecintoFocused.current || !primaryRecinto) return;
+    const recintoCount = lugares.filter((l) => l.categoria === "recinto").length;
+    if (recintoCount !== 1) return;
+    primaryRecintoFocused.current = true;
+    instance.stop();
+    instance.easeTo({ center: [primaryRecinto.lng, primaryRecinto.lat], zoom: 17.4, pitch: 0, duration: 850 });
+  }, [focusPrimaryRecinto, primaryRecinto?.lat, primaryRecinto?.lng, lugares, mapReady]);
 
   useEffect(() => {
     const instance = map.current;
