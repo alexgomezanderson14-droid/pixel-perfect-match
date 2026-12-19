@@ -1030,8 +1030,8 @@ function Home() {
     let eventosData: any[] | null = null;
     let contentData: any[] | null = null;
     let penyaPhotosData: any[] | null = null;
-    // Cloudflare D1 es la fuente principal de datos públicos. Supabase queda
-    // temporalmente como respaldo mientras se termina la migración de cuentas.
+    // D1 aporta los cambios nuevos; Supabase conserva los datos históricos aún no migrados.
+    // Se fusionan por ID para que una tabla vacía/incompleta en D1 no oculte el contenido existente.
     try {
       const response = await fetch("/api/public-data", { cache: "no-store" });
       if (response.ok) {
@@ -1042,24 +1042,34 @@ function Home() {
         if (Array.isArray(payload.site_content)) contentData = payload.site_content;
         if (Array.isArray(payload.penya_fotos)) penyaPhotosData = payload.penya_fotos;
       }
-    } catch { /* Se intenta el respaldo legado si D1 aún no está disponible. */ }
-    if (data === null) {
-      const [penyaResult, actosResult, eventosResult, contentResult, photosResult] = await Promise.all([
-        supabase.from("penyes").select("id,nombre,direccion,lat,lng,foto_url,tipo_musica,tiene_evento,instagram,informacion,estado,miembros_actuales").eq("estado","aprobada").order("nombre"),
-        supabase.from("actos").select("*").eq("publicado",true).order("dia").order("hora"),
-        supabase.from("eventos").select("*").eq("publicado",true).order("dia").order("hora"),
-        supabase.from("site_content").select("clave,valor"),
-        supabase.from("penya_fotos").select("id,penya_id,url,destacada,visible"),
-      ]);
-      data = penyaResult.data as any[] | null;
-      actosData = actosResult.data;
-      eventosData = eventosResult.data;
-      contentData = contentResult.data;
-      penyaPhotosData = photosResult.data;
-      if (penyaResult.error) {
-        const legacyPenyes = await supabase.from("penyes").select("id,nombre,direccion,lat,lng,foto_url,tipo_musica,tiene_evento,informacion,estado").eq("estado","aprobada").order("nombre");
-        data = legacyPenyes.data?.map((p) => ({ ...p, instagram: "" })) ?? null;
-      }
+    } catch { /* Se conserva el respaldo legado si D1 no está disponible. */ }
+
+    const [penyaResult, actosResult, eventosResult, contentResult, photosResult] = await Promise.all([
+      supabase.from("penyes").select("id,nombre,direccion,lat,lng,foto_url,tipo_musica,tiene_evento,instagram,informacion,estado,miembros_actuales,acepta_visitas").eq("estado","aprobada").order("nombre"),
+      supabase.from("actos").select("*").eq("publicado",true).order("dia").order("hora"),
+      supabase.from("eventos").select("*").eq("publicado",true).order("dia").order("hora"),
+      supabase.from("site_content").select("clave,valor"),
+      supabase.from("penya_fotos").select("id,penya_id,url,destacada,visible"),
+    ]);
+    if (penyaResult.error) {
+      const legacyPenyes = await supabase.from("penyes").select("id,nombre,direccion,lat,lng,foto_url,tipo_musica,tiene_evento,informacion,estado").eq("estado","aprobada").order("nombre");
+      data = legacyPenyes.data?.map((p) => ({ ...p, instagram: "", acepta_visitas: 0 })) ?? data;
+    } else if (data === null) data = penyaResult.data as any[] | null;
+    else data = [...new Map([...(penyaResult.data ?? []), ...data].map((row:any)=>[String(row.id),row])).values()];
+
+    const mergeRows = (legacy:any[]|null, current:any[]|null) => {
+      if (current === null) return legacy ?? [];
+      if (legacy === null) return current;
+      return [...new Map([...legacy, ...current].map((row:any)=>[String(row.id),row])).values()];
+    };
+    actosData = mergeRows(actosResult.data, actosData);
+    eventosData = mergeRows(eventosResult.data, eventosData);
+    penyaPhotosData = mergeRows(photosResult.data, penyaPhotosData);
+    if (contentData === null) contentData = contentResult.data;
+    else {
+      const mergedContent = new Map((contentResult.data ?? []).map((row:any)=>[String(row.clave),row]));
+      for (const row of contentData) mergedContent.set(String(row.clave),row);
+      contentData = [...mergedContent.values()];
     }
     const filas = actosData ?? [];
     // Los actos guardados se conservan en la base de datos. El programa de 2026
