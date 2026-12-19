@@ -324,7 +324,8 @@ export default function FestMap({
       // Zona permitida: casco urbano de l’Alfàs y alrededores próximos.
       // El límite se calcula para el VISO completo, no solo para el centro:
       // así no se puede arrastrar la cámara hasta mostrar territorio exterior.
-      const allowedBounds: [[number, number], [number, number]] = [[-0.116, 38.568], [-0.090, 38.592]];
+      // Área de desplazamiento cuadrada de aproximadamente 2 km por lado alrededor del punto inicial.
+      const allowedBounds: [[number, number], [number, number]] = [[-0.11385, 38.57120], [-0.09105, 38.58920]];
       const mapWidth = Math.max(1, el.current.clientWidth);
       const mapHeight = Math.max(1, el.current.clientHeight);
       const centerLat = (allowedBounds[0][1] + allowedBounds[1][1]) / 2;
@@ -348,7 +349,7 @@ export default function FestMap({
         container: el.current,
         style: "https://tiles.openfreemap.org/styles/positron",
         // Centro de referencia de la zona festera: Plaça Major, junto a la iglesia de Sant Josep.
-        center: initialCenter || [-0.10248, 38.58016],
+        center: initialCenter || [-0.10245, 38.58020],
         zoom: Math.max(cameraMinZoom, initialZoom ?? (window.matchMedia("(max-width: 639px)").matches ? 14.7 : 15.0)),
         pitch: 0,
         bearing: 0,
@@ -375,7 +376,7 @@ export default function FestMap({
         // cartográfica, el mapa y todos sus puntos deben seguir apareciendo.
         // Fijar también el centro al terminar la carga: evita que un estado
         // inicial anterior o una cámara restaurada deje la vista en l’Albir.
-        instance.jumpTo({ center: initialCenter || [-0.10248, 38.58016], zoom: Math.max(cameraMinZoom, initialZoom ?? (window.matchMedia("(max-width: 639px)").matches ? 14.7 : 15.0)) });
+        instance.jumpTo({ center: initialCenter || [-0.10245, 38.58020], zoom: Math.max(cameraMinZoom, initialZoom ?? (window.matchMedia("(max-width: 639px)").matches ? 14.7 : 15.0)) });
         setMapReady(true);
         try { applyFestAlfasCartography(instance); }
         catch (error) { console.warn("No se pudieron aplicar algunos estilos del mapa; se mantienen los marcadores.", error); }
