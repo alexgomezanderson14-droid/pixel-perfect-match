@@ -1,19 +1,19 @@
 export const noticiaTardeviejaMayorales2026 = {
   id: "tardevieja-mayorales-2026",
-  titulo: "Los Mayorales 2027 despiden el año con la Tardevieja en l’Alfàs",
-  resumen: "El 31 de diciembre, el Polideportivo Municipal acogerá una tarde de música con DJ Yiisus y DJ David Furylo, además de barra popular.",
-  contenido: `L’Alfàs del Pi se prepara para despedir 2026 con música y ambiente festivo. Los Mayorales 2027, la Penya Cobre Bario Tántalo (CuBaTa), organizan la Tardevieja el próximo jueves 31 de diciembre en el Polideportivo Municipal.
+  titulo: "La Tardevieja despedirá 2026 con música en el Polideportivo de l’Alfàs",
+  resumen: "Los Mayorales 2027 convocan una tarde de música el 31 de diciembre, con las sesiones de DJ Yiisus y DJ David Furylo y servicio de barra popular.",
+  contenido: `Los Mayorales 2027 despedirán el año con la celebración de la Tardevieja, una cita musical prevista para el jueves 31 de diciembre en el Polideportivo Municipal de l’Alfàs del Pi. La iniciativa invita a vecinos y visitantes a reunirse durante la tarde para cerrar 2026 en un ambiente festivo.
 
-  La cita comenzará por la tarde y contará con dos sesiones de DJ para acompañar las últimas horas del año:
+  La programación contará con dos sesiones musicales:
 
-  • De 16:00 a 17:30 h: DJ Yiisus.
-  • De 17:30 a 20:00 h: DJ David Furylo.
+  • De 16:00 a 17:30 horas: DJ Yiisus.
+  • De 17:30 a 20:00 horas: DJ David Furylo.
 
-  Además, habrá barra popular para que vecinos y visitantes puedan reunirse, bailar y disfrutar juntos de esta despedida de año.
+  Durante el evento también estará disponible una barra popular para acompañar la jornada y facilitar un punto de encuentro a todas las personas asistentes.
 
-  La Tardevieja será una nueva oportunidad para compartir el ambiente festero en l’Alfàs y acompañar a los Mayorales 2027 en el camino hacia las próximas fiestas.
+  Con esta propuesta, los Mayorales 2027 suman una nueva actividad al calendario festivo local y animan a la ciudadanía a participar en la despedida del año en el Polideportivo Municipal.
 
-  ¡Nos vemos el 31 de diciembre para cerrar el 2026 como se merece!`,
+  La Tardevieja se celebrará el 31 de diciembre y la música se prolongará hasta las 20:00 horas. Una ocasión para compartir la última tarde de 2026 y dar la bienvenida al nuevo año con ambiente festero.`,
   tipo: "video",
   autor: "Mayorales 2027 · CuBaTa",
   fecha: "2026-12-19",
