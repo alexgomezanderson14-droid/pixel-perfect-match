@@ -172,6 +172,8 @@ export default function FestMap({
   onItemClick,
   carpaEnabled = false,
   carpaConfig,
+  carpaEditMode = false,
+  onCarpaConfigChange,
 }: {
   lugares: Lugar[];
   focusId?: string | null;
@@ -181,6 +183,8 @@ export default function FestMap({
   onItemClick?: (id: string) => void;
   carpaEnabled?: boolean;
   carpaConfig?: { lat?: number; lng?: number; rotation?: number; width?: number; length?: number };
+  carpaEditMode?: boolean;
+  onCarpaConfigChange?: (next: { lat: number; lng: number; rotation: number }) => void;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const [mapReady, setMapReady] = useState(false);
@@ -190,6 +194,7 @@ export default function FestMap({
   const markerSignatures = useRef<Record<string, string>>({});
   const lastFocusedId = useRef<string | null>(null);
   const pickMarker = useRef<any>(null);
+  const carpaControlMarkers = useRef<any[]>([]);
   const pickRef = useRef(onPick);
   pickRef.current = onPick;
   const penyaClickRef = useRef(onPenyaClick);
@@ -264,6 +269,8 @@ export default function FestMap({
       markers.current = {};
       markerSignatures.current = {};
       pickMarker.current = null;
+      carpaControlMarkers.current.forEach((marker) => marker.remove());
+      carpaControlMarkers.current = [];
     };
   }, []);
 
@@ -327,11 +334,13 @@ export default function FestMap({
   useEffect(() => {
     const instance = map.current;
     if (!mapReady || !instance || !instance.isStyleLoaded()) return;
+    carpaControlMarkers.current.forEach((marker) => marker.remove());
+    carpaControlMarkers.current = [];
     const sourceId = "penyera-carpa-temporal";
     const layerIds = ["penyera-carpa-shadow", "penyera-carpa-walls", "penyera-carpa-roofs", "penyera-carpa-ridge"];
     layerIds.forEach((id) => { if (instance.getLayer(id)) instance.removeLayer(id); });
     if (instance.getSource(sourceId)) instance.removeSource(sourceId);
-    if (!carpaEnabled) return;
+    if (!carpaEnabled && !carpaEditMode) return;
 
     // La instalación se construye en metros alrededor de un centro geográfico.
     // La geometría queda anclada al terreno y las capas se añaden al final del
@@ -397,6 +406,30 @@ export default function FestMap({
     ];
     const collection={type:"FeatureCollection",features};
     instance.addSource(sourceId,{type:"geojson",data:collection});
+
+    // Controles directos de edición: arrastrar el punto central desplaza el
+    // conjunto; arrastrar el mando exterior cambia su orientación. Se guarda
+    // al soltar para evitar reconstruir las capas mientras el usuario arrastra.
+    if (carpaEditMode && onCarpaConfigChange) {
+      const makeHandle = (label:string, symbol:string, background:string) => {
+        const node=document.createElement("button");
+        node.type="button"; node.title=label; node.setAttribute("aria-label",label);
+        node.textContent=symbol;
+        node.style.cssText="width:34px;height:34px;border:2px solid white;border-radius:50%;background:"+background+";color:white;font-size:19px;font-weight:800;box-shadow:0 2px 9px #0006;cursor:grab;display:flex;align-items:center;justify-content:center;touch-action:none;";
+        return node;
+      };
+      const centerHandle=makeHandle("Arrastrar para mover toda la carpa","✥","#176b91");
+      const centerMarker=new (mapApi.current as MapLibreApi).Marker({element:centerHandle,draggable:true,anchor:"center"}).setLngLat([centerLng,centerLat]).addTo(instance);
+      centerMarker.on("dragend",()=>{const p=centerMarker.getLngLat();onCarpaConfigChange({lat:p.lat,lng:p.lng,rotation:Number(carpaConfig?.rotation)||0});});
+      carpaControlMarkers.current.push(centerMarker);
+      const handleDistance=mainLength/2+7;
+      const handleLng=centerLng+(Math.sin(rotation)*handleDistance)/(111320*cosLat);
+      const handleLat=centerLat+(Math.cos(rotation)*handleDistance)/110540;
+      const rotateHandle=makeHandle("Arrastrar para girar la carpa","↻","#b36b25");
+      const rotateMarker=new (mapApi.current as MapLibreApi).Marker({element:rotateHandle,draggable:true,anchor:"center"}).setLngLat([handleLng,handleLat]).addTo(instance);
+      rotateMarker.on("dragend",()=>{const p=rotateMarker.getLngLat();const dx=(p.lng-centerLng)*111320*cosLat;const dy=(p.lat-centerLat)*110540;const angle=(Math.atan2(dx,dy)*180/Math.PI+360)%360;onCarpaConfigChange({lat:centerLat,lng:centerLng,rotation:Math.round(angle*10)/10});});
+      carpaControlMarkers.current.push(rotateMarker);
+    }
     const add=(layer:any)=>instance.addLayer(layer);
     add({id:layerIds[0],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#786b5d","fill-opacity":0.42}});
     add({id:layerIds[1],type:"fill",source:sourceId,filter:["in",["get","kind"],["literal",["wall-main","wall-side","wall-entrance"]]],paint:{"fill-color":"#c7b9a8","fill-opacity":1,"fill-outline-color":"#a99a88"}});
@@ -408,7 +441,7 @@ export default function FestMap({
       instance.on("mouseenter","penyera-carpa-roofs",()=>{instance.getCanvas().style.cursor="pointer";});
       instance.on("mouseleave","penyera-carpa-roofs",()=>{instance.getCanvas().style.cursor="";});
     }
-  }, [carpaEnabled, carpaConfig?.lat, carpaConfig?.lng, carpaConfig?.rotation, carpaConfig?.width, carpaConfig?.length, mapReady]);
+  }, [carpaEnabled, carpaEditMode, carpaConfig?.lat, carpaConfig?.lng, carpaConfig?.rotation, carpaConfig?.width, carpaConfig?.length, mapReady]);
 
   useEffect(() => {
     const instance = map.current;
