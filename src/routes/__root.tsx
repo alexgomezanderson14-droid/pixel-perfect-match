@@ -110,7 +110,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { title: "FestAlfàs | Peñas, fiestas y actualidad de l’Alfàs del Pi" },
+      { name: "description", content: "FestAlfàs: descubre las peñas, consulta eventos y programa de fiestas, y sigue las noticias y la actualidad festera de l’Alfàs del Pi (Alicante)." },
+      { name: "robots", content: "index, follow, max-image-preview:large" },
       { property: "og:type", content: "website" },
+      { property: "og:site_name", content: "FestAlfàs" },
+      { property: "og:locale", content: "es_ES" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
@@ -137,7 +142,7 @@ function RootShell({ children }: { children: ReactNode }) {
       <head>
         <HeadContent />
           <meta name="theme-color" content="#173f52" />
-          <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify({ "@context":"https://schema.org", "@graph":[ { "@type":"WebSite", "@id":"https://festalfas-preview.gomezandersonalex.workers.dev/#website", "url":"https://festalfas-preview.gomezandersonalex.workers.dev/", "name":"PENYERA", "alternateName":["PENYERA · Peñas y fiestas de l’Alfàs del Pi","PENYERA Alfaz del Pi"], "description":"PENYERA: guía digital de las peñas, fiestas, Mayorales, eventos, actividades y noticias de l’Alfàs del Pi (Alfaz del Pi, Alicante).", "inLanguage":"es-ES", "publisher":{"@id":"https://festalfas-preview.gomezandersonalex.workers.dev/#organization"} }, { "@type":"Organization", "@id":"https://festalfas-preview.gomezandersonalex.workers.dev/#organization", "name":"PENYERA", "url":"https://festalfas-preview.gomezandersonalex.workers.dev/", "description":"PENYERA: plataforma digital para descubrir las peñas y seguir la actualidad de las fiestas de l’Alfàs del Pi.", "logo":{"@type":"ImageObject","url":"https://festalfas-preview.gomezandersonalex.workers.dev/favicon.svg"}, "areaServed":{"@type":"City","name":"l’Alfàs del Pi","containedInPlace":{"@type":"AdministrativeArea","name":"Alicante, Comunitat Valenciana, España"}} }, { "@type":"Place", "@id":"https://festalfas-preview.gomezandersonalex.workers.dev/#alfas-del-pi", "name":"l’Alfàs del Pi (Alfaz del Pi)","address":{"@type":"PostalAddress","addressLocality":"l’Alfàs del Pi","addressRegion":"Alicante","addressCountry":"ES"} } ] })}} />
+          <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify({ "@context":"https://schema.org", "@graph":[ { "@type":"WebSite", "@id":"https://festalfas-preview.gomezandersonalex.workers.dev/#website", "url":"https://festalfas-preview.gomezandersonalex.workers.dev/", "name":"FestAlfàs", "alternateName":["FestAlfàs · Peñas y fiestas de l’Alfàs del Pi","FestAlfàs Alfaz del Pi"], "description":"FestAlfàs: guía digital de las peñas, fiestas, Mayorales, eventos, actividades y noticias de l’Alfàs del Pi (Alfaz del Pi, Alicante).", "inLanguage":"es-ES", "publisher":{"@id":"https://festalfas-preview.gomezandersonalex.workers.dev/#organization"} }, { "@type":"Organization", "@id":"https://festalfas-preview.gomezandersonalex.workers.dev/#organization", "name":"FestAlfàs", "url":"https://festalfas-preview.gomezandersonalex.workers.dev/", "description":"FestAlfàs: plataforma digital para descubrir las peñas y seguir la actualidad de las fiestas de l’Alfàs del Pi.", "logo":{"@type":"ImageObject","url":"https://festalfas-preview.gomezandersonalex.workers.dev/favicon.svg"}, "areaServed":{"@type":"City","name":"l’Alfàs del Pi","containedInPlace":{"@type":"AdministrativeArea","name":"Alicante, Comunitat Valenciana, España"}} }, { "@type":"Place", "@id":"https://festalfas-preview.gomezandersonalex.workers.dev/#alfas-del-pi", "name":"l’Alfàs del Pi (Alfaz del Pi)","address":{"@type":"PostalAddress","addressLocality":"l’Alfàs del Pi","addressRegion":"Alicante","addressCountry":"ES"} } ] })}} />
       </head>
       <body>
         {children}
