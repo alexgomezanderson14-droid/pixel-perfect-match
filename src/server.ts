@@ -10,7 +10,7 @@ type ServerEntry = {
 
 type NewsRow = { id: string; titulo: string; resumen: string | null; imagen_url: string | null; publicado: number | boolean };
 type D1Database = { prepare: (query: string) => { bind: (...values: unknown[]) => { first: <T>() => Promise<T | null>; all: <T>() => Promise<{ results?: T[] }>; run: () => Promise<unknown> }; all: <T>() => Promise<{ results?: T[] }>; run: () => Promise<unknown> }; };
-type CloudflareEnv = { DB?: D1Database } & B2Env;
+type CloudflareEnv = { DB?: D1Database; FESTALFAS_ADMIN_EMAILS?: string; FESTALFAS_ADMIN_PASSWORD?: string; FESTALFAS_SESSION_SECRET?: string } & B2Env;
 
 
 type B2Env = {
@@ -60,38 +60,60 @@ async function authorizeB2(env: CloudflareEnv & B2Env): Promise<B2Authorization>
   return value;
 }
 
+const ADMIN_SESSION_COOKIE = "festalfas_admin_session";
+const DEFAULT_ADMIN_EMAILS = ["alexgomezanderson14@gmail.com", "gomezandersonalex@gmail.com"];
+const ADMIN_SESSION_SECONDS = 8 * 60 * 60;
+const encoder = new TextEncoder();
+
+function encodeBase64Url(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+function decodeBase64Url(value: string): Uint8Array {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "="));
+  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+}
+async function hmacSha256(value: string, secret: string): Promise<Uint8Array> {
+  const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(value)));
+}
+async function equalSecret(left: string, right: string): Promise<boolean> {
+  const [a, b] = await Promise.all([crypto.subtle.digest("SHA-256", encoder.encode(left)), crypto.subtle.digest("SHA-256", encoder.encode(right))]);
+  const aa = new Uint8Array(a), bb = new Uint8Array(b);
+  let difference = 0;
+  for (let index = 0; index < aa.length; index++) difference |= aa[index] ^ bb[index];
+  return difference === 0;
+}
+function adminEmails(env: CloudflareEnv): string[] {
+  return (env.FESTALFAS_ADMIN_EMAILS || DEFAULT_ADMIN_EMAILS.join(",")).split(",").map((email) => email.trim().toLowerCase()).filter(Boolean);
+}
+async function createAdminSessionCookie(email: string, env: CloudflareEnv): Promise<string> {
+  if (!env.FESTALFAS_SESSION_SECRET) throw new Error("Falta configurar FESTALFAS_SESSION_SECRET en Cloudflare.");
+  const payload = encodeBase64Url(encoder.encode(JSON.stringify({ email, exp: Math.floor(Date.now() / 1000) + ADMIN_SESSION_SECONDS })));
+  const signature = encodeBase64Url(await hmacSha256(payload, env.FESTALFAS_SESSION_SECRET));
+  return ADMIN_SESSION_COOKIE + "=" + payload + "." + signature + "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=" + ADMIN_SESSION_SECONDS;
+}
+async function getAdminSessionEmail(request: Request, env: CloudflareEnv): Promise<string | null> {
+  if (!env.FESTALFAS_SESSION_SECRET) return null;
+  const cookie = (request.headers.get("cookie") || "").split(";").map((part) => part.trim()).find((part) => part.startsWith(ADMIN_SESSION_COOKIE + "="));
+  if (!cookie) return null;
+  const token = cookie.slice(ADMIN_SESSION_COOKIE.length + 1);
+  const separator = token.lastIndexOf(".");
+  if (separator <= 0) return null;
+  const payload = token.slice(0, separator), signature = token.slice(separator + 1);
+  try {
+    const expected = encodeBase64Url(await hmacSha256(payload, env.FESTALFAS_SESSION_SECRET));
+    if (!(await equalSecret(signature, expected))) return null;
+    const session = JSON.parse(new TextDecoder().decode(decodeBase64Url(payload))) as { email?: string; exp?: number };
+    const email = String(session.email || "").trim().toLowerCase();
+    if (!email || !Number.isFinite(session.exp) || Number(session.exp) <= Math.floor(Date.now() / 1000)) return null;
+    return adminEmails(env).includes(email) ? email : null;
+  } catch { return null; }
+}
 async function isAuthorizedAdminUpload(request: Request, env: CloudflareEnv): Promise<boolean> {
-  const authorization = request.headers.get("authorization") ?? "";
-  if (!authorization.startsWith("Bearer ")) return false;
-  const token = authorization.slice("Bearer ".length).trim();
-  const publishableKey = env.SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_PUBLISHABLE_KEY || request.headers.get("apikey") || "";
-  if (!publishableKey || !token) return false;
-  // En Cloudflare algunas configuraciones solo exponen la URL pública al cliente.
-  // El issuer del access token identifica de forma firmada el proyecto Supabase.
-  let tokenIssuerUrl = "";
-  try {
-    const payloadPart = token.split(".")[1];
-    if (payloadPart) {
-      const normalized = payloadPart.replace(/-/g, "+").replace(/_/g, "/");
-      const payload = JSON.parse(atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "="))) as { iss?: string };
-      const issuer = String(payload.iss || "");
-      const match = issuer.match(/^(https:\/\/[^/]+)\/auth\/v1\/?$/i);
-      if (match) tokenIssuerUrl = match[1];
-    }
-  } catch { /* token inválido: la comprobación remota lo rechazará */ }
-  const configuredUrl = env.SUPABASE_URL || env.VITE_SUPABASE_URL || "";
-  const supabaseUrl = configuredUrl || tokenIssuerUrl;
-  if (!supabaseUrl || (tokenIssuerUrl && configuredUrl && new URL(configuredUrl).origin !== new URL(tokenIssuerUrl).origin)) return false;
-  try {
-    const response = await fetch(supabaseUrl.replace(/\/$/, "") + "/auth/v1/user", {
-      headers: { apikey: publishableKey, Authorization: authorization },
-    });
-    if (!response.ok) return false;
-    const user = await response.json() as { email?: string };
-    return ["alexgomezanderson14@gmail.com", "gomezandersonalex@gmail.com"].includes(user.email?.trim().toLowerCase() || "");
-  } catch {
-    return false;
-  }
+  return Boolean(await getAdminSessionEmail(request, env));
 }
 
 
@@ -405,7 +427,34 @@ async function ensureContentTables(db: D1Database): Promise<void> {
 }
 async function handleContentApi(request: Request, env: CloudflareEnv): Promise<Response | null> {
   const url = new URL(request.url);
-  if (!["/api/admin-data", "/api/events/proposals"].includes(url.pathname)) return null;
+  if (!["/api/admin-data", "/api/events/proposals", "/api/admin-login", "/api/admin-session", "/api/admin-logout"].includes(url.pathname)) return null;
+  if (url.pathname === "/api/admin-session") {
+    const email = await getAdminSessionEmail(request, env);
+    return jsonResponse(email ? { authenticated: true, email } : { authenticated: false }, 200);
+  }
+  if (url.pathname === "/api/admin-login") {
+    if (request.method !== "POST") return jsonResponse({ error: "Método no permitido." }, 405);
+    if (request.headers.get("origin") !== url.origin) return jsonResponse({ error: "Solicitud no permitida." }, 403);
+    if (!env.FESTALFAS_ADMIN_PASSWORD || !env.FESTALFAS_SESSION_SECRET) return jsonResponse({ error: "El acceso independiente del administrador aún no está configurado en Cloudflare." }, 503);
+    try {
+      const body = await request.json() as { email?: string; password?: string };
+      const email = String(body.email || "").trim().toLowerCase();
+      const password = String(body.password || "");
+      if (!adminEmails(env).includes(email) || !password || !(await equalSecret(password, env.FESTALFAS_ADMIN_PASSWORD))) {
+        return jsonResponse({ error: "Correo o contraseña incorrectos." }, 401);
+      }
+      const cookie = await createAdminSessionCookie(email, env);
+      return new Response(JSON.stringify({ ok: true, email }), { status: 200, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "set-cookie": cookie } });
+    } catch (error) {
+      console.error("[admin login]", error);
+      return jsonResponse({ error: "No se ha podido iniciar la sesión." }, 500);
+    }
+  }
+  if (url.pathname === "/api/admin-logout") {
+    if (request.method !== "POST") return jsonResponse({ error: "Método no permitido." }, 405);
+    if (request.headers.get("origin") !== url.origin) return jsonResponse({ error: "Solicitud no permitida." }, 403);
+    return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "set-cookie": ADMIN_SESSION_COOKIE + "=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0" } });
+  }
   if (!env.DB) return jsonResponse({ error: "La base de datos no está disponible." }, 503);
   await ensureContentTables(env.DB);
   if (url.pathname === "/api/events/proposals") {
