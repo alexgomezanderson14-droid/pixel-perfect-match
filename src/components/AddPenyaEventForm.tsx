@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { uploadPublicPhoto } from "@/lib/public-upload.functions";
+import { supabase } from "@/integrations/supabase/client";
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
@@ -44,19 +45,18 @@ export default function AddPenyaEventForm({ penyaId, penyaName, onClose, onSaved
         return;
       }
 
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !sessionData.session?.access_token) throw new Error("Inicia sesión para publicar un evento de tu peña.");
       const fd = new FormData();
       fd.append("file", imagen!);
       fd.append("folder", "eventos");
       const imagePath = (await uploadPublicPhoto({ data: fd })).url;
 
       const imageUrl = imagePath;
-      const response = await fetch("/api/events/proposals", { method:"POST", headers:{ "content-type":"application/json" }, credentials:"same-origin", body:JSON.stringify({ penya_id:penyaId, titulo:titulo.trim(), descripcion:descripcion.trim(), dia, hora:hora.trim(), lugar:lugar.trim(), imagen_url:imageUrl }) });
+      const response = await fetch("/api/events/proposals", { method:"POST", headers:{ "content-type":"application/json", "authorization":"Bearer "+sessionData.session.access_token }, credentials:"same-origin", body:JSON.stringify({ penya_id:penyaId, titulo:titulo.trim(), descripcion:descripcion.trim(), dia, hora:hora.trim(), lugar:lugar.trim(), imagen_url:imageUrl }) });
       const result = await response.json().catch(()=>null) as {error?:string}|null;
       if (!response.ok) throw new Error(result?.error || "No se ha podido enviar el evento.");
 
-      // The event itself is the source of truth; this flag is only a convenience for the card.
-      // Do not report failure after a successful insert if this optional update is denied.
-      await supabase.from("penyes").update({ tiene_evento: true }).eq("id", penyaId);
       onSaved(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo guardar el evento. Inténtalo de nuevo.");
@@ -88,7 +88,7 @@ export default function AddPenyaEventForm({ penyaId, penyaName, onClose, onSaved
           <label className="block space-y-1 text-sm font-bold">Lugar *<input required maxLength={200} placeholder="Calle, plaza o dirección" value={lugar} onChange={(e) => setLugar(e.target.value)} className="w-full rounded-xl border border-input bg-background px-3 py-2 font-normal" /></label>
           <label className="block space-y-1 text-sm font-bold">Imagen del evento *<input required type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setImagen(e.target.files?.[0] ?? null)} className="w-full text-sm font-normal" /><span className="text-xs font-normal text-muted-foreground">JPG, PNG o WEBP · máximo 5 MB</span></label>
           <label className="block space-y-1 text-sm font-bold">Descripción (opcional)<textarea maxLength={1000} rows={3} value={descripcion} onChange={(e) => setDescripcion(e.target.value)} className="w-full rounded-xl border border-input bg-background px-3 py-2 font-normal" /></label>
-          <p className="text-xs text-muted-foreground">El evento quedará pendiente de revisión antes de aparecer públicamente.</p>
+          <p className="text-xs text-muted-foreground">El evento se publicará directamente en la sección «Eventos de peñas» y aparecerá asociado a {penyaName}.</p>
         </>}
         {error && <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
         <button disabled={busy} className="w-full rounded-full bg-pink px-6 py-3 font-bold text-brown disabled:opacity-60">{busy ? "Guardando…" : organizaEvento === "si" ? "Enviar evento" : "Guardar: no organizamos evento"}</button>
