@@ -159,10 +159,12 @@ function restoreCarpaLayerOrder(map: any) {
   ["penyera-cv05-buildings-shadow", "penyera-cv05-buildings-fill"].forEach((id) => {
     if (map.getLayer(id)) map.moveLayer(id);
   });
-  haloIds.forEach((id: string) => { if (map.getLayer(id)) map.moveLayer(id); });
+  // Etiquetas primero; el halo se coloca al final para que nunca quede
+  // tapado por edificios, calles ni símbolos del estilo base.
   map.getStyle().layers.filter((layer: any) => layer.type === "symbol").forEach((layer: any) => {
     if (map.getLayer(layer.id)) map.moveLayer(layer.id);
   });
+  haloIds.forEach((id: string) => { if (map.getLayer(id)) map.moveLayer(id); });
 }
 
 export default function FestMap({
@@ -625,9 +627,9 @@ export default function FestMap({
     // La carpa queda sobre la cartografía de calles, pero por debajo de las
     // huellas y sombras de los edificios para que estos siempre la tapen.
     const add=(layer:any)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer);};
-    add({id:layerIds[0],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#ff4fa3","line-width":104,"line-blur":72,"line-opacity":0.30,"line-join":"round","line-cap":"round"}});
-    add({id:layerIds[1],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#865bff","line-width":82,"line-blur":60,"line-opacity":0.30,"line-join":"round","line-cap":"round"}});
-    add({id:layerIds[2],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#35d9e8","line-width":62,"line-blur":46,"line-opacity":0.30,"line-join":"round","line-cap":"round"}});
+    add({id:layerIds[0],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#ff4fa3","line-width":56,"line-blur":34,"line-opacity":0.52,"line-join":"round","line-cap":"round"}});
+    add({id:layerIds[1],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#865bff","line-width":40,"line-blur":26,"line-opacity":0.46,"line-join":"round","line-cap":"round"}});
+    add({id:layerIds[2],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#35d9e8","line-width":26,"line-blur":18,"line-opacity":0.40,"line-join":"round","line-cap":"round"}});
     add({id:layerIds[3],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#fff0a8","line-width":0.8,"line-blur":8,"line-opacity":0.10,"line-join":"round","line-cap":"round"}});
     add({id:layerIds[4],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow-soft"],paint:{"fill-color":"#655b50","fill-opacity":0.18}});
     add({id:layerIds[5],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.30}});
@@ -769,9 +771,9 @@ export default function FestMap({
       else instance.addSource(sourceId,{type:"geojson",data:murciaCollection});
       // Igual que la carpa principal: encima de las calles y detrás de edificios.
       const addMurciaLayer=(layer:any)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer);};
-       addMurciaLayer({id:layerIds[0],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#ff4fa3","line-width":86,"line-blur":58,"line-opacity":0.24,"line-join":"round","line-cap":"round"}});
-       addMurciaLayer({id:layerIds[1],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#865bff","line-width":68,"line-blur":46,"line-opacity":0.27,"line-join":"round","line-cap":"round"}});
-       addMurciaLayer({id:layerIds[2],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#35d9e8","line-width":48,"line-blur":34,"line-opacity":0.25,"line-join":"round","line-cap":"round"}});
+       addMurciaLayer({id:layerIds[0],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#ff4fa3","line-width":56,"line-blur":34,"line-opacity":0.52,"line-join":"round","line-cap":"round"}});
+       addMurciaLayer({id:layerIds[1],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#865bff","line-width":40,"line-blur":26,"line-opacity":0.46,"line-join":"round","line-cap":"round"}});
+       addMurciaLayer({id:layerIds[2],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#35d9e8","line-width":26,"line-blur":18,"line-opacity":0.40,"line-join":"round","line-cap":"round"}});
        addMurciaLayer({id:layerIds[3],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#fff0a8","line-width":0.8,"line-blur":8,"line-opacity":0.10,"line-join":"round","line-cap":"round"}});
        addMurciaLayer({id:layerIds[4],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.24}});
        addMurciaLayer({id:layerIds[5],type:"fill",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-color":"#d9d0c4","fill-outline-color":"#c7b9a8","fill-opacity":1}});
