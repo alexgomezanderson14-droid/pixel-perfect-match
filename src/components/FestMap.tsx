@@ -365,7 +365,7 @@ export default function FestMap({
       element.className = "festalfas-map-marker";
       element.innerHTML = markerHtml;
       if (l.categoria === "recinto") {
-        element.style.filter = "drop-shadow(0 0 3px rgba(52,185,167,.95)) drop-shadow(0 0 7px rgba(228,184,79,.78))";
+        element.style.filter = "drop-shadow(0 0 3px rgba(255,79,163,.95)) drop-shadow(0 0 7px rgba(134,91,255,.82)) drop-shadow(0 0 11px rgba(53,217,232,.72))";
         element.style.zIndex = "4";
       }
       const isEditingPoint = editPointId === l.id && Boolean(onPointMove);
@@ -464,7 +464,7 @@ export default function FestMap({
     carpaControlMarkers.current.forEach((marker) => marker.remove());
     carpaControlMarkers.current = [];
     const sourceId = "penyera-carpa-temporal";
-    const layerIds = ["penyera-carpa-halo-soft", "penyera-carpa-halo-edge", "penyera-carpa-shadow-soft", "penyera-carpa-shadow", "penyera-carpa-walls", "penyera-carpa-roofs", "penyera-carpa-ridge"];
+    const layerIds = ["penyera-carpa-halo-pink", "penyera-carpa-halo-violet", "penyera-carpa-halo-cyan", "penyera-carpa-halo-edge", "penyera-carpa-shadow-soft", "penyera-carpa-shadow", "penyera-carpa-walls", "penyera-carpa-roofs", "penyera-carpa-ridge"];
     if (!carpaEnabled && !carpaEditMode) {
       layerIds.forEach((id) => { if (instance.getLayer(id)) instance.removeLayer(id); });
       if (instance.getSource(sourceId)) instance.removeSource(sourceId);
@@ -584,13 +584,15 @@ export default function FestMap({
     // La carpa queda sobre la cartografía de calles, pero por debajo de las
     // huellas y sombras de los edificios para que estos siempre la tapen.
     const add=(layer:any)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer);};
-    add({id:layerIds[0],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#34b9a7","line-width":12,"line-blur":5,"line-opacity":0.62}});
-    add({id:layerIds[1],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#e4b84f","line-width":3.2,"line-opacity":0.98}});
-    add({id:layerIds[2],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow-soft"],paint:{"fill-color":"#655b50","fill-opacity":0.18}});
-    add({id:layerIds[3],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.30}});
-    add({id:layerIds[4],type:"fill",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-color":"#d0c4b5","fill-outline-color":"#b9aa98","fill-opacity":1}});
-    add({id:layerIds[5],type:"fill",source:sourceId,filter:["==",["get","kind"],"roof"],paint:{"fill-color":["get","tone"],"fill-outline-color":"#d7cfc4","fill-opacity":1}});
-    add({id:layerIds[6],type:"fill",source:sourceId,filter:["==",["get","kind"],"ridge"],paint:{"fill-color":"#c9bba8","fill-outline-color":"#a99985","fill-opacity":1}});
+    add({id:layerIds[0],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#ff4fa3","line-width":25,"line-blur":13,"line-opacity":0.30}});
+    add({id:layerIds[1],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#865bff","line-width":19,"line-blur":10,"line-opacity":0.40}});
+    add({id:layerIds[2],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#35d9e8","line-width":13,"line-blur":7,"line-opacity":0.48}});
+    add({id:layerIds[3],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#fff0a8","line-width":3.5,"line-blur":1.2,"line-opacity":0.96}});
+    add({id:layerIds[4],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow-soft"],paint:{"fill-color":"#655b50","fill-opacity":0.18}});
+    add({id:layerIds[5],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.30}});
+    add({id:layerIds[6],type:"fill",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-color":"#d0c4b5","fill-outline-color":"#b9aa98","fill-opacity":1}});
+    add({id:layerIds[7],type:"fill",source:sourceId,filter:["==",["get","kind"],"roof"],paint:{"fill-color":["get","tone"],"fill-outline-color":"#d7cfc4","fill-opacity":1}});
+    add({id:layerIds[8],type:"fill",source:sourceId,filter:["==",["get","kind"],"ridge"],paint:{"fill-color":"#c9bba8","fill-outline-color":"#a99985","fill-opacity":1}});
     restoreCarpaLayerOrder(instance);
     if (!(instance as any).__penyeraCarpaEvents) {
       (instance as any).__penyeraCarpaEvents = true;
@@ -673,7 +675,7 @@ export default function FestMap({
     const api = mapApi.current;
     if (!mapReady || !instance || !api) return;
     const sourceId = "penyera-carpa-murcia";
-    const layerIds = ["penyera-carpa-murcia-halo-soft", "penyera-carpa-murcia-halo-edge", "penyera-carpa-murcia-shadow", "penyera-carpa-murcia-walls", "penyera-carpa-murcia-roof", "penyera-carpa-murcia-ridge"];
+    const layerIds = ["penyera-carpa-murcia-halo-pink", "penyera-carpa-murcia-halo-violet", "penyera-carpa-murcia-halo-cyan", "penyera-carpa-murcia-halo-edge", "penyera-carpa-murcia-shadow", "penyera-carpa-murcia-walls", "penyera-carpa-murcia-roof", "penyera-carpa-murcia-ridge"];
     const draw = () => {
       if (!instance.isStyleLoaded()) { instance.once("idle", draw); return; }
       carpaMurciaControlMarkers.current.forEach((marker) => marker.remove());
@@ -713,12 +715,14 @@ export default function FestMap({
       else instance.addSource(sourceId,{type:"geojson",data:murciaCollection});
       // Igual que la carpa principal: encima de las calles y detrás de edificios.
       const addMurciaLayer=(layer:any)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer);};
-      addMurciaLayer({id:layerIds[0],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#34b9a7","line-width":12,"line-blur":5,"line-opacity":0.62}});
-      addMurciaLayer({id:layerIds[1],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#e4b84f","line-width":3.2,"line-opacity":0.98}});
-      addMurciaLayer({id:layerIds[2],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.24}});
-      addMurciaLayer({id:layerIds[3],type:"fill",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-color":"#d9d0c4","fill-outline-color":"#c7b9a8","fill-opacity":1}});
-      addMurciaLayer({id:layerIds[4],type:"fill",source:sourceId,filter:["==",["get","kind"],"roof"],paint:{"fill-color":["get","tone"],"fill-outline-color":"#e4ddd3","fill-opacity":1}});
-      addMurciaLayer({id:layerIds[5],type:"fill",source:sourceId,filter:["==",["get","kind"],"ridge"],paint:{"fill-color":"#c9bba8","fill-outline-color":"#a99985","fill-opacity":1}});
+       addMurciaLayer({id:layerIds[0],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#ff4fa3","line-width":25,"line-blur":13,"line-opacity":0.30}});
+       addMurciaLayer({id:layerIds[1],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#865bff","line-width":19,"line-blur":10,"line-opacity":0.40}});
+       addMurciaLayer({id:layerIds[2],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#35d9e8","line-width":13,"line-blur":7,"line-opacity":0.48}});
+       addMurciaLayer({id:layerIds[3],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#fff0a8","line-width":3.5,"line-blur":1.2,"line-opacity":0.96}});
+       addMurciaLayer({id:layerIds[4],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.24}});
+       addMurciaLayer({id:layerIds[5],type:"fill",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-color":"#d9d0c4","fill-outline-color":"#c7b9a8","fill-opacity":1}});
+       addMurciaLayer({id:layerIds[6],type:"fill",source:sourceId,filter:["==",["get","kind"],"roof"],paint:{"fill-color":["get","tone"],"fill-outline-color":"#e4ddd3","fill-opacity":1}});
+       addMurciaLayer({id:layerIds[7],type:"fill",source:sourceId,filter:["==",["get","kind"],"ridge"],paint:{"fill-color":"#c9bba8","fill-outline-color":"#a99985","fill-opacity":1}});
       restoreCarpaLayerOrder(instance);
       if (carpaMurciaEditMode && onCarpaMurciaConfigChange) {
         const make = (label:string,symbol:string,color:string) => { const node=document.createElement("button");node.type="button";node.title=label;node.setAttribute("aria-label",label);node.textContent=symbol;node.style.cssText="width:34px;height:34px;border:2px solid white;border-radius:50%;background:"+color+";color:white;font-size:19px;font-weight:800;box-shadow:0 2px 9px #0006;cursor:grab;display:flex;align-items:center;justify-content:center;touch-action:none;";return node; };
