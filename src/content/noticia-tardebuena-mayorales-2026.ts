@@ -1,22 +1,20 @@
 export const noticiaTardebuenaMayorales2026 = {
   id: "tardebuena-mayorales-2026",
-  titulo: "La Tardebuena llega a l’Alfàs del Pi con una gran pijamada navideña",
-  resumen: "Los Mayorales 2027 preparan para el 24 de diciembre una jornada en el Polideportivo con mundo infantil, concurso de pijamas, música en directo, DJs, rifa y barra popular.",
-  contenido: `La Navidad también se celebra en clave festera. El próximo jueves 24 de diciembre, los Mayorales 2027 preparan una jornada especial con motivo de la Tardebuena: una pijamada navideña que llenará de música, actividades y ambiente festivo el Polideportivo de l’Alfàs del Pi.
+  titulo: "Los Mayorales 2027 organizan una Tardebuena con música y actividades navideñas",
+  resumen: "El Polideportivo Municipal de l’Alfàs del Pi acogerá el 24 de diciembre una jornada festiva con actividades infantiles, concurso de pijamas, música en directo, DJs y barra popular.",
+  contenido: `El Polideportivo Municipal de l’Alfàs del Pi será el escenario, el próximo jueves 24 de diciembre, de la Tardebuena organizada por los Mayorales 2027. La propuesta, planteada como una gran pijamada navideña, reunirá durante toda la jornada música, actividades y diferentes propuestas para disfrutar de la víspera de Navidad en un ambiente festivo.
 
-  La celebración arrancará a las 11:00 horas con el mundo infantil, para que los más pequeños puedan disfrutar de una mañana llena de diversión. Durante la jornada también habrá un concurso de pijamas navideños, rifa, barra popular y comida hasta fin de existencias.
+  La programación comenzará a las 11:00 horas con la apertura del mundo infantil. A lo largo del día también se celebrará un concurso de pijamas navideños y habrá una rifa, además de una barra popular con comida disponible hasta agotar existencias.
 
-  La música será una de las grandes protagonistas de la tarde, con tres actuaciones programadas:
+  La música tomará el protagonismo durante la tarde con las siguientes actuaciones:
 
-  • De 14:30 a 16:30 h: Daños a Terceros.
-  • De 16:30 a 18:00 h: DJ Kástor.
-  • De 18:00 a 20:00 h: DJ Franbo.
+  • De 14:30 a 16:30 horas: Daños a Terceros.
+  • De 16:30 a 18:00 horas: DJ Kástor.
+  • De 18:00 a 20:00 horas: DJ Franbo.
 
-  La programación se prolongará hasta las 20:00 horas, convirtiendo el Polideportivo en el punto de encuentro para quienes quieran disfrutar de una Nochebuena diferente, divertida y con mucho ambiente.
+  La actividad se desarrollará hasta las 20:00 horas en el Polideportivo Municipal. Los Mayorales 2027 invitan a vecinos y visitantes a participar en esta cita navideña y acudir con su pijama más festivo para compartir una jornada diferente antes de la celebración de Nochebuena.
 
-  Los Mayorales 2027 invitan a vecinos y visitantes a ponerse su pijama más navideño y sumarse a esta jornada para celebrar juntos la llegada de la Navidad.
-
-  ¡Esta Tardebuena, el mejor plan es venir en pijama!`,
+  La Tardebuena cuenta con la colaboración de la Concejalía de Fiestas y Tradiciones y del Ayuntamiento de l’Alfàs del Pi.`,
   tipo: "penya",
   autor: "Mayorales 2027 · CuBaTa",
   fecha: "2026-12-19",
