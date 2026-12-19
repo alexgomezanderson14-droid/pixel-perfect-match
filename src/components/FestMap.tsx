@@ -149,41 +149,16 @@ function applyFestAlfasCartography(map: any) {
     }
   });
 
-  // El relieve usa la misma geometría y coordenadas que la huella:
-  // eliminamos la sombra desplazada que provocaba desajustes visuales.
-  const firstSymbolLayer = styleLayers.find((layer: any) => layer.type === "symbol");
+  // La capa base utiliza huellas OSM distintas de la cartografía local de l'Alfàs.
+  // Mezclarlas produce edificios duplicados y paredes que no coinciden con su planta.
+  // Ocultamos únicamente los edificios del estilo base: la capa local, recortada
+  // al perímetro permitido, será la única fuente de huellas y volumen en esta zona.
   buildingLayers.forEach((layer: any) => {
     const shadowId = `festalfas-building-shadow-${layer.id}`;
-    if (map.getLayer(shadowId)) map.removeLayer(shadowId);
-    map.setPaintProperty(layer.id, "fill-color", "#f0e5d5");
-    map.setPaintProperty(layer.id, "fill-outline-color", "#ddcdb9");
-    map.setPaintProperty(layer.id, "fill-opacity", 1);
     const extrusionId = `festalfas-building-extrusion-${layer.id}`;
-    if (!map.getLayer(extrusionId)) {
-      map.addLayer({
-        id: extrusionId,
-        type: "fill-extrusion",
-        source: layer.source,
-        "source-layer": layer["source-layer"],
-        ...(layer.filter ? { filter: layer.filter } : {}),
-        ...(layer.minzoom !== undefined ? { minzoom: layer.minzoom } : {}),
-        ...(layer.maxzoom !== undefined ? { maxzoom: layer.maxzoom } : {}),
-        paint: {
-          "fill-extrusion-color": "#eadbc8",
-          "fill-extrusion-height": ["coalesce",
-            ["to-number", ["get", "render_height"]],
-            ["to-number", ["get", "height"]],
-            ["*", ["to-number", ["get", "levels"], 2], 3.1],
-            6.4],
-          "fill-extrusion-base": ["coalesce",
-            ["to-number", ["get", "render_min_height"]],
-            ["to-number", ["get", "min_height"]],
-            0],
-          "fill-extrusion-opacity": 1,
-          "fill-extrusion-vertical-gradient": true,
-        },
-      }, firstSymbolLayer?.id);
-    }
+    if (map.getLayer(shadowId)) map.removeLayer(shadowId);
+    if (map.getLayer(extrusionId)) map.removeLayer(extrusionId);
+    map.setLayoutProperty(layer.id, "visibility", "none");
   });
 
   // Positron prioriza una estética muy limpia y no dibuja los aparcamientos.
