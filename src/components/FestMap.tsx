@@ -167,6 +167,7 @@ export default function FestMap({
   initialZoom,
   carpaUpcomingEvent,
   carpaMurciaEnabled = false,
+  hideBuildings = false,
   carpaMurciaConfig,
   carpaMurciaEditMode = false,
   onCarpaMurciaConfigChange,
@@ -187,6 +188,7 @@ export default function FestMap({
   initialZoom?: number;
   carpaUpcomingEvent?: { title: string; dia?: string; hora?: string; lugar?: string; descripcion?: string; detalleId?: string } | null;
   carpaMurciaEnabled?: boolean;
+  hideBuildings?: boolean;
   carpaMurciaConfig?: { lat?: number | null; lng?: number | null; rotation?: number; width?: number; length?: number };
   carpaMurciaEditMode?: boolean;
   onCarpaMurciaConfigChange?: (next: { lat: number; lng: number; rotation: number }) => void;
@@ -264,6 +266,8 @@ export default function FestMap({
         const target = event.originalEvent?.target as HTMLElement | null;
         if (target?.closest(".maplibregl-marker")) return;
         const overlayLayers = [
+          "penyera-carpa-halo-soft",
+          "penyera-carpa-halo-edge",
           "penyera-carpa-shadow-soft",
           "penyera-carpa-shadow",
           "penyera-carpa-walls",
@@ -316,6 +320,15 @@ export default function FestMap({
 
   useEffect(() => {
     const instance = map.current;
+    if (!mapReady || !instance) return;
+    const visibility = hideBuildings ? "none" : "visible";
+    ["penyera-cv05-buildings-shadow", "penyera-cv05-buildings-fill"].forEach((id) => {
+      if (instance.getLayer(id)) instance.setLayoutProperty(id, "visibility", visibility);
+    });
+  }, [hideBuildings, mapReady]);
+
+  useEffect(() => {
+    const instance = map.current;
     const api = mapApi.current;
     if (!mapReady || !instance || !api) return;
     const bounds = instance.getBounds();
@@ -351,6 +364,10 @@ export default function FestMap({
       const element = document.createElement("div");
       element.className = "festalfas-map-marker";
       element.innerHTML = markerHtml;
+      if (l.categoria === "recinto") {
+        element.style.filter = "drop-shadow(0 0 3px rgba(52,185,167,.95)) drop-shadow(0 0 7px rgba(228,184,79,.78))";
+        element.style.zIndex = "4";
+      }
       const isEditingPoint = editPointId === l.id && Boolean(onPointMove);
       if (isEditingPoint) {
         element.style.cursor = "grab";
@@ -447,7 +464,7 @@ export default function FestMap({
     carpaControlMarkers.current.forEach((marker) => marker.remove());
     carpaControlMarkers.current = [];
     const sourceId = "penyera-carpa-temporal";
-    const layerIds = ["penyera-carpa-shadow-soft", "penyera-carpa-shadow", "penyera-carpa-walls", "penyera-carpa-roofs", "penyera-carpa-ridge"];
+    const layerIds = ["penyera-carpa-halo-soft", "penyera-carpa-halo-edge", "penyera-carpa-shadow-soft", "penyera-carpa-shadow", "penyera-carpa-walls", "penyera-carpa-roofs", "penyera-carpa-ridge"];
     if (!carpaEnabled && !carpaEditMode) {
       layerIds.forEach((id) => { if (instance.getLayer(id)) instance.removeLayer(id); });
       if (instance.getSource(sourceId)) instance.removeSource(sourceId);
@@ -464,10 +481,10 @@ export default function FestMap({
     const mainLength = Math.max(15, Math.min(75, Number(carpaConfig?.length) || 50));
     // Proporciones del croquis aprobado: nave principal ~1.000 m²,
     // anexo lateral ~25 m² adosado al muro y entrada ~120 m² en el extremo.
-    const sideWidth = 5;
-    const sideLength = 5;
-    const entranceWidth = 10;
-    const entranceLength = 12;
+    const sideWidth = Math.max(6, mainWidth * 0.36);
+    const sideLength = mainLength * 0.46;
+    const entranceWidth = mainWidth * 0.34;
+    const entranceLength = Math.max(6, mainWidth * 0.30);
     const cosLat = Math.cos(centerLat * Math.PI / 180);
     const geo = ([x, y]: number[]) => {
       const rx = x * Math.cos(rotation) - y * Math.sin(rotation);
@@ -481,8 +498,8 @@ export default function FestMap({
     ];
     const sideCenterX = -(mainWidth/2 + sideWidth/2);
     // El anexo queda adosado al lateral izquierdo, hacia la mitad superior.
-    const sideCenterY = mainLength * 0.22;
-    const entranceCenterY = -(mainLength/2 + entranceLength/2);
+    const sideCenterY = mainLength * 0.20;
+    const entranceCenterY = -(mainLength/2 + entranceLength/2 - 0.5);
     const main = rect(0,0,mainWidth,mainLength);
     const side = rect(sideCenterX,sideCenterY,sideWidth,sideLength);
     const entrance = rect(0,entranceCenterY,entranceWidth,entranceLength);
@@ -530,6 +547,7 @@ export default function FestMap({
     const features = [
       shadow(main,"shadow-soft",3.0,-4.0),shadow(side,"shadow-soft",3.0,-4.0),shadow(entrance,"shadow-soft",3.0,-4.0),
       shadow(main,"shadow",1.3,-1.8),shadow(side,"shadow",1.3,-1.8),shadow(entrance,"shadow",1.3,-1.8),
+      polygon("halo",main),polygon("halo",side),polygon("halo",entrance),
       ...wallStrips(main),...wallStrips(side),...wallStrips(entrance),
       ...roofBands(main,"main"),...roofBands(side,"side"),...entranceRoof,
       shadow(rect(0,0,0.8,mainLength+0.8),"shadow",0.35,-0.45),
@@ -566,11 +584,13 @@ export default function FestMap({
     // La carpa queda sobre la cartografía de calles, pero por debajo de las
     // huellas y sombras de los edificios para que estos siempre la tapen.
     const add=(layer:any)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer);};
-    add({id:layerIds[0],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow-soft"],paint:{"fill-color":"#655b50","fill-opacity":0.18}});
-    add({id:layerIds[1],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.30}});
-    add({id:layerIds[2],type:"fill",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-color":"#d0c4b5","fill-outline-color":"#b9aa98","fill-opacity":1}});
-    add({id:layerIds[3],type:"fill",source:sourceId,filter:["==",["get","kind"],"roof"],paint:{"fill-color":["get","tone"],"fill-outline-color":"#d7cfc4","fill-opacity":1}});
-    add({id:layerIds[4],type:"fill",source:sourceId,filter:["==",["get","kind"],"ridge"],paint:{"fill-color":"#c9bba8","fill-outline-color":"#a99985","fill-opacity":1}});
+    add({id:layerIds[0],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#34b9a7","line-width":12,"line-blur":5,"line-opacity":0.62}});
+    add({id:layerIds[1],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#e4b84f","line-width":3.2,"line-opacity":0.98}});
+    add({id:layerIds[2],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow-soft"],paint:{"fill-color":"#655b50","fill-opacity":0.18}});
+    add({id:layerIds[3],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.30}});
+    add({id:layerIds[4],type:"fill",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-color":"#d0c4b5","fill-outline-color":"#b9aa98","fill-opacity":1}});
+    add({id:layerIds[5],type:"fill",source:sourceId,filter:["==",["get","kind"],"roof"],paint:{"fill-color":["get","tone"],"fill-outline-color":"#d7cfc4","fill-opacity":1}});
+    add({id:layerIds[6],type:"fill",source:sourceId,filter:["==",["get","kind"],"ridge"],paint:{"fill-color":"#c9bba8","fill-outline-color":"#a99985","fill-opacity":1}});
     restoreCarpaLayerOrder(instance);
     if (!(instance as any).__penyeraCarpaEvents) {
       (instance as any).__penyeraCarpaEvents = true;
@@ -653,7 +673,7 @@ export default function FestMap({
     const api = mapApi.current;
     if (!mapReady || !instance || !api) return;
     const sourceId = "penyera-carpa-murcia";
-    const layerIds = ["penyera-carpa-murcia-shadow", "penyera-carpa-murcia-walls", "penyera-carpa-murcia-roof", "penyera-carpa-murcia-ridge"];
+    const layerIds = ["penyera-carpa-murcia-halo-soft", "penyera-carpa-murcia-halo-edge", "penyera-carpa-murcia-shadow", "penyera-carpa-murcia-walls", "penyera-carpa-murcia-roof", "penyera-carpa-murcia-ridge"];
     const draw = () => {
       if (!instance.isStyleLoaded()) { instance.once("idle", draw); return; }
       carpaMurciaControlMarkers.current.forEach((marker) => marker.remove());
@@ -682,6 +702,7 @@ export default function FestMap({
         feature("roof",[[0,-length/2+ridgeLift],[width/2,-length/2],[width/2,length/2],[0,length/2+ridgeLift]],{tone:"#ded6ca"}),
       ];
       const features = [
+        feature("halo",ring),
         feature("shadow",ring.map(([x,y])=>[x+2.6,y-3.4])),
         ...wallStrips,...roofBands,
         feature("ridge",[[-0.16,-length/2],[0.16,-length/2],[0.16,length/2],[-0.16,length/2]],{top:6.12}),
@@ -692,10 +713,12 @@ export default function FestMap({
       else instance.addSource(sourceId,{type:"geojson",data:murciaCollection});
       // Igual que la carpa principal: encima de las calles y detrás de edificios.
       const addMurciaLayer=(layer:any)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer);};
-      addMurciaLayer({id:layerIds[0],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.24}});
-      addMurciaLayer({id:layerIds[1],type:"fill",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-color":"#d9d0c4","fill-outline-color":"#c7b9a8","fill-opacity":1}});
-      addMurciaLayer({id:layerIds[2],type:"fill",source:sourceId,filter:["==",["get","kind"],"roof"],paint:{"fill-color":["get","tone"],"fill-outline-color":"#e4ddd3","fill-opacity":1}});
-      addMurciaLayer({id:layerIds[3],type:"fill",source:sourceId,filter:["==",["get","kind"],"ridge"],paint:{"fill-color":"#c9bba8","fill-outline-color":"#a99985","fill-opacity":1}});
+      addMurciaLayer({id:layerIds[0],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#34b9a7","line-width":12,"line-blur":5,"line-opacity":0.62}});
+      addMurciaLayer({id:layerIds[1],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#e4b84f","line-width":3.2,"line-opacity":0.98}});
+      addMurciaLayer({id:layerIds[2],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.24}});
+      addMurciaLayer({id:layerIds[3],type:"fill",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-color":"#d9d0c4","fill-outline-color":"#c7b9a8","fill-opacity":1}});
+      addMurciaLayer({id:layerIds[4],type:"fill",source:sourceId,filter:["==",["get","kind"],"roof"],paint:{"fill-color":["get","tone"],"fill-outline-color":"#e4ddd3","fill-opacity":1}});
+      addMurciaLayer({id:layerIds[5],type:"fill",source:sourceId,filter:["==",["get","kind"],"ridge"],paint:{"fill-color":"#c9bba8","fill-outline-color":"#a99985","fill-opacity":1}});
       restoreCarpaLayerOrder(instance);
       if (carpaMurciaEditMode && onCarpaMurciaConfigChange) {
         const make = (label:string,symbol:string,color:string) => { const node=document.createElement("button");node.type="button";node.title=label;node.setAttribute("aria-label",label);node.textContent=symbol;node.style.cssText="width:34px;height:34px;border:2px solid white;border-radius:50%;background:"+color+";color:white;font-size:19px;font-weight:800;box-shadow:0 2px 9px #0006;cursor:grab;display:flex;align-items:center;justify-content:center;touch-action:none;";return node; };
