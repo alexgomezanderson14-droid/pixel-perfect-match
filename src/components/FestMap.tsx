@@ -419,17 +419,17 @@ export default function FestMap({
             ${l.detalleId ? `<button type="button" data-detail-id="${esc(l.detalleId)}" style="display:inline-flex;align-items:center;justify-content:center;margin-top:12px;padding:9px 14px;border:0;border-radius:999px;background:#173f52;color:#fff;font-size:11px;font-weight:850;cursor:pointer;">Ver actividad <span style="margin-left:5px;">→</span></button>` : ""}
           </div>
         </article>`;
-        const popup = new api.Popup({ offset: 18, closeButton: true, maxWidth: "310px", className: "fest-map-object-popup" }).setHTML(popupHtml);
+        const popup = new api.Popup({ offset: 18, closeButton: true, maxWidth: "320px", className: l.categoria === "recinto" ? "fest-carpa-popup" : "fest-map-object-popup" }).setHTML(popupHtml);
         marker.setPopup(popup);
         popup.on("open", () => {
           const root = popup.getElement() as HTMLElement | null;
           const popupContent = root?.querySelector(".maplibregl-popup-content") as HTMLElement | null;
           if (popupContent) {
             popupContent.style.setProperty("padding", "0", "important");
-            popupContent.style.setProperty("border-radius", "23px", "important");
+            popupContent.style.setProperty("border-radius", l.categoria === "recinto" ? "27px" : "23px", "important");
             popupContent.style.setProperty("background", "transparent", "important");
             popupContent.style.setProperty("overflow", "visible", "important");
-            popupContent.style.setProperty("box-shadow", "0 16px 44px rgba(20,45,54,.24), 0 3px 10px rgba(20,45,54,.10)", "important");
+            popupContent.style.setProperty("box-shadow", "0 18px 48px rgba(20,45,54,.22), 0 4px 14px rgba(20,45,54,.09)", "important");
             popupContent.style.setProperty("border", "1px solid rgba(220,229,225,.95)", "important");
           }
           const close = root?.querySelector(".maplibregl-popup-close-button") as HTMLButtonElement | null;
@@ -595,10 +595,10 @@ export default function FestMap({
     // La carpa queda sobre la cartografía de calles, pero por debajo de las
     // huellas y sombras de los edificios para que estos siempre la tapen.
     const add=(layer:any)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer);};
-    add({id:layerIds[0],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#ff4fa3","line-width":46,"line-blur":25,"line-opacity":0.22}});
-    add({id:layerIds[1],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#865bff","line-width":34,"line-blur":19,"line-opacity":0.27}});
-    add({id:layerIds[2],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#35d9e8","line-width":23,"line-blur":13,"line-opacity":0.31}});
-    add({id:layerIds[3],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#fff0a8","line-width":2.2,"line-blur":2.2,"line-opacity":0.48}});
+    add({id:layerIds[0],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#ff4fa3","line-width":54,"line-blur":34,"line-opacity":0.17,"line-join":"round","line-cap":"round"}});
+    add({id:layerIds[1],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#865bff","line-width":42,"line-blur":28,"line-opacity":0.21,"line-join":"round","line-cap":"round"}});
+    add({id:layerIds[2],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#35d9e8","line-width":30,"line-blur":21,"line-opacity":0.20,"line-join":"round","line-cap":"round"}});
+    add({id:layerIds[3],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#fff0a8","line-width":1.1,"line-blur":4.5,"line-opacity":0.18,"line-join":"round","line-cap":"round"}});
     add({id:layerIds[4],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow-soft"],paint:{"fill-color":"#655b50","fill-opacity":0.18}});
     add({id:layerIds[5],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.30}});
     add({id:layerIds[6],type:"fill",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-color":"#d0c4b5","fill-outline-color":"#b9aa98","fill-opacity":1}});
@@ -743,7 +743,7 @@ export default function FestMap({
         const rotate=new api.Marker({element:make("Arrastrar para girar la carpa de calle Murcia","↻","#b36b25"),draggable:true,anchor:"center"}).setLngLat([handleLng,handleLat]).addTo(instance);
         rotate.on("dragstart",()=>instance.dragPan.disable());rotate.on("dragend",()=>{const p=rotate.getLngLat(),dx=(p.lng-lng)*111320*cosLat,dy=(p.lat-lat)*110540,rotation=(Math.atan2(-dx,dy)*180/Math.PI+360)%360;instance.dragPan.enable();onCarpaMurciaConfigChange({lat,lng,rotation:Math.round(rotation*10)/10});});carpaMurciaControlMarkers.current.push(rotate);
       }
-      if (!(instance as any).__penyeraMurciaPopup) { (instance as any).__penyeraMurciaPopup=true; instance.on("click",layerIds[2],(event:any)=>{event.preventDefault?.();const popup=new api.Popup({closeButton:true,offset:14,maxWidth:"300px",className:"fest-carpa-popup"}).setLngLat(event.lngLat).setHTML(`<div style="font-family:inherit;color:#173f52;"><div style="padding:18px;border-radius:18px;background:linear-gradient(125deg,#173f52,#285d68);color:white;"><small style="font-weight:850;letter-spacing:.15em;text-transform:uppercase;opacity:.75;">Recinto temporal</small><div style="margin-top:5px;font-size:21px;font-weight:900;">Carpa de la calle Murcia</div></div><p style="padding:12px 5px 4px;font-size:12px;line-height:1.5;color:#52666b;">Instalación temporal de fiestas con cubierta blanca a dos aguas.</p></div>`).addTo(instance);popup.on("open",()=>{const root=popup.getElement() as HTMLElement|null;const content=root?.querySelector(".maplibregl-popup-content") as HTMLElement|null;if(content){content.style.padding="9px";content.style.borderRadius="24px";content.style.background="#fff";content.style.overflow="hidden";content.style.boxShadow="0 14px 42px rgba(20,45,54,.22),0 3px 10px rgba(20,45,54,.10)";content.style.border="1px solid rgba(220,229,225,.9)";}const close=root?.querySelector(".maplibregl-popup-close-button") as HTMLButtonElement|null;if(close){close.style.top="7px";close.style.right="7px";close.style.width="27px";close.style.height="27px";close.style.padding="0";close.style.border="1px solid rgba(255,255,255,.55)";close.style.borderRadius="50%";close.style.background="rgba(255,255,255,.22)";close.style.color="#fff";close.style.fontSize="19px";close.style.lineHeight="24px";close.style.backdropFilter="blur(7px)";}});}); }
+      if (!(instance as any).__penyeraMurciaPopup) { (instance as any).__penyeraMurciaPopup=true; instance.on("click",layerIds[6],(event:any)=>{event.preventDefault?.();const popup=new api.Popup({closeButton:true,offset:14,maxWidth:"300px",className:"fest-carpa-popup"}).setLngLat(event.lngLat).setHTML(`<div style="font-family:inherit;color:#173f52;"><div style="padding:18px;border-radius:18px;background:linear-gradient(125deg,#173f52,#285d68);color:white;"><small style="font-weight:850;letter-spacing:.15em;text-transform:uppercase;opacity:.75;">Recinto temporal</small><div style="margin-top:5px;font-size:21px;font-weight:900;">Carpa de la calle Murcia</div></div><p style="padding:12px 5px 4px;font-size:12px;line-height:1.5;color:#52666b;">Instalación temporal de fiestas con cubierta blanca a dos aguas.</p></div>`).addTo(instance);popup.on("open",()=>{const root=popup.getElement() as HTMLElement|null;const content=root?.querySelector(".maplibregl-popup-content") as HTMLElement|null;if(content){content.style.padding="8px";content.style.borderRadius="28px";content.style.background="#fff";content.style.overflow="hidden";content.style.boxShadow="0 14px 42px rgba(20,45,54,.22),0 3px 10px rgba(20,45,54,.10)";content.style.border="1px solid rgba(220,229,225,.9)";}const close=root?.querySelector(".maplibregl-popup-close-button") as HTMLButtonElement|null;if(close){close.style.top="7px";close.style.right="7px";close.style.width="27px";close.style.height="27px";close.style.padding="0";close.style.border="1px solid rgba(255,255,255,.55)";close.style.borderRadius="50%";close.style.background="rgba(255,255,255,.22)";close.style.color="#fff";close.style.fontSize="19px";close.style.lineHeight="24px";close.style.backdropFilter="blur(7px)";}});}); }
       // No mover las capas al final: deben seguir debajo de los edificios.
     };
     draw();
