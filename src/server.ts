@@ -230,11 +230,21 @@ async function ensureOriginalPenyes(db: D1Database): Promise<void> {
     publicSeedPromise = (async () => {
       const tableInfo = await db.prepare("PRAGMA table_info(penyes)").all<{ name: string }>();
       const columns = new Set((tableInfo.results ?? []).map((column) => column.name));
-      if (!columns.has("acepta_visitas")) {
-        await db.prepare("ALTER TABLE penyes ADD COLUMN acepta_visitas INTEGER NOT NULL DEFAULT 0").run();
-      }
-      if (!columns.has("miembros_actuales")) {
-        await db.prepare("ALTER TABLE penyes ADD COLUMN miembros_actuales INTEGER").run();
+      // Compatibilidad con bases D1 creadas con versiones anteriores del esquema.
+      // El endpoint público y el alta inicial utilizan estas columnas; si falta una,
+      // la consulta completa fallaba y dejaba sin cargar también el contenido del mapa.
+      const requiredColumns: Array<[string, string]> = [
+        ["instagram", "TEXT"],
+        ["email", "TEXT"],
+        ["tiene_evento", "INTEGER NOT NULL DEFAULT 0"],
+        ["acepta_visitas", "INTEGER NOT NULL DEFAULT 0"],
+        ["miembros_actuales", "INTEGER"],
+      ];
+      for (const [name, definition] of requiredColumns) {
+        if (!columns.has(name)) {
+          await db.prepare(`ALTER TABLE penyes ADD COLUMN ${name} ${definition}`).run();
+          columns.add(name);
+        }
       }
       await db.prepare("CREATE TABLE IF NOT EXISTS penya_fotos (id TEXT PRIMARY KEY, penya_id TEXT NOT NULL, url TEXT NOT NULL, descripcion TEXT, destacada INTEGER NOT NULL DEFAULT 0, visible INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
       await db.prepare("CREATE INDEX IF NOT EXISTS idx_penya_fotos_penya ON penya_fotos(penya_id, visible)").run();
