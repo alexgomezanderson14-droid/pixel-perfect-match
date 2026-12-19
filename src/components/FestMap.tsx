@@ -181,6 +181,8 @@ export default function FestMap({
   carpaMurciaConfig,
   carpaMurciaEditMode = false,
   onCarpaMurciaConfigChange,
+  editPointId = null,
+  onPointMove,
 }: {
   lugares: Lugar[];
   focusId?: string | null;
@@ -199,6 +201,8 @@ export default function FestMap({
   carpaMurciaConfig?: { lat?: number | null; lng?: number | null; rotation?: number; width?: number; length?: number };
   carpaMurciaEditMode?: boolean;
   onCarpaMurciaConfigChange?: (next: { lat: number; lng: number; rotation: number }) => void;
+  editPointId?: string | null;
+  onPointMove?: (id: string, lat: number, lng: number) => void;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const [mapReady, setMapReady] = useState(false);
@@ -218,6 +222,8 @@ export default function FestMap({
   itemClickRef.current = onItemClick;
   const carpaEventRef = useRef(carpaUpcomingEvent);
   carpaEventRef.current = carpaUpcomingEvent;
+  const pointMoveRef = useRef(onPointMove);
+  pointMoveRef.current = onPointMove;
 
   useEffect(() => {
     let cancelled = false;
@@ -326,7 +332,24 @@ export default function FestMap({
       const element = document.createElement("div");
       element.className = "festalfas-map-marker";
       element.innerHTML = markerHtml;
-      const marker = new api.Marker({ element, anchor: "center" }).setLngLat([l.lng, l.lat]).addTo(instance);
+      const isEditingPoint = editPointId === l.id && Boolean(onPointMove);
+      if (isEditingPoint) {
+        element.style.cursor = "grab";
+        element.style.filter = "drop-shadow(0 0 0.22rem rgba(23,63,82,.85))";
+        element.style.outline = "3px solid #ffffff";
+        element.style.outlineOffset = "3px";
+        element.title = "Arrastra este marcador para ajustar su ubicación";
+      }
+      const marker = new api.Marker({ element, anchor: "center", draggable: isEditingPoint }).setLngLat([l.lng, l.lat]).addTo(instance);
+      if (isEditingPoint) {
+        marker.on("dragstart", () => { instance.dragPan.disable(); element.style.cursor = "grabbing"; });
+        marker.on("dragend", () => {
+          const position = marker.getLngLat();
+          instance.dragPan.enable();
+          element.style.cursor = "grab";
+          pointMoveRef.current?.(l.id, position.lat, position.lng);
+        });
+      }
       if (l.categoria === "penya") {
         element.addEventListener("click", (event) => {
           event.stopPropagation();
@@ -347,7 +370,7 @@ export default function FestMap({
       markers.current[l.id] = marker;
       markerSignatures.current[l.id] = signature;
     });
-  }, [lugares, mapReady]);
+  }, [lugares, mapReady, editPointId, Boolean(onPointMove)]
 
 
   useEffect(() => {
@@ -456,14 +479,14 @@ export default function FestMap({
       };
       const centerHandle=makeHandle("Arrastrar para mover toda la carpa","✥","#176b91");
       const centerMarker=new (mapApi.current as MapLibreApi).Marker({element:centerHandle,draggable:true,anchor:"center"}).setLngLat([centerLng,centerLat]).addTo(instance);
-      centerMarker.on("dragend",()=>{const p=centerMarker.getLngLat();onCarpaConfigChange({lat:p.lat,lng:p.lng,rotation:Number(carpaConfig?.rotation)||0});});
+      centerMarker.on("dragstart",()=>instance.dragPan.disable());centerMarker.on("dragend",()=>{const p=centerMarker.getLngLat();instance.dragPan.enable();onCarpaConfigChange({lat:p.lat,lng:p.lng,rotation:Number(carpaConfig?.rotation)||0});});
       carpaControlMarkers.current.push(centerMarker);
       const handleDistance=mainLength/2+7;
       const handleLng=centerLng+(-Math.sin(rotation)*handleDistance)/(111320*cosLat);
       const handleLat=centerLat+(Math.cos(rotation)*handleDistance)/110540;
       const rotateHandle=makeHandle("Arrastrar para girar la carpa","↻","#b36b25");
       const rotateMarker=new (mapApi.current as MapLibreApi).Marker({element:rotateHandle,draggable:true,anchor:"center"}).setLngLat([handleLng,handleLat]).addTo(instance);
-      rotateMarker.on("dragend",()=>{const p=rotateMarker.getLngLat();const dx=(p.lng-centerLng)*111320*cosLat;const dy=(p.lat-centerLat)*110540;const angle=(Math.atan2(-dx,dy)*180/Math.PI+360)%360;onCarpaConfigChange({lat:centerLat,lng:centerLng,rotation:Math.round(angle*10)/10});});
+      rotateMarker.on("dragstart",()=>instance.dragPan.disable());rotateMarker.on("dragend",()=>{const p=rotateMarker.getLngLat();const dx=(p.lng-centerLng)*111320*cosLat;const dy=(p.lat-centerLat)*110540;const angle=(Math.atan2(-dx,dy)*180/Math.PI+360)%360;instance.dragPan.enable();onCarpaConfigChange({lat:centerLat,lng:centerLng,rotation:Math.round(angle*10)/10});});
       carpaControlMarkers.current.push(rotateMarker);
     }
     const add=(layer:any)=>instance.addLayer(layer);
@@ -589,10 +612,10 @@ export default function FestMap({
       if (carpaMurciaEditMode && onCarpaMurciaConfigChange) {
         const make = (label:string,symbol:string,color:string) => { const node=document.createElement("button");node.type="button";node.title=label;node.setAttribute("aria-label",label);node.textContent=symbol;node.style.cssText="width:34px;height:34px;border:2px solid white;border-radius:50%;background:"+color+";color:white;font-size:19px;font-weight:800;box-shadow:0 2px 9px #0006;cursor:grab;display:flex;align-items:center;justify-content:center;touch-action:none;";return node; };
         const center=new api.Marker({element:make("Arrastrar para mover la carpa de calle Murcia","✥","#176b91"),draggable:true,anchor:"center"}).setLngLat([lng,lat]).addTo(instance);
-        center.on("dragend",()=>{const p=center.getLngLat();onCarpaMurciaConfigChange({lat:p.lat,lng:p.lng,rotation:Number(config.rotation)||0});});carpaMurciaControlMarkers.current.push(center);
+        center.on("dragstart",()=>instance.dragPan.disable());center.on("dragend",()=>{const p=center.getLngLat();instance.dragPan.enable();onCarpaMurciaConfigChange({lat:p.lat,lng:p.lng,rotation:Number(config.rotation)||0});});carpaMurciaControlMarkers.current.push(center);
         const dist=length/2+7, handleLng=lng+(-Math.sin(angle)*dist)/(111320*cosLat),handleLat=lat+(Math.cos(angle)*dist)/110540;
         const rotate=new api.Marker({element:make("Arrastrar para girar la carpa de calle Murcia","↻","#b36b25"),draggable:true,anchor:"center"}).setLngLat([handleLng,handleLat]).addTo(instance);
-        rotate.on("dragend",()=>{const p=rotate.getLngLat(),dx=(p.lng-lng)*111320*cosLat,dy=(p.lat-lat)*110540,rotation=(Math.atan2(-dx,dy)*180/Math.PI+360)%360;onCarpaMurciaConfigChange({lat,lng,rotation:Math.round(rotation*10)/10});});carpaMurciaControlMarkers.current.push(rotate);
+        rotate.on("dragstart",()=>instance.dragPan.disable());rotate.on("dragend",()=>{const p=rotate.getLngLat(),dx=(p.lng-lng)*111320*cosLat,dy=(p.lat-lat)*110540,rotation=(Math.atan2(-dx,dy)*180/Math.PI+360)%360;instance.dragPan.enable();onCarpaMurciaConfigChange({lat,lng,rotation:Math.round(rotation*10)/10});});carpaMurciaControlMarkers.current.push(rotate);
       }
       if (!(instance as any).__penyeraMurciaPopup) { (instance as any).__penyeraMurciaPopup=true; instance.on("click",layerIds[2],(event:any)=>{event.preventDefault?.();const popup=new api.Popup({closeButton:true,offset:14,maxWidth:"300px",className:"fest-carpa-popup"}).setLngLat(event.lngLat).setHTML(`<div style="font-family:inherit;color:#173f52;"><div style="padding:18px;border-radius:18px;background:linear-gradient(125deg,#173f52,#285d68);color:white;"><small style="font-weight:850;letter-spacing:.15em;text-transform:uppercase;opacity:.75;">Recinto temporal</small><div style="margin-top:5px;font-size:21px;font-weight:900;">Carpa de la calle Murcia</div></div><p style="padding:12px 5px 4px;font-size:12px;line-height:1.5;color:#52666b;">Instalación temporal de fiestas con cubierta blanca a dos aguas.</p></div>`).addTo(instance);popup.on("open",()=>{const content=popup.getElement()?.querySelector(".maplibregl-popup-content") as HTMLElement|null;if(content){content.style.padding="8px";content.style.borderRadius="25px";content.style.overflow="hidden";content.style.boxShadow="0 14px 42px rgba(20,45,54,.22)";}});}); }
       layerIds.forEach((id)=>{if(instance.getLayer(id))instance.moveLayer(id);});
