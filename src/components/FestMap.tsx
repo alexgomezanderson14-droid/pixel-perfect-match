@@ -323,20 +323,20 @@ export default function FestMap({
       mapApi.current = api;
       const instance = new api.Map({
         container: el.current,
-        style: "https://tiles.openfreemap.org/styles/positron",
+        style: "https://styles.maptoolkit.org/summer-3d.json",
         // El mapa queda acotado al núcleo urbano de l’Alfàs del Pi: libertad de movimiento dentro de la zona, sin desplazarse a Benidorm, l’Albir o Altea.
         center: initialCenter || [Number("-0.10229998737249646"), Number("38.57998426262741")],
         zoom: initialZoom ?? (window.matchMedia("(max-width: 639px)").matches ? 14.7 : 15.0),
         minZoom: 14.7,
         maxBounds: [[-0.128, 38.562], [-0.076, 38.598]],
         maxBoundsViscosity: 1.0,
-        pitch: 48,
-        bearing: 0,
-        maxPitch: 55,
+        pitch: 55,
+        bearing: -12,
+        maxPitch: 72,
         trackResize: false,
         renderWorldCopies: false,
         antialias: window.innerWidth > 700 && (window.devicePixelRatio || 1) <= 1.5,
-        attributionControl: { compact: true },
+        attributionControl: { compact: false },
         canvasContextAttributes: { antialias: window.innerWidth > 700 && (window.devicePixelRatio || 1) <= 1.5 },
       });
       map.current = instance;
@@ -346,36 +346,8 @@ export default function FestMap({
       instance.addControl(new api.NavigationControl({ visualizePitch: false }), "top-right");
       instance.on("load", () => {
         if (cancelled || !map.current) return;
-        // Relieve real del terreno mediante teselas DEM Terrarium. Se solicita
-        // únicamente la tesela necesaria para la cámara actual.
-        try {
-          if (!instance.getSource("penyera-terrain-dem")) {
-            instance.addSource("penyera-terrain-dem", {
-              type: "raster-dem",
-              tiles: ["https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png"],
-              tileSize: 256,
-              encoding: "terrarium",
-              maxzoom: 15,
-              attribution: "Terrain data © AWS Terrain Tiles",
-            });
-          }
-          if (!instance.getLayer("penyera-terrain-hillshade")) {
-            instance.addLayer({
-              id: "penyera-terrain-hillshade",
-              type: "hillshade",
-              source: "penyera-terrain-dem",
-              paint: {
-                "hillshade-exaggeration": 0.28,
-                "hillshade-shadow-color": "#77766e",
-                "hillshade-highlight-color": "#fffdf6",
-                "hillshade-illumination-direction": 335,
-              },
-            }, instance.getStyle().layers?.find((layer: any) => layer.type === "fill")?.id);
-          }
-          instance.setTerrain({ source: "penyera-terrain-dem", exaggeration: 1.25 });
-        } catch (error) {
-          console.warn("No se pudo activar el relieve del terreno; se mantiene el mapa base.", error);
-        }
+        // El estilo Summer 3D incorpora el modelo de elevación real (DEM)
+        // y la cartografía 3D de Maptoolkit. No se añade un segundo DEM encima.
         // La creación de marcadores no puede depender de que una capa decorativa
         // o una tesela vectorial externa esté disponible. Si falla una mejora
         // cartográfica, el mapa y todos sus puntos deben seguir apareciendo.
@@ -624,38 +596,47 @@ export default function FestMap({
       type:"Feature", properties:{kind},
       geometry:{type:"LineString",coordinates:points.map(geo)},
     });
-    const roofFaces = (ring:number[][], prefix:string) => {
+    const roofBands = (ring:number[][], prefix:string) => {
       const west=ring[0]![0], east=ring[1]![0], south=ring[0]![1], north=ring[2]![1], mid=(west+east)/2;
-      return [
-        polygon(prefix+"-left",[[west,south],[mid,south],[mid,north],[west,north]]),
-        polygon(prefix+"-right",[[mid,south],[east,south],[east,north],[mid,north]]),
-      ];
+      const bands:any[]=[];
+      const segments=6;
+      for(const [start,end,sideName] of [[west,mid,"left"],[mid,east,"right"]] as [number,number,string][]) {
+        for(let i=0;i<segments;i++) {
+          const x0=start+(end-start)*i/segments, x1=start+(end-start)*(i+1)/segments;
+          const progress=(i+1)/segments;
+          const top=4.95+progress*0.95;
+          const feature=polygon("roof",[[x0,south],[x1,south],[x1,north],[x0,north]]);
+          feature.properties={...feature.properties,top,tone:sideName==="left"?"#fffefa":"#f1eee8",part:prefix};
+          bands.push(feature);
+        }
+      }
+      return bands;
+    };
+    const wallStrips = (ring:number[][], prefix:string, thickness=0.28) => {
+      const cx=ring.reduce((sum,p)=>sum+p[0],0)/ring.length, cy=ring.reduce((sum,p)=>sum+p[1],0)/ring.length;
+      return ring.map((a,i)=>{
+        const b=ring[(i+1)%ring.length]!;
+        const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
+        const dx=cx-mx,dy=cy-my,len=Math.hypot(dx,dy)||1;
+        const ix=dx/len*thickness,iy=dy/len*thickness;
+        return polygon("wall",[[a[0],a[1]],[b[0],b[1]],[b[0]+ix,b[1]+iy],[a[0]+ix,a[1]+iy]]);
+      });
     };
     const roofCenter:[number,number] = [0,entranceCenterY];
     const entranceRoof = [
-      polygon("entrance-front",[[entrance[0]![0],entrance[0]![1]],[entrance[1]![0],entrance[1]![1]],roofCenter]),
-      polygon("entrance-right",[[entrance[1]![0],entrance[1]![1]],[entrance[2]![0],entrance[2]![1]],roofCenter]),
-      polygon("entrance-back",[[entrance[2]![0],entrance[2]![1]],[entrance[3]![0],entrance[3]![1]],roofCenter]),
-      polygon("entrance-left",[[entrance[3]![0],entrance[3]![1]],[entrance[0]![0],entrance[0]![1]],roofCenter]),
-    ];
-    const wall = (kind:string, a:number[], b:number[], dx:number, dy:number) =>
-      polygon(kind,[a,b,[b[0]+dx,b[1]+dy],[a[0]+dx,a[1]+dy]]);
+      polygon("roof",[[entrance[0]![0],entrance[0]![1]],[entrance[1]![0],entrance[1]![1]],roofCenter]),
+      polygon("roof",[[entrance[1]![0],entrance[1]![1]],[entrance[2]![0],entrance[2]![1]],roofCenter]),
+      polygon("roof",[[entrance[2]![0],entrance[2]![1]],[entrance[3]![0],entrance[3]![1]],roofCenter]),
+      polygon("roof",[[entrance[3]![0],entrance[3]![1]],[entrance[0]![0],entrance[0]![1]],roofCenter]),
+    ].map(feature=>({...feature,properties:{...feature.properties,top:5.9,tone:"#f8f6f1",part:"entrance"}}));
+    const ridgeBeam = (x:number,y:number,length:number) => polygon("ridge",[[x-0.16,y-length/2],[x+0.16,y-length/2],[x+0.16,y+length/2],[x-0.16,y+length/2]]);
     const shadow = (ring:number[][],kind:string,dx:number,dy:number) => polygon(kind,ring.map(([x,y])=>[x+dx,y+dy]));
     const features = [
-      // Dos capas desplazadas dan una sombra más suave y una sombra de contacto.
       shadow(main,"shadow-soft",2.3,-3.0),shadow(side,"shadow-soft",2.3,-3.0),shadow(entrance,"shadow-soft",2.3,-3.0),
       shadow(main,"shadow",1.0,-1.5),shadow(side,"shadow",1.0,-1.5),shadow(entrance,"shadow",1.0,-1.5),
-      wall("wall-main",main[1]!,main[2]!,1.0,-1.4),
-      wall("wall-side",side[1]!,side[2]!,0.8,-1.0),
-      wall("wall-entrance",entrance[1]!,entrance[2]!,0.8,-1.0),
-      ...roofFaces(main,"main"),...roofFaces(side,"side"),...entranceRoof,
-      line("ridge-main",[[0,-mainLength/2],[0,mainLength/2]]),
-      line("ridge-side",[[sideCenterX,sideCenterY-sideLength/2],[sideCenterX,sideCenterY+sideLength/2]]),
-      // Las cuatro limatesas del pequeño tejado de acceso forman la X del croquis.
-      line("ridge-entrance",[[entrance[0]![0],entrance[0]![1]],roofCenter]),
-      line("ridge-entrance",[[entrance[1]![0],entrance[1]![1]],roofCenter]),
-      line("ridge-entrance",[[entrance[2]![0],entrance[2]![1]],roofCenter]),
-      line("ridge-entrance",[[entrance[3]![0],entrance[3]![1]],roofCenter]),
+      ...wallStrips(main,"main"),...wallStrips(side,"side"),...wallStrips(entrance,"entrance"),
+      ...roofBands(main,"main"),...roofBands(side,"side"),...entranceRoof,
+      ridgeBeam(0,0,mainLength),ridgeBeam(sideCenterX,sideCenterY,sideLength),
     ];
     const collection={type:"FeatureCollection",features};
     const existingCarpaSource = instance.getSource(sourceId);
@@ -685,12 +666,13 @@ export default function FestMap({
       rotateMarker.on("dragstart",()=>instance.dragPan.disable());rotateMarker.on("dragend",()=>{const p=rotateMarker.getLngLat();const dx=(p.lng-centerLng)*111320*cosLat;const dy=(p.lat-centerLat)*110540;const angle=(Math.atan2(-dx,dy)*180/Math.PI+360)%360;instance.dragPan.enable();onCarpaConfigChange({lat:centerLat,lng:centerLng,rotation:Math.round(angle*10)/10});});
       carpaControlMarkers.current.push(rotateMarker);
     }
-    const add=(layer:any)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer);};
+    const buildingLayerBelow = instance.getLayer("penyera-cv05-buildings-extrusion") ? "penyera-cv05-buildings-extrusion" : instance.getStyle().layers.find((layer:any)=>layer.type==="symbol")?.id;
+    const add=(layer:any)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer,buildingLayerBelow);};
     add({id:layerIds[0],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow-soft"],paint:{"fill-color":"#655b50","fill-opacity":0.18}});
     add({id:layerIds[1],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.30}});
-    add({id:layerIds[2],type:"fill-extrusion",source:sourceId,filter:["in",["get","kind"],["literal",["wall-main","wall-side","wall-entrance"]]],paint:{"fill-extrusion-color":"#e5e1da","fill-extrusion-height":4.8,"fill-extrusion-base":0,"fill-extrusion-opacity":1,"fill-extrusion-vertical-gradient":true}});
-    add({id:layerIds[3],type:"fill",source:sourceId,filter:["in",["get","kind"],["literal",["main-left","main-right","side-left","side-right","entrance-front","entrance-right","entrance-back","entrance-left"]]],paint:{"fill-color":["match",["get","kind"],"main-left","#fffefa","main-right","#f1eee8","side-left","#fffefa","side-right","#f1eee8","entrance-front","#fffefa","entrance-right","#f3f0e9","entrance-back","#faf8f3","entrance-left","#eeeae3","#fffefa"],"fill-outline-color":"#d4d0c8","fill-opacity":1}});
-    add({id:layerIds[4],type:"line",source:sourceId,filter:["in",["get","kind"],["literal",["ridge-main","ridge-side","ridge-entrance"]]],paint:{"line-color":"#c3beb5","line-width":1.6,"line-opacity":0.95}});
+    add({id:layerIds[2],type:"fill-extrusion",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-extrusion-color":"#e5e1da","fill-extrusion-height":4.8,"fill-extrusion-base":0,"fill-extrusion-opacity":1,"fill-extrusion-vertical-gradient":true}});
+    add({id:layerIds[3],type:"fill-extrusion",source:sourceId,filter:["==",["get","kind"],"roof"],paint:{"fill-extrusion-color":["get","tone"],"fill-extrusion-height":["get","top"],"fill-extrusion-base":4.8,"fill-extrusion-opacity":1,"fill-extrusion-vertical-gradient":true}});
+    add({id:layerIds[4],type:"fill-extrusion",source:sourceId,filter:["==",["get","kind"],"ridge"],paint:{"fill-extrusion-color":"#e7e2d9","fill-extrusion-height":6.12,"fill-extrusion-base":5.9,"fill-extrusion-opacity":1}});
     if (!(instance as any).__penyeraCarpaEvents) {
       (instance as any).__penyeraCarpaEvents = true;
       instance.on("click","penyera-carpa-roofs",(event:any)=>{
@@ -792,25 +774,31 @@ export default function FestMap({
       const geo = (x:number,y:number) => { const rx=x*Math.cos(angle)-y*Math.sin(angle), ry=x*Math.sin(angle)+y*Math.cos(angle); return [lng+rx/(111320*cosLat),lat+ry/110540]; };
       const ring = [[-width/2,-length/2],[width/2,-length/2],[width/2,length/2],[-width/2,length/2]];
       const close = (pts:number[][]) => [...pts,pts[0]!];
-      const feature = (kind:string,pts:number[][]) => ({type:"Feature",properties:{kind},geometry:{type:"Polygon",coordinates:[close(pts.map(([x,y])=>geo(x,y)))]}});
-      const line = (kind:string,pts:number[][]) => ({type:"Feature",properties:{kind},geometry:{type:"LineString",coordinates:pts.map(([x,y])=>geo(x,y))}});
-      const half = width/2;
+      const feature = (kind:string,pts:number[][],extra:Record<string,any>={}) => ({type:"Feature",properties:{kind,...extra},geometry:{type:"Polygon",coordinates:[close(pts.map(([x,y])=>geo(x,y)))]}});
+      const centerY=0;
+      const wallStrips=ring.map((a,i)=>{const b=ring[(i+1)%ring.length]!,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,dx=-mx,dy=centerY-my,len=Math.hypot(dx,dy)||1,ix=dx/len*0.28,iy=dy/len*0.28;return feature("wall",[a,b,[b[0]+ix,b[1]+iy],[a[0]+ix,a[1]+iy]]);});
+      const roofBands:any[]=[];
+      for(const [start,end,tone] of [[-width/2,0,"#fffefa"],[0,width/2,"#f1eee8"]] as [number,number,string][]) {
+        for(let i=0;i<6;i++) {
+          const x0=start+(end-start)*i/6,x1=start+(end-start)*(i+1)/6;
+          roofBands.push(feature("roof",[[x0,-length/2],[x1,-length/2],[x1,length/2],[x0,length/2]],{top:4.95+(i+1)/6*0.95,tone}));
+        }
+      }
       const features = [
         feature("shadow",ring.map(([x,y])=>[x+1.6,y-2.2])),
-        feature("wall",[[half,-length/2],[half,length/2],[half+0.8,length/2],[half+0.8,-length/2]]),
-        feature("left",[[-half,-length/2],[0,-length/2],[0,length/2],[-half,length/2]]),
-        feature("right",[[0,-length/2],[half,-length/2],[half,length/2],[0,length/2]]),
-        line("ridge",[[0,-length/2],[0,length/2]]),
+        ...wallStrips,...roofBands,
+        feature("ridge",[[-0.16,-length/2],[0.16,-length/2],[0.16,length/2],[-0.16,length/2]],{top:6.12}),
       ];
       const murciaCollection={type:"FeatureCollection",features};
       const existingMurciaSource=instance.getSource(sourceId);
       if(existingMurciaSource)existingMurciaSource.setData(murciaCollection);
       else instance.addSource(sourceId,{type:"geojson",data:murciaCollection});
-      const addMurciaLayer=(layer:any)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer);};
+      const buildingsBelow=instance.getLayer("penyera-cv05-buildings-extrusion")?"penyera-cv05-buildings-extrusion":instance.getStyle().layers.find((layer:any)=>layer.type==="symbol")?.id;
+      const addMurciaLayer=(layer:any)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer,buildingsBelow);};
       addMurciaLayer({id:layerIds[0],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.28}});
       addMurciaLayer({id:layerIds[1],type:"fill-extrusion",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-extrusion-color":"#e5e1da","fill-extrusion-height":4.8,"fill-extrusion-base":0,"fill-extrusion-opacity":1,"fill-extrusion-vertical-gradient":true}});
-      addMurciaLayer({id:layerIds[2],type:"fill",source:sourceId,filter:["in",["get","kind"],["literal",["left","right"]]],paint:{"fill-color":["match",["get","kind"],"left","#fffefa","#f1eee8"],"fill-outline-color":"#d4d0c8"}});
-      addMurciaLayer({id:layerIds[3],type:"line",source:sourceId,filter:["==",["get","kind"],"ridge"],paint:{"line-color":"#c3beb5","line-width":1.6}});
+      addMurciaLayer({id:layerIds[2],type:"fill-extrusion",source:sourceId,filter:["==",["get","kind"],"roof"],paint:{"fill-extrusion-color":["get","tone"],"fill-extrusion-height":["get","top"],"fill-extrusion-base":4.8,"fill-extrusion-opacity":1,"fill-extrusion-vertical-gradient":true}});
+      addMurciaLayer({id:layerIds[3],type:"fill-extrusion",source:sourceId,filter:["==",["get","kind"],"ridge"],paint:{"fill-extrusion-color":"#e7e2d9","fill-extrusion-height":6.12,"fill-extrusion-base":5.9,"fill-extrusion-opacity":1}});
       if (carpaMurciaEditMode && onCarpaMurciaConfigChange) {
         const make = (label:string,symbol:string,color:string) => { const node=document.createElement("button");node.type="button";node.title=label;node.setAttribute("aria-label",label);node.textContent=symbol;node.style.cssText="width:34px;height:34px;border:2px solid white;border-radius:50%;background:"+color+";color:white;font-size:19px;font-weight:800;box-shadow:0 2px 9px #0006;cursor:grab;display:flex;align-items:center;justify-content:center;touch-action:none;";return node; };
         const center=new api.Marker({element:make("Arrastrar para mover la carpa de calle Murcia","✥","#176b91"),draggable:true,anchor:"center"}).setLngLat([lng,lat]).addTo(instance);
