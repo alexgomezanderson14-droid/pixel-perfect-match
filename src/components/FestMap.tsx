@@ -321,7 +321,7 @@ export default function FestMap({
   useEffect(() => {
     let cancelled = false;
     let resizeObserver: ResizeObserver | null = null;
-    let resizeFrame = 0;
+    const resizeFrame = 0;
     const startMap = () => loadMapLibre().then((api) => {
       if (cancelled || !el.current || map.current) return;
       mapApi.current = api;
