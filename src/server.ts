@@ -64,7 +64,7 @@ async function isAuthorizedAdminUpload(request: Request, env: CloudflareEnv): Pr
   const authorization = request.headers.get("authorization") ?? "";
   const supabaseUrl = env.SUPABASE_URL || env.VITE_SUPABASE_URL;
   if (!authorization.startsWith("Bearer ") || !supabaseUrl) return false;
-  const publishableKey = env.SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  const publishableKey = env.SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_PUBLISHABLE_KEY || request.headers.get("apikey") || "";
   if (!publishableKey) return false;
   try {
     const response = await fetch(supabaseUrl.replace(/\/$/, "") + "/auth/v1/user", {
