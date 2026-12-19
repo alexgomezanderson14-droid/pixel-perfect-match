@@ -71,22 +71,43 @@ function NoticiasPage() {
     let activa = true;
     const cargarNoticias = async () => {
       try {
-        const { data, error } = await supabase
-          .from("site_content")
-          .select("valor")
-          .eq("clave", "noticias_json")
-          .maybeSingle();
-        if (error) throw error;
+        // El administrador guarda en D1 mediante /api/admin-data. Leer solo
+        // Supabase aquí provocaba que las ediciones no aparecieran en /noticias.
+        let valorGuardado: unknown = null;
+        let ocultas: string[] = [];
+        try {
+          const response = await fetch("/api/public-data", { cache: "no-store" });
+          if (response.ok) {
+            const payload = await response.json() as { site_content?: Array<{ clave: string; valor: string }> };
+            const rows = Array.isArray(payload.site_content) ? payload.site_content : [];
+            valorGuardado = rows.find((row) => row.clave === "noticias_json")?.valor ?? null;
+            const hiddenValue = rows.find((row) => row.clave === "noticias_ocultas_json")?.valor;
+            if (hiddenValue) {
+              const parsedHidden = JSON.parse(hiddenValue);
+              if (Array.isArray(parsedHidden)) ocultas = parsedHidden.map(String);
+            }
+          }
+        } catch { /* Si D1 no responde, se intenta el almacenamiento legado. */ }
+
+        if (valorGuardado === null) {
+          const { data, error } = await supabase
+            .from("site_content")
+            .select("valor")
+            .eq("clave", "noticias_json")
+            .maybeSingle();
+          if (error) throw error;
+          valorGuardado = data?.valor ?? null;
+        }
         if (!activa) return;
         let guardadas: Noticia[] = [];
-        if (data?.valor) {
-          const parsed = typeof data.valor === "string" ? JSON.parse(data.valor) : data.valor;
+        if (valorGuardado) {
+          const parsed = typeof valorGuardado === "string" ? JSON.parse(valorGuardado) : valorGuardado;
           if (Array.isArray(parsed)) guardadas = parsed;
         }
-        // La versión guardada en administración tiene prioridad sobre el respaldo local.
+        // Las noticias editadas en administración prevalecen sobre el respaldo.
         const combinadas = [...guardadas, ...noticiasRespaldo];
         const unicas = combinadas.filter((noticia, index, todas) =>
-          noticia?.id && noticia.publicado !== false &&
+          noticia?.id && noticia.publicado !== false && !ocultas.includes(String(noticia.id)) &&
           todas.findIndex((otra) => String(otra?.id) === String(noticia.id)) === index
         );
         setNoticias(unicas);
