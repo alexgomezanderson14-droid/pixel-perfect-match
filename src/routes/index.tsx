@@ -773,19 +773,6 @@ function Home() {
         if (error) throw error;
         if (!active) return;
         const membership = data || null;
-        const metadataPenyaId = String(accountUser.user_metadata?.penya_id || "");
-        if (!membership && esUuidPenya(metadataPenyaId) && penyes.some((item) => String(item.id) === metadataPenyaId)) {
-          // No crear solicitudes automáticamente al registrarse: primero pedimos
-          // nombre completo y una referencia que permita a la peña identificar a la persona.
-          setAccountPenyaId(metadataPenyaId);
-          setMembershipFullName(String(accountUser.user_metadata?.full_name || accountUser.user_metadata?.name || accountUser.user_metadata?.display_name || ""));
-          setMembershipVerification("");
-          setShowPenyaJoinDialog(true);
-          setPenyaMembership(null);
-          setMisPenyes([]);
-          setPenyaPromptDismissedFor(accountUser.id);
-          return;
-        }
         setPenyaMembership(membership);
         const yaPerteneceAPenya = membership?.estado === "aprobado" && Boolean(membership?.penya_id);
         setMisPenyes(yaPerteneceAPenya ? [String(membership.penya_id)] : []);
@@ -798,7 +785,11 @@ function Home() {
           const params = new URLSearchParams(window.location.search);
           const linkedPenyaId = params.get("penya");
           const hasInvite = Boolean(params.get("invite"));
-          if ((!membership || membership.estado === "rechazado") && (hasInvite || penyaPromptDismissedFor !== accountUser.id)) {
+          // La asociación nunca se solicita automáticamente al entrar.
+          // Solo se abre el formulario cuando la cuenta llega desde un enlace
+          // de invitación explícito; en los demás casos el usuario lo inicia
+          // desde Peñas o desde Ajustes.
+          if ((!membership || membership.estado === "rechazado") && hasInvite) {
             if (linkedPenyaId && penyes.some((item) => String(item.id) === linkedPenyaId)) setAccountPenyaId(linkedPenyaId);
             setShowPenyaJoinDialog(true);
           } else {
