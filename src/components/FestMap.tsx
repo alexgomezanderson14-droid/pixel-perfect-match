@@ -170,6 +170,7 @@ export default function FestMap({
   pick,
   onPenyaClick,
   onItemClick,
+  carpaEnabled = false,
 }: {
   lugares: Lugar[];
   focusId?: string | null;
@@ -177,6 +178,7 @@ export default function FestMap({
   pick?: { lat: number; lng: number } | null;
   onPenyaClick?: (id: string) => void;
   onItemClick?: (id: string) => void;
+  carpaEnabled?: boolean;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const [mapReady, setMapReady] = useState(false);
@@ -318,6 +320,58 @@ export default function FestMap({
       markerSignatures.current[l.id] = signature;
     });
   }, [lugares, mapReady]);
+
+
+  useEffect(() => {
+    const instance = map.current;
+    if (!mapReady || !instance || !instance.isStyleLoaded()) return;
+    const sourceId = "penyera-carpa-temporal";
+    const layerIds = ["penyera-carpa-shadow", "penyera-carpa-walls", "penyera-carpa-roofs", "penyera-carpa-ridge"];
+    if (!carpaEnabled) {
+      layerIds.forEach((id) => { if (instance.getLayer(id)) instance.removeLayer(id); });
+      if (instance.getSource(sourceId)) instance.removeSource(sourceId);
+      return;
+    }
+    // Huellas aproximadas tomadas del croquis del usuario. La orientación sigue
+    // el muro de Exèrcits Espanyols; las tres piezas se dibujan como geometría,
+    // no como un pin, y permanecen ancladas al terreno al mover/zoom del mapa.
+    const main = [[-0.10272,38.58016],[-0.10237,38.58016],[-0.10237,38.58073],[-0.10272,38.58073],[-0.10272,38.58016]];
+    const side = [[-0.10288,38.58031],[-0.10273,38.58031],[-0.10273,38.58061],[-0.10288,38.58061],[-0.10288,38.58031]];
+    const entrance = [[-0.10264,38.58004],[-0.10245,38.58004],[-0.10245,38.58015],[-0.102545,38.58021],[-0.10264,38.58015],[-0.10264,38.58004]];
+    const ridge = (ring: number[][]) => {
+      const west = Math.min(...ring.slice(0,-1).map(p=>p[0]));
+      const east = Math.max(...ring.slice(0,-1).map(p=>p[0]));
+      const south = Math.min(...ring.slice(0,-1).map(p=>p[1]));
+      const north = Math.max(...ring.slice(0,-1).map(p=>p[1]));
+      return [[(west+east)/2,south],[(west+east)/2,north]];
+    };
+    const roofPolygons = (ring: number[][], prefix: string) => {
+      const west=Math.min(...ring.slice(0,-1).map(p=>p[0])), east=Math.max(...ring.slice(0,-1).map(p=>p[0]));
+      const south=Math.min(...ring.slice(0,-1).map(p=>p[1])), north=Math.max(...ring.slice(0,-1).map(p=>p[1]));
+      const mid=(west+east)/2;
+      return [
+        {type:"Feature",properties:{kind:prefix+"-left"},geometry:{type:"Polygon",coordinates:[[[west,south],[mid,south],[mid,north],[west,north],[west,south]]]}},
+        {type:"Feature",properties:{kind:prefix+"-right"},geometry:{type:"Polygon",coordinates:[[[mid,south],[east,south],[east,north],[mid,north],[mid,south]]]}}
+      ];
+    };
+    const all=[...roofPolygons(main,"main"),...roofPolygons(side,"side"),
+      {type:"Feature",properties:{kind:"entrance"},geometry:{type:"Polygon",coordinates:[entrance]}}];
+    const walls=[main,side].map((ring,index)=>({type:"Feature",properties:{kind:index?"side":"main"},geometry:{type:"Polygon",coordinates:[[[ring[1][0],ring[1][1]],[ring[1][0]+0.000025,ring[1][1]],[ring[2][0]+0.000025,ring[2][1]],[ring[2][0],ring[2][1]],[ring[1][0],ring[1][1]]]]}}));
+    const shadows=[main,side,entrance].map((ring)=>({type:"Feature",properties:{kind:"shadow"},geometry:{type:"Polygon",coordinates:[ring.map(([lng,lat])=>[lng+0.000025,lat-0.000018])]}}));
+    const ridges=[main,side].map((ring)=>({type:"Feature",properties:{kind:"ridge"},geometry:{type:"LineString",coordinates:ridge(ring)}}));
+    const collection={type:"FeatureCollection",features:[...shadows,...walls,...all,...ridges]};
+    if (!instance.getSource(sourceId)) instance.addSource(sourceId,{type:"geojson",data:collection});
+    else (instance.getSource(sourceId) as any).setData(collection);
+    const add=(layer:any)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer);};
+    add({id:layerIds[0],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#786b5d","fill-opacity":0.32}});
+    add({id:layerIds[1],type:"fill",source:sourceId,filter:["in",["get","kind"],["literal",["main","side"]]],paint:{"fill-color":"#d4c7b5","fill-opacity":0.98,"fill-outline-color":"#a99a88"}});
+    add({id:layerIds[2],type:"fill",source:sourceId,filter:["in",["get","kind"],["literal",["main-left","main-right","side-left","side-right","entrance"]]],paint:{"fill-color":["match",["get","kind"],"main-left","#fffdf7","main-right","#f4eee5","side-left","#fffdf7","side-right","#f4eee5","entrance","#eee5d8","#fffdf7"],"fill-outline-color":"#d4c8b9","fill-opacity":1}});
+    add({id:layerIds[3],type:"line",source:sourceId,filter:["==",["get","kind"],"ridge"],paint:{"line-color":"#c7b9a8","line-width":2,"line-opacity":0.95}});
+    if (!instance.getLayer("penyera-carpa-roofs")) return;
+    instance.on("click","penyera-carpa-roofs",(event:any)=>{event.preventDefault?.();new (mapApi.current as any).Popup({closeButton:true,offset:8,maxWidth:"230px"}).setLngLat(event.lngLat).setHTML("<strong>Carpa municipal</strong><br/><span>Instalación temporal de fiestas · Parking La Bolleta</span>").addTo(instance);});
+    instance.on("mouseenter","penyera-carpa-roofs",()=>{instance.getCanvas().style.cursor="pointer";});
+    instance.on("mouseleave","penyera-carpa-roofs",()=>{instance.getCanvas().style.cursor="";});
+  }, [carpaEnabled, mapReady]);
 
   useEffect(() => {
     const instance = map.current;
