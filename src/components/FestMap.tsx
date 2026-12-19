@@ -112,8 +112,16 @@ function addOfficialStreetLabels(map: any) {
 }
 
 function applyFestAlfasCartography(map: any) {
-  // Mantiene la cartografía Voyager plana y suaviza sus colores.
-  map.getStyle().layers.forEach((layer: any) => {
+  // Mantiene la cartografía Voyager completamente cenital: elimina cualquier
+  // extrusión de edificios heredada del estilo base para que no queden bloques
+  // aislados con alturas, tonos o posiciones visualmente distintas.
+  map.getStyle().layers.slice().forEach((layer: any) => {
+    const isBuildingLayer = /building/i.test(String(layer.id || "")) ||
+      ["building", "buildings"].includes(String(layer["source-layer"] || ""));
+    if (layer.type === "fill-extrusion" && isBuildingLayer) {
+      map.removeLayer(layer.id);
+      return;
+    }
     if (layer.type === "line" && layer["source-layer"] === "transportation") {
       const filter = JSON.stringify(layer.filter || []);
       if (filter.includes('"trunk"') && !filter.includes('"motorway"')) {
