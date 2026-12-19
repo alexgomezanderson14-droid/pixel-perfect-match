@@ -312,7 +312,7 @@ export default function FestMap({
       }
     });
     lugares.forEach((l) => {
-      const signature = JSON.stringify([l.lng,l.lat,l.categoria,l.foto,l.fotoZoom,l.fotoX,l.fotoY,l.esMayorales,l.nombre,l.descripcion,l.dia,l.hora,l.detalleId]);
+      const signature = JSON.stringify([l.lng,l.lat,l.categoria,l.foto,l.fotoZoom,l.fotoX,l.fotoY,l.esMayorales,l.nombre,l.descripcion,l.dia,l.hora,l.detalleId,editPointId===l.id]);
       if (markers.current[l.id] && markerSignatures.current[l.id] === signature) return;
       markers.current[l.id]?.remove();
       delete markers.current[l.id];
