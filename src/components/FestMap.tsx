@@ -539,8 +539,14 @@ export default function FestMap({
       rotateMarker.on("dragstart",()=>instance.dragPan.disable());rotateMarker.on("dragend",()=>{const p=rotateMarker.getLngLat();const dx=(p.lng-centerLng)*111320*cosLat;const dy=(p.lat-centerLat)*110540;const angle=(Math.atan2(-dx,dy)*180/Math.PI+360)%360;instance.dragPan.enable();onCarpaConfigChange({lat:centerLat,lng:centerLng,rotation:Math.round(angle*10)/10});});
       carpaControlMarkers.current.push(rotateMarker);
     }
-    const firstSymbol = instance.getStyle().layers.find((layer:any)=>layer.type==="symbol")?.id;
-    const add=(layer:any)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer,firstSymbol);};
+    // La carpa queda sobre la cartografía de calles, pero por debajo de las
+    // huellas y sombras de los edificios para que estos siempre la tapen.
+    const buildingOverlayAnchor = instance.getLayer("penyera-cv05-buildings-shadow")
+      ? "penyera-cv05-buildings-shadow"
+      : instance.getLayer("penyera-cv05-buildings-fill")
+        ? "penyera-cv05-buildings-fill"
+        : instance.getStyle().layers.find((layer:any)=>layer.type==="symbol")?.id;
+    const add=(layer:any)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer,buildingOverlayAnchor);};
     add({id:layerIds[0],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow-soft"],paint:{"fill-color":"#655b50","fill-opacity":0.12}});
     add({id:layerIds[1],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.24}});
     add({id:layerIds[2],type:"fill",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-color":"#d9d0c4","fill-outline-color":"#c7b9a8","fill-opacity":1}});
@@ -665,13 +671,17 @@ export default function FestMap({
       const existingMurciaSource=instance.getSource(sourceId);
       if(existingMurciaSource)existingMurciaSource.setData(murciaCollection);
       else instance.addSource(sourceId,{type:"geojson",data:murciaCollection});
-      const buildingsBelow=instance.getLayer("penyera-cv05-buildings-extrusion")?"penyera-cv05-buildings-extrusion":instance.getStyle().layers.find((layer:any)=>layer.type==="symbol")?.id;
-      const firstSymbol=instance.getStyle().layers.find((layer:any)=>layer.type==="symbol")?.id;
-      const addMurciaLayer=(layer:any,before?:string)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer,before);};
-      addMurciaLayer({id:layerIds[0],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.24}},firstSymbol);
-      addMurciaLayer({id:layerIds[1],type:"fill",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-color":"#d9d0c4","fill-outline-color":"#c7b9a8","fill-opacity":1}},firstSymbol);
-      addMurciaLayer({id:layerIds[2],type:"fill",source:sourceId,filter:["==",["get","kind"],"roof"],paint:{"fill-color":["get","tone"],"fill-outline-color":"#e4ddd3","fill-opacity":1}},firstSymbol);
-      addMurciaLayer({id:layerIds[3],type:"fill",source:sourceId,filter:["==",["get","kind"],"ridge"],paint:{"fill-color":"#d7cbbb","fill-outline-color":"#c5b7a5","fill-opacity":1}},firstSymbol);
+      // Igual que la carpa principal: encima de las calles y detrás de edificios.
+      const buildingOverlayAnchor=instance.getLayer("penyera-cv05-buildings-shadow")
+        ? "penyera-cv05-buildings-shadow"
+        : instance.getLayer("penyera-cv05-buildings-fill")
+          ? "penyera-cv05-buildings-fill"
+          : instance.getStyle().layers.find((layer:any)=>layer.type==="symbol")?.id;
+      const addMurciaLayer=(layer:any)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer,buildingOverlayAnchor);};
+      addMurciaLayer({id:layerIds[0],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.24}});
+      addMurciaLayer({id:layerIds[1],type:"fill",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-color":"#d9d0c4","fill-outline-color":"#c7b9a8","fill-opacity":1}});
+      addMurciaLayer({id:layerIds[2],type:"fill",source:sourceId,filter:["==",["get","kind"],"roof"],paint:{"fill-color":["get","tone"],"fill-outline-color":"#e4ddd3","fill-opacity":1}});
+      addMurciaLayer({id:layerIds[3],type:"fill",source:sourceId,filter:["==",["get","kind"],"ridge"],paint:{"fill-color":"#d7cbbb","fill-outline-color":"#c5b7a5","fill-opacity":1}});
       if (carpaMurciaEditMode && onCarpaMurciaConfigChange) {
         const make = (label:string,symbol:string,color:string) => { const node=document.createElement("button");node.type="button";node.title=label;node.setAttribute("aria-label",label);node.textContent=symbol;node.style.cssText="width:34px;height:34px;border:2px solid white;border-radius:50%;background:"+color+";color:white;font-size:19px;font-weight:800;box-shadow:0 2px 9px #0006;cursor:grab;display:flex;align-items:center;justify-content:center;touch-action:none;";return node; };
         const center=new api.Marker({element:make("Arrastrar para mover la carpa de calle Murcia","✥","#176b91"),draggable:true,anchor:"center"}).setLngLat([lng,lat]).addTo(instance);
@@ -681,7 +691,7 @@ export default function FestMap({
         rotate.on("dragstart",()=>instance.dragPan.disable());rotate.on("dragend",()=>{const p=rotate.getLngLat(),dx=(p.lng-lng)*111320*cosLat,dy=(p.lat-lat)*110540,rotation=(Math.atan2(-dx,dy)*180/Math.PI+360)%360;instance.dragPan.enable();onCarpaMurciaConfigChange({lat,lng,rotation:Math.round(rotation*10)/10});});carpaMurciaControlMarkers.current.push(rotate);
       }
       if (!(instance as any).__penyeraMurciaPopup) { (instance as any).__penyeraMurciaPopup=true; instance.on("click",layerIds[2],(event:any)=>{event.preventDefault?.();const popup=new api.Popup({closeButton:true,offset:14,maxWidth:"300px",className:"fest-carpa-popup"}).setLngLat(event.lngLat).setHTML(`<div style="font-family:inherit;color:#173f52;"><div style="padding:18px;border-radius:18px;background:linear-gradient(125deg,#173f52,#285d68);color:white;"><small style="font-weight:850;letter-spacing:.15em;text-transform:uppercase;opacity:.75;">Recinto temporal</small><div style="margin-top:5px;font-size:21px;font-weight:900;">Carpa de la calle Murcia</div></div><p style="padding:12px 5px 4px;font-size:12px;line-height:1.5;color:#52666b;">Instalación temporal de fiestas con cubierta blanca a dos aguas.</p></div>`).addTo(instance);popup.on("open",()=>{const root=popup.getElement() as HTMLElement|null;const content=root?.querySelector(".maplibregl-popup-content") as HTMLElement|null;if(content){content.style.padding="9px";content.style.borderRadius="24px";content.style.background="#fff";content.style.overflow="hidden";content.style.boxShadow="0 14px 42px rgba(20,45,54,.22),0 3px 10px rgba(20,45,54,.10)";content.style.border="1px solid rgba(220,229,225,.9)";}const close=root?.querySelector(".maplibregl-popup-close-button") as HTMLButtonElement|null;if(close){close.style.top="7px";close.style.right="7px";close.style.width="27px";close.style.height="27px";close.style.padding="0";close.style.border="1px solid rgba(255,255,255,.55)";close.style.borderRadius="50%";close.style.background="rgba(255,255,255,.22)";close.style.color="#fff";close.style.fontSize="19px";close.style.lineHeight="24px";close.style.backdropFilter="blur(7px)";}});}); }
-      layerIds.forEach((id)=>{if(instance.getLayer(id))instance.moveLayer(id);});
+      // No mover las capas al final: deben seguir debajo de los edificios.
     };
     draw();
     return () => { instance.off("idle",draw); };
