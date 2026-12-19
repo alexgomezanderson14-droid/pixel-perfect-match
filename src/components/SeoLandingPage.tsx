@@ -15,16 +15,16 @@ export default function SeoLandingPage({ path, eyebrow, title, description, intr
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
-    "@id": `https://pixel-perfect-match-ten-tau.vercel.app${path}#webpage`,
-    url: `https://pixel-perfect-match-ten-tau.vercel.app${path}`,
+    "@id": `https://festalfas-preview.penyera.workers.dev${path}#webpage`,
+    url: `https://festalfas-preview.penyera.workers.dev${path}`,
     name: title,
     description,
     inLanguage: "es-ES",
-    isPartOf: { "@id": "https://pixel-perfect-match-ten-tau.vercel.app/#website" },
-    about: { "@id": "https://pixel-perfect-match-ten-tau.vercel.app/#alfas-del-pi" },
+    isPartOf: { "@id": "https://festalfas-preview.penyera.workers.dev/#website" },
+    about: { "@id": "https://festalfas-preview.penyera.workers.dev/#alfas-del-pi" },
     breadcrumb: { "@type": "BreadcrumbList", itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Inicio", item: "https://pixel-perfect-match-ten-tau.vercel.app/" },
-      { "@type": "ListItem", position: 2, name: title, item: `https://pixel-perfect-match-ten-tau.vercel.app${path}` },
+      { "@type": "ListItem", position: 1, name: "Inicio", item: "https://festalfas-preview.penyera.workers.dev/" },
+      { "@type": "ListItem", position: 2, name: title, item: `https://festalfas-preview.penyera.workers.dev${path}` },
     ] },
   };
   return (
