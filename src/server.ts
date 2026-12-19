@@ -339,6 +339,91 @@ async function handleNewsShare(request: Request, env: CloudflareEnv): Promise<Re
   });
 }
 
+
+async function ensureContentTables(db: D1Database): Promise<void> {
+  await db.prepare("CREATE TABLE IF NOT EXISTS site_content (clave TEXT PRIMARY KEY, valor TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  await db.prepare("CREATE TABLE IF NOT EXISTS actos (id TEXT PRIMARY KEY, dia TEXT NOT NULL, hora TEXT NOT NULL DEFAULT '', titulo TEXT NOT NULL, descripcion TEXT NOT NULL DEFAULT '', tipo TEXT NOT NULL DEFAULT 'actuacion', lugar TEXT NOT NULL DEFAULT '', lat REAL, lng REAL, imagen_url TEXT, publicado INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  await db.prepare("CREATE TABLE IF NOT EXISTS eventos (id TEXT PRIMARY KEY, penya_id TEXT, titulo TEXT NOT NULL, descripcion TEXT NOT NULL DEFAULT '', dia TEXT NOT NULL, hora TEXT NOT NULL DEFAULT '', lugar TEXT NOT NULL DEFAULT '', lat REAL, lng REAL, imagen_url TEXT, publicado INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+}
+async function handleContentApi(request: Request, env: CloudflareEnv): Promise<Response | null> {
+  const url = new URL(request.url);
+  if (!["/api/admin-data", "/api/events/proposals"].includes(url.pathname)) return null;
+  if (!env.DB) return jsonResponse({ error: "La base de datos no está disponible." }, 503);
+  await ensureContentTables(env.DB);
+  if (url.pathname === "/api/events/proposals") {
+    if (request.method !== "POST") return jsonResponse({ error: "Método no permitido." }, 405);
+    if (request.headers.get("origin") !== url.origin) return jsonResponse({ error: "Solicitud no permitida." }, 403);
+    try {
+      const body = await request.json() as Record<string, unknown>;
+      const titulo = String(body.titulo ?? "").trim(), dia = String(body.dia ?? ""), hora = String(body.hora ?? ""), lugar = String(body.lugar ?? "").trim();
+      const descripcion = String(body.descripcion ?? "").trim();
+      if (!titulo || titulo.length > 120 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(dia) || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(hora) || !lugar || lugar.length > 200 || descripcion.length > 1000) return jsonResponse({ error: "Revisa el nombre, fecha, hora, lugar y descripción." }, 400);
+      const organizador = String(body.organizador ?? "").trim();
+      if (organizador.length > 120) return jsonResponse({ error: "El nombre de la organización es demasiado largo." }, 400);
+      const id = crypto.randomUUID();
+      await env.DB.prepare("INSERT INTO eventos (id,penya_id,titulo,descripcion,dia,hora,lugar,imagen_url,publicado) VALUES (?,NULL,?,?,?,?,?,NULL,0)")
+        .bind(id,titulo,[descripcion,organizador ? "Organiza: " + organizador : ""].filter(Boolean).join("\\n\\n"),dia,hora,lugar).run();
+      return jsonResponse({ ok: true, id }, 201);
+    } catch (error) {
+      console.error("[event proposal]", error);
+      return jsonResponse({ error: "No se ha podido guardar la propuesta. Inténtalo de nuevo." }, 500);
+    }
+  }
+  if (request.method === "GET") {
+    if (!(await isAuthorizedAdminUpload(request, env))) return jsonResponse({ error: "No tienes permiso para consultar estos datos." }, 401);
+    try {
+      const [actos,eventos,content] = await Promise.all([
+        env.DB.prepare("SELECT * FROM actos ORDER BY dia,hora").all<Record<string,unknown>>(),
+        env.DB.prepare("SELECT * FROM eventos ORDER BY dia,hora").all<Record<string,unknown>>(),
+        env.DB.prepare("SELECT clave,valor FROM site_content").all<{clave:string;valor:string}>(),
+      ]);
+      return jsonResponse({ actos:actos.results??[], eventos:eventos.results??[], site_content:content.results??[] });
+    } catch (error) { console.error("[admin data]",error); return jsonResponse({error:"No se pudieron cargar los datos de gestión."},500); }
+  }
+  if (request.method !== "POST") return jsonResponse({ error: "Método no permitido." }, 405);
+  if (request.headers.get("origin") !== url.origin) return jsonResponse({ error: "Solicitud no permitida." }, 403);
+  if (!(await isAuthorizedAdminUpload(request, env))) return jsonResponse({ error: "Inicia sesión con la cuenta administradora." }, 401);
+  try {
+    const body = await request.json() as { action?:string; item?:Record<string,unknown>; id?:string; values?:Array<{clave:string;valor:string}> };
+    const action = body.action ?? "";
+    if (action === "save-content") {
+      if (!Array.isArray(body.values) || body.values.length > 100) return jsonResponse({error:"Contenido no válido."},400);
+      for (const value of body.values) {
+        if (!value || typeof value.clave !== "string" || typeof value.valor !== "string" || value.clave.length > 120 || value.valor.length > 2_000_000) return jsonResponse({error:"Hay un ajuste no válido."},400);
+        await env.DB.prepare("INSERT INTO site_content (clave,valor,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor,updated_at=CURRENT_TIMESTAMP").bind(value.clave,value.valor).run();
+      }
+      return jsonResponse({ok:true});
+    }
+    if (action === "save-event" || action === "save-act") {
+      const item = body.item ?? {};
+      const table = action === "save-event" ? "eventos" : "actos";
+      const id = String(item.id ?? crypto.randomUUID());
+      const required = ["dia","titulo"];
+      if (required.some(key=>!String(item[key]??"").trim()) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(item.dia)) || String(item.titulo).length > 160) return jsonResponse({error:"Faltan datos obligatorios del evento."},400);
+      const values = table === "eventos"
+        ? [id,item.penya_id||null,String(item.titulo),String(item.descripcion??""),String(item.dia),String(item.hora??""),String(item.lugar??""),item.lat??null,item.lng??null,item.imagen_url??null,item.publicado?1:0]
+        : [id,String(item.dia),String(item.hora??""),String(item.titulo),String(item.descripcion??""),String(item.tipo??"actuacion"),String(item.lugar??""),item.lat??null,item.lng??null,item.imagen_url??null,item.publicado?1:0];
+      const sql = table === "eventos"
+        ? "INSERT INTO eventos (id,penya_id,titulo,descripcion,dia,hora,lugar,lat,lng,imagen_url,publicado) VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET penya_id=excluded.penya_id,titulo=excluded.titulo,descripcion=excluded.descripcion,dia=excluded.dia,hora=excluded.hora,lugar=excluded.lugar,lat=excluded.lat,lng=excluded.lng,imagen_url=excluded.imagen_url,publicado=excluded.publicado"
+        : "INSERT INTO actos (id,dia,hora,titulo,descripcion,tipo,lugar,lat,lng,imagen_url,publicado) VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET dia=excluded.dia,hora=excluded.hora,titulo=excluded.titulo,descripcion=excluded.descripcion,tipo=excluded.tipo,lugar=excluded.lugar,lat=excluded.lat,lng=excluded.lng,imagen_url=excluded.imagen_url,publicado=excluded.publicado";
+      await env.DB.prepare(sql).bind(...values).run();
+      return jsonResponse({ok:true,id});
+    }
+    if (action === "delete-event" || action === "delete-act" || action === "approve-event") {
+      const id = String(body.id ?? "");
+      if (!id) return jsonResponse({error:"Falta el identificador."},400);
+      const table = action === "delete-act" ? "actos" : "eventos";
+      if (action === "approve-event") await env.DB.prepare("UPDATE eventos SET publicado=1 WHERE id=?").bind(id).run();
+      else await env.DB.prepare("DELETE FROM " + table + " WHERE id=?").bind(id).run();
+      return jsonResponse({ok:true});
+    }
+    return jsonResponse({error:"Operación no reconocida."},400);
+  } catch (error) {
+    console.error("[admin content write]",error);
+    return jsonResponse({error:error instanceof Error?error.message:"No se pudo guardar el contenido."},500);
+  }
+}
+
 let serverEntryPromise: Promise<ServerEntry> | undefined;
 
 async function getServerEntry(): Promise<ServerEntry> {
@@ -383,7 +468,7 @@ export default {
       // Nitro expone los bindings en request.runtime.cloudflare.env.
       // El segundo argumento solo existe en el Worker nativo sin el adaptador de Nitro.
       const runtimeEnv = ((env as CloudflareEnv | undefined) ?? requestRuntime.runtime?.cloudflare?.env ?? {}) as CloudflareEnv;
-      const mediaResponse = await handleB2Request(request, runtimeEnv);
+      const contentResponse = await handleContentApi(request, runtimeEnv);\n      if (contentResponse) return contentResponse;\n      const mediaResponse = await handleB2Request(request, runtimeEnv);
       if (mediaResponse) return mediaResponse;
       const shareResponse = await handleNewsShare(request, runtimeEnv);
       if (shareResponse) return shareResponse;
