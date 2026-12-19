@@ -51,7 +51,11 @@ const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeA
 function addOfficialCv05Layers(map: any) {
   const base = "/map-data/";
   const styleLayers = map.getStyle().layers;
+  const buildingLayer = styleLayers.find((layer: any) => layer.type === "fill" &&
+    (layer["source-layer"] === "building" || layer["source-layer"] === "buildings") &&
+    typeof layer.source === "string");
   const firstSymbol = styleLayers.find((layer: any) => layer.type === "symbol");
+  const beforeBuildings = buildingLayer?.id || firstSymbol?.id;
   const add = (id: string, file: string) => {
     if (!map.getSource(id)) map.addSource(id, {
       type: "geojson", data: base + file, tolerance: 0.15, buffer: 64, maxzoom: 18,
@@ -68,13 +72,13 @@ function addOfficialCv05Layers(map: any) {
   };
   // Terreno y vegetación en 2D, por debajo de las huellas de edificios.
   addLayer({ id: "penyera-cv05-cultivated-fill", type: "fill", source: "penyera-cv05-cultivated",
-    paint: { "fill-color": "#e6e5c9", "fill-opacity": 0.32, "fill-outline-color": "#d4d2b5" } });
+    paint: { "fill-color": "#e6e5c9", "fill-opacity": 0.32, "fill-outline-color": "#d4d2b5" } }, beforeBuildings);
   addLayer({ id: "penyera-cv05-water-fill", type: "fill", source: "penyera-cv05-water",
-    paint: { "fill-color": "#83c7e5", "fill-opacity": 0.92, "fill-outline-color": "#63afd4" } });
+    paint: { "fill-color": "#83c7e5", "fill-opacity": 0.92, "fill-outline-color": "#63afd4" } }, beforeBuildings);
   addLayer({ id: "penyera-cv05-green-fill", type: "fill", source: "penyera-cv05-green",
-    paint: { "fill-color": "#b9dcb8", "fill-opacity": 0.94, "fill-outline-color": "#a4cda2" } });
+    paint: { "fill-color": "#b9dcb8", "fill-opacity": 0.94, "fill-outline-color": "#a4cda2" } }, beforeBuildings);
   addLayer({ id: "penyera-cv05-trees-fill", type: "fill", source: "penyera-cv05-trees",
-    paint: { "fill-color": "#c8dfc0", "fill-outline-color": "#b3d1aa", "fill-opacity": 0.86 } });
+    paint: { "fill-color": "#c8dfc0", "fill-outline-color": "#b3d1aa", "fill-opacity": 0.86 } }, beforeBuildings);
 
   // Falsa profundidad 2D: sombra desplazada, cuerpo cálido y contorno fino.
   // Se elimina por completo la extrusión; las alturas estimadas no se dibujan.
