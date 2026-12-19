@@ -1450,7 +1450,6 @@ function Home() {
 
   const todos: Lugar[] = useMemo(() => [
     ...lugaresFijos,
-    { id: "polideportivo-municipal", categoria: "servicio" as const, nombre: "Polideportivo Municipal", descripcion: "Complejo deportivo: pista de atletismo, campos de fútbol, pabellón Pau Gasol, pistas de tenis y pádel, piscina y gimnasio.", lat: 38.580318, lng: -0.099871 },
     ...mapPoints.filter((point:any) => point.activo !== false),
     ...penyes.filter((p) => p.lat != null && p.lng != null).map((p) => ({ id: p.id, categoria: "penya" as const, nombre: p.nombre, descripcion: p.direccion ?? "", lat: Number(p.lat), lng: Number(p.lng), foto: p.foto || penyaCardSettings[String(p.id)]?.logo_url || "", fotoZoom: penyaProfileLogoSettings[p.id]?.zoom ?? 100, fotoX: penyaProfileLogoSettings[p.id]?.x ?? 50, fotoY: penyaProfileLogoSettings[p.id]?.y ?? 50, esMayorales: String(p.id) === String(mayoralesPenyaId) })),
     ...actos.filter((a) => a.lat != null && a.lng != null && eventoSigueActivo(a,now)).map((a) => ({ id: "acto-" + a.id, categoria: a.tipo as Categoria, nombre: a.titulo, descripcion: a.descripcion || a.lugar || "", lat: Number(a.lat), lng: Number(a.lng), dia:a.dia, hora:a.hora, detalleId:"acto-"+a.id })),
