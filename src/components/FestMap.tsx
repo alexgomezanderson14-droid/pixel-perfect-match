@@ -123,7 +123,7 @@ function applyFestAlfasCartography(map: any) {
   const styleLayers = map.getStyle().layers;
   // CARTO antiguo (OpenMapTiles v1) usa "building"; Protomaps v2 usa "buildings".
   const buildingLayers = styleLayers.filter((layer: any) =>
-    layer.type === "fill" &&
+    (layer.type === "fill" || layer.type === "fill-extrusion") &&
     (layer["source-layer"] === "building" || layer["source-layer"] === "buildings") &&
     typeof layer.source === "string"
   );
