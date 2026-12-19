@@ -50,9 +50,9 @@ const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeA
 
 function addOfficialCv05Layers(map: any) {
   const base = "/map-data/";
-  // OpenFreeMap ya sirve edificios y carreteras vectoriales. No descargamos
-  // los GeoJSON duplicados de 5,5 MB y 1,3 MB: en móviles provocaban un pico
-  // innecesario de memoria al llegar al mapa.
+  // OpenFreeMap aporta la cartografía general, pero la cobertura de huellas
+  // de edificios en l’Alfàs es incompleta. Añadimos el recorte local de 9.827
+  // edificios reales del área urbana, optimizado para no cargar datos de otras zonas.
   const buildingLayer = map.getStyle().layers.find((layer: any) =>
     layer.type === "fill" &&
     (layer["source-layer"] === "building" || layer["source-layer"] === "buildings") &&
@@ -67,12 +67,16 @@ function addOfficialCv05Layers(map: any) {
   };
   // Solo se cargan capas locales que aportan información que no ofrece
   // el mapa vectorial base. Se insertan antes de los edificios vectoriales.
+  add("penyera-cv05-buildings", "alfas-buildings.geojson");
   add("penyera-cv05-trees", "trees.geojson");
   add("penyera-cv05-cultivated", "cultivated.geojson");
   add("penyera-cv05-green", "green-areas-classified.geojson");
   add("penyera-cv05-water", "water-areas-classified.geojson");
 
   const addLayer = (layer: any) => { if (!map.getLayer(layer.id)) map.addLayer(layer, before); };
+  addLayer({ id: "penyera-cv05-buildings-fill", type: "fill", source: "penyera-cv05-buildings",
+    minzoom: 14.2,
+    paint: { "fill-color": "#f0e5d5", "fill-outline-color": "#ddcdb9", "fill-opacity": 0.94 } });
   addLayer({ id: "penyera-cv05-cultivated-fill", type: "fill", source: "penyera-cv05-cultivated",
     paint: { "fill-color": "#e6e5c9", "fill-opacity": 0.32, "fill-outline-color": "#d4d2b5" } });
   addLayer({ id: "penyera-cv05-water-fill", type: "fill", source: "penyera-cv05-water",
