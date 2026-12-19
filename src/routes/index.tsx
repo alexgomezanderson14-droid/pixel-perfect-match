@@ -28,7 +28,6 @@ const AdminPenyaEditor = lazy(() => import("@/components/AdminPenyaEditor"));
 const PenyaPhotoManager = lazy(() => import("@/components/PenyaPhotoManager"));
 const AddPenyaForm = lazy(() => import("@/components/AddPenyaForm"));
 const AddPenyaEventForm = lazy(() => import("@/components/AddPenyaEventForm"));
-const AddCommunityEventForm = lazy(() => import("@/components/AddCommunityEventForm"));
 
 const esUuidPenya = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 export const Route = createFileRoute("/")({
@@ -490,7 +489,6 @@ function Home() {
   const [penyaFotoAmpliada, setPenyaFotoAmpliada] = useState<number | null>(null);
   const [penyaFotoZoom,setPenyaFotoZoom]=useState(1);
   const [eventFormPenya, setEventFormPenya] = useState<PenyaDb | null>(null);
-  const [communityEventForm, setCommunityEventForm] = useState(false);
   const [mapFullscreen, setMapFullscreen] = useState(false);
   const [mapShouldLoad, setMapShouldLoad] = useState(false);
   const mapViewportRef = useRef<HTMLDivElement | null>(null);
@@ -508,7 +506,7 @@ function Home() {
       fotoAmpliada !== null || penyaFotoAmpliada !== null ||
       noticiaSeleccionada || brandInfoOpen || showWelcomePreview ||
       managingPenyaPhotos || editingPenyaProfile || showPenyaJoinDialog ||
-      eventFormPenya || communityEventForm || form || Boolean(selectedPenya)
+      eventFormPenya || form || Boolean(selectedPenya)
     );
     if (!modalOpen) return;
     const html = document.documentElement;
@@ -574,7 +572,7 @@ function Home() {
   const tomorrowKey = tomorrowDate.getFullYear()+"-"+String(tomorrowDate.getMonth()+1).padStart(2,"0")+"-"+String(tomorrowDate.getDate()).padStart(2,"0");
   const matchesDay = useCallback((item:any) => eventoSigueActivo(item,now) && (filterDay==="all" || (filterDay==="upcoming" ? true : String(item.dia||"").slice(0,10)===(filterDay==="today"?todayKey:tomorrowKey))), [filterDay,now,todayKey,tomorrowKey]);
   const filteredActs = useMemo(()=>actos.filter((a)=>matchesDay(a) && (filterCategory==="all" || (filterCategory==="programa" && a.tipo==="evento") || (filterCategory==="actuaciones" && (a.tipo==="evento" || a.tipo==="actuacion" || /tardeo|mañaneo|mananeo|nocheo|festes? al carrer|fiestas? en la calle/i.test(a.titulo||"")))) && (!eventsSearch.trim() || normalizarBusqueda([a.titulo,a.descripcion,a.lugar].join(" ")).includes(normalizarBusqueda(eventsSearch)))), [actos,filterDay,filterCategory,now,eventsSearch,matchesDay]);
-  const filteredPenyaEvents = useMemo(()=>eventos.filter((e)=>matchesDay(e) && (filterCategory==="all" || filterCategory==="penyes") && (!eventsSearch.trim() || normalizarBusqueda([e.titulo,e.descripcion,e.lugar,penyes.find(p=>p.id===e.penya_id)?.nombre].join(" ")).includes(normalizarBusqueda(eventsSearch)))).sort((a,b)=>String(a.dia||"").localeCompare(String(b.dia||""))||(a.hora||"").localeCompare(b.hora||"")), [eventos,filterDay,filterCategory,now,eventsSearch,penyes,matchesDay]);
+  const filteredPenyaEvents = useMemo(()=>eventos.filter((e)=>Boolean(e.penya_id) && matchesDay(e) && (filterCategory==="all" || filterCategory==="penyes") && (!eventsSearch.trim() || normalizarBusqueda([e.titulo,e.descripcion,e.lugar,penyes.find(p=>p.id===e.penya_id)?.nombre].join(" ")).includes(normalizarBusqueda(eventsSearch)))).sort((a,b)=>String(a.dia||"").localeCompare(String(b.dia||""))||(a.hora||"").localeCompare(b.hora||"")), [eventos,filterDay,filterCategory,now,eventsSearch,penyes,matchesDay]);
   const visibleActs = useMemo(()=>filteredActs.filter(a=>!/despertà|desperta|despertada|nit de albaes|nit d'albaes|nit de les albaes|albaes/.test(String(a.titulo||"").toLocaleLowerCase("es"))).sort((a,b)=>a.dia.localeCompare(b.dia)||(a.hora||"").localeCompare(b.hora||"")),[filteredActs]);
   const penyaMusicOptions = useMemo(()=>["Todas",...Array.from(new Set(penyes.map(p=>String(p.tipo_musica||"").trim()).filter(Boolean))).sort((a,b)=>a.localeCompare(b,"es"))],[penyes]);
   const mayoralesAnio = String(siteContent["mayorales_anio"]||"2027");
@@ -1679,7 +1677,6 @@ function Home() {
             <h1 className="mt-2 text-3xl font-extrabold leading-tight tracking-tight text-foreground sm:text-5xl">Eventos</h1>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">Descubre las próximas actividades, encuentros y propuestas de las peñas.</p>
           </header>
-          <div className="mb-5 flex flex-col gap-3 rounded-3xl border border-primary/15 bg-primary/[.045] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"><div><h3 className="text-lg font-extrabold text-primary">¿Organizas algo en l’Alfàs?</h3><p className="text-sm text-muted-foreground">Propón una fiesta, concierto, encuentro o actividad para incluirla en la agenda festera.</p></div><button type="button" onClick={() => setCommunityEventForm(true)} className="shrink-0 rounded-full bg-primary px-5 py-3 text-sm font-bold text-primary-foreground">＋ Proponer evento</button></div>
           <label className="mb-4 block"><span className="sr-only">Buscar eventos</span><input type="search" value={eventsSearch} onChange={e=>setEventsSearch(e.target.value)} placeholder="Buscar eventos por nombre, peña o lugar…" className="w-full rounded-2xl border border-border bg-card px-4 py-3 text-base shadow-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"/></label>
           <details className="glass mb-6 rounded-2xl p-3 sm:p-4">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-bold text-primary"><span className="flex min-w-0 items-center gap-2"><span>☷ Filtros</span><span className="truncate text-xs font-medium text-muted-foreground">{({upcoming:"Próximos eventos",today:"Hoy",tomorrow:"Mañana",all:"Todos los días"} as const)[filterDay]} · {({all:"Todas las categorías",programa:"Programa oficial",actuaciones:"Actuaciones",penyes:"Eventos de peñas"} as const)[filterCategory]}</span></span><span className="shrink-0 text-sm">⌄</span></summary>
@@ -1698,7 +1695,7 @@ function Home() {
             };
             const agenda = [
               ...actos.filter((a:any)=>!a._officialOnly && eventoSigueActivo(a,now)).map((a:any)=>({...a,_agendaOrigen:"oficial",_agendaId:"acto-"+a.id})),
-              ...eventos.filter((e:any)=>eventoSigueActivo(e,now)).map((e:any)=>({...e,_agendaOrigen:"penya",_agendaId:"evento-"+e.id}))
+              ...eventos.filter((e:any)=>Boolean(e.penya_id) && eventoSigueActivo(e,now)).map((e:any)=>({...e,_agendaOrigen:"penya",_agendaId:"evento-"+e.id}))
             ].filter((item:any)=>{
               if (!item.dia || !Number.isFinite(normalizarFecha(item))) return false;
               const day = String(item.dia).slice(0,10);
@@ -2090,10 +2087,8 @@ function Home() {
         </div>
       ))}
       {eventFormPenya && (
-        <ClientOnly><Suspense fallback={null}><AddPenyaEventForm penyaId={eventFormPenya.id} penyaName={eventFormPenya.nombre} onClose={() => setEventFormPenya(null)} onSaved={(organizaEvento) => { setEventFormPenya(null); void cargar(); window.alert(organizaEvento ? "¡Evento enviado! Aparecerá en la web cuando sea aprobado." : "Se ha guardado que esta peña no organiza ningún evento."); }} /></Suspense></ClientOnly>
+        <ClientOnly><Suspense fallback={null}><AddPenyaEventForm penyaId={eventFormPenya.id} penyaName={eventFormPenya.nombre} onClose={() => setEventFormPenya(null)} onSaved={(organizaEvento) => { setEventFormPenya(null); void cargar(); window.alert(organizaEvento ? "¡Evento publicado! Ya aparece en Eventos de peñas." : "Se ha guardado que esta peña no organiza ningún evento."); }} /></Suspense></ClientOnly>
       )}
-
-      {communityEventForm && <ClientOnly><Suspense fallback={null}><AddCommunityEventForm onClose={() => setCommunityEventForm(false)} onSaved={() => { setCommunityEventForm(false); void cargar(); window.alert("¡Propuesta enviada! Se revisará antes de publicarse en la agenda."); }} /></Suspense></ClientOnly>}
 
       {form && (
         <ClientOnly>
