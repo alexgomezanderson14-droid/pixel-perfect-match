@@ -474,7 +474,9 @@ export default {
       // Nitro expone los bindings en request.runtime.cloudflare.env.
       // El segundo argumento solo existe en el Worker nativo sin el adaptador de Nitro.
       const runtimeEnv = ((env as CloudflareEnv | undefined) ?? requestRuntime.runtime?.cloudflare?.env ?? {}) as CloudflareEnv;
-      const contentResponse = await handleContentApi(request, runtimeEnv);\n      if (contentResponse) return contentResponse;\n      const mediaResponse = await handleB2Request(request, runtimeEnv);
+      const contentResponse = await handleContentApi(request, runtimeEnv);
+      if (contentResponse) return contentResponse;
+      const mediaResponse = await handleB2Request(request, runtimeEnv);
       if (mediaResponse) return mediaResponse;
       const shareResponse = await handleNewsShare(request, runtimeEnv);
       if (shareResponse) return shareResponse;
