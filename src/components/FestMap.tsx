@@ -423,11 +423,11 @@ export default function FestMap({
       centerMarker.on("dragend",()=>{const p=centerMarker.getLngLat();onCarpaConfigChange({lat:p.lat,lng:p.lng,rotation:Number(carpaConfig?.rotation)||0});});
       carpaControlMarkers.current.push(centerMarker);
       const handleDistance=mainLength/2+7;
-      const handleLng=centerLng+(Math.sin(rotation)*handleDistance)/(111320*cosLat);
+      const handleLng=centerLng+(-Math.sin(rotation)*handleDistance)/(111320*cosLat);
       const handleLat=centerLat+(Math.cos(rotation)*handleDistance)/110540;
       const rotateHandle=makeHandle("Arrastrar para girar la carpa","↻","#b36b25");
       const rotateMarker=new (mapApi.current as MapLibreApi).Marker({element:rotateHandle,draggable:true,anchor:"center"}).setLngLat([handleLng,handleLat]).addTo(instance);
-      rotateMarker.on("dragend",()=>{const p=rotateMarker.getLngLat();const dx=(p.lng-centerLng)*111320*cosLat;const dy=(p.lat-centerLat)*110540;const angle=(Math.atan2(dx,dy)*180/Math.PI+360)%360;onCarpaConfigChange({lat:centerLat,lng:centerLng,rotation:Math.round(angle*10)/10});});
+      rotateMarker.on("dragend",()=>{const p=rotateMarker.getLngLat();const dx=(p.lng-centerLng)*111320*cosLat;const dy=(p.lat-centerLat)*110540;const angle=(Math.atan2(-dx,dy)*180/Math.PI+360)%360;onCarpaConfigChange({lat:centerLat,lng:centerLng,rotation:Math.round(angle*10)/10});});
       carpaControlMarkers.current.push(rotateMarker);
     }
     const add=(layer:any)=>instance.addLayer(layer);
