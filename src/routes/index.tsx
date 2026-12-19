@@ -1701,7 +1701,10 @@ function Home() {
               const day = String(item.dia).slice(0,10);
               const text = normalizarBusqueda([item.titulo,item.descripcion,item.lugar,item._agendaOrigen==="penya" ? penyes.find(p=>String(p.id)===String(item.penya_id))?.nombre : "evento oficial"].join(" "));
               const term = normalizarBusqueda(eventsSearch);
-              const typeOk = filterCategory==="all" || (filterCategory==="penyes" ? item._agendaOrigen==="penya" : item._agendaOrigen==="oficial");
+              const typeOk = filterCategory==="all"
+                || (filterCategory==="penyes" && item._agendaOrigen==="penya")
+                || (filterCategory==="programa" && item._agendaOrigen==="oficial" && item.tipo==="evento")
+                || (filterCategory==="actuaciones" && item._agendaOrigen==="oficial" && (item.tipo==="actuacion" || /tardeo|mañaneo|mananeo|nocheo|festes? al carrer|fiestas? en la calle/i.test(item.titulo||"")));
               const dayOk = filterDay==="all" || filterDay==="upcoming" || day===(filterDay==="today"?todayKey:tomorrowKey);
               return typeOk && dayOk && (!term || text.includes(term));
             }).sort((a:any,b:any)=>normalizarFecha(a)-normalizarFecha(b));
