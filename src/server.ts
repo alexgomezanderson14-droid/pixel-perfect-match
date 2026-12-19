@@ -359,10 +359,16 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
       const descripcion = String(body.descripcion ?? "").trim();
       if (!titulo || titulo.length > 120 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(dia) || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(hora) || !lugar || lugar.length > 200 || descripcion.length > 1000) return jsonResponse({ error: "Revisa el nombre, fecha, hora, lugar y descripción." }, 400);
       const organizador = String(body.organizador ?? "").trim();
-      if (organizador.length > 120) return jsonResponse({ error: "El nombre de la organización es demasiado largo." }, 400);
+      const penyaId = body.penya_id ? String(body.penya_id) : null;
+      const imagenUrl = body.imagen_url ? String(body.imagen_url) : null;
+      if (organizador.length > 120 || (imagenUrl && !/^https?:\\/\\//i.test(imagenUrl))) return jsonResponse({ error: "Los datos de organización o imagen no son válidos." }, 400);
+      if (penyaId) {
+        const penya = await env.DB.prepare("SELECT id FROM penyes WHERE id=? AND estado='aprobada' LIMIT 1").bind(penyaId).first<{id:string}>();
+        if (!penya) return jsonResponse({error:"La peña seleccionada no está disponible."},404);
+      }
       const id = crypto.randomUUID();
-      await env.DB.prepare("INSERT INTO eventos (id,penya_id,titulo,descripcion,dia,hora,lugar,imagen_url,publicado) VALUES (?,NULL,?,?,?,?,?,NULL,0)")
-        .bind(id,titulo,[descripcion,organizador ? "Organiza: " + organizador : ""].filter(Boolean).join("\\n\\n"),dia,hora,lugar).run();
+      await env.DB.prepare("INSERT INTO eventos (id,penya_id,titulo,descripcion,dia,hora,lugar,imagen_url,publicado) VALUES (?,?,?,?,?,?,?,?,0)")
+        .bind(id,penyaId,titulo,[descripcion,organizador ? "Organiza: " + organizador : ""].filter(Boolean).join("\\n\\n"),dia,hora,lugar,imagenUrl).run();
       return jsonResponse({ ok: true, id }, 201);
     } catch (error) {
       console.error("[event proposal]", error);
