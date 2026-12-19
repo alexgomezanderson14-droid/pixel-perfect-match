@@ -211,54 +211,6 @@ function applyFestAlfasCartography(map: any) {
   }
 }
 
-  // Positron prioriza una estética muy limpia y no dibuja los aparcamientos.
-  // Recuperamos esa información desde las teselas vectoriales y damos más
-  // contraste a calles secundarias, pistas y caminos peatonales.
-  const vectorSource = Object.entries(map.getStyle().sources).find(([, source]: [string, any]) => source.type === "vector")?.[0];
-  const baseLayer = buildingLayers[0]?.id || styleLayers.find((layer: any) => layer.type === "symbol")?.id;
-  if (vectorSource && baseLayer) {
-    const addIfMissing = (layer: any) => {
-      if (!map.getLayer(layer.id)) map.addLayer(layer, baseLayer);
-    };
-    addIfMissing({
-      id: "festalfas-parking-areas",
-      type: "fill",
-      source: vectorSource,
-      "source-layer": "landuse",
-      filter: ["any", ["==", ["get", "class"], "parking"], ["==", ["get", "subclass"], "parking"]],
-      paint: {
-        "fill-color": "#d5dfdc",
-        "fill-opacity": 0.88,
-        "fill-outline-color": "#9eafa9",
-      },
-    });
-    addIfMissing({
-      id: "festalfas-secondary-roads-casing",
-      type: "line",
-      source: vectorSource,
-      "source-layer": "transportation",
-      filter: ["match", ["get", "class"], ["path", "track", "service", "minor"], true, false],
-      layout: { "line-cap": "round", "line-join": "round" },
-      paint: {
-        "line-color": "#c8b9a5",
-        "line-opacity": 0.9,
-        "line-width": ["interpolate", ["linear"], ["zoom"], 13.5, 2.0, 16, 3.2, 19, 5.2],
-      },
-    });
-    addIfMissing({
-      id: "festalfas-secondary-roads",
-      type: "line",
-      source: vectorSource,
-      "source-layer": "transportation",
-      filter: ["match", ["get", "class"], ["path", "track", "service", "minor"], true, false],
-      layout: { "line-cap": "round", "line-join": "round" },
-      paint: {
-        "line-color": ["match", ["get", "class"], "path", "#e7d9c4", "track", "#e7d9c4", "service", "#fffdf9", "minor", "#fffdf9", "#fffdf9"],
-        "line-opacity": 1,
-        "line-width": ["interpolate", ["linear"], ["zoom"], 13.5, 1.0, 16, 1.9, 19, 3.5],
-      },
-    });
-  }
 
 
 export default function FestMap({
