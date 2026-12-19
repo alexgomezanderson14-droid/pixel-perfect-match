@@ -404,7 +404,27 @@ export default function FestMap({
       });
       resizeObserver = new ResizeObserver(() => {
         if (resizeFrame) return;
-        resizeFrame = requestAnimationFrame(() => { resizeFrame = 0; map.current?.resize(); });
+        resizeFrame = requestAnimationFrame(() => {
+          resizeFrame = 0;
+          if (!map.current || !el.current) return;
+          const width = Math.max(1, el.current.clientWidth);
+          const height = Math.max(1, el.current.clientHeight);
+          const required = Math.log2(Math.max(
+            (360 * width) / (512 * lngSpan),
+            (360 * Math.cos(centerLat * Math.PI / 180) * height) / (512 * latSpan),
+          ));
+          const min = Math.max(14.8, Math.ceil((required + 0.12) * 10) / 10);
+          const mpp = 156543.03392 * Math.cos(centerLat * Math.PI / 180) / Math.pow(2, min);
+          const insetLng = (width / 2) * mpp / (111320 * Math.cos(centerLat * Math.PI / 180));
+          const insetLat = (height / 2) * mpp / 110540;
+          map.current.resize();
+          map.current.setMinZoom(min);
+          map.current.setMaxBounds([
+            [allowedBounds[0][0] + insetLng, allowedBounds[0][1] + insetLat],
+            [allowedBounds[1][0] - insetLng, allowedBounds[1][1] - insetLat],
+          ]);
+          if (map.current.getZoom() < min) map.current.setZoom(min);
+        });
       });
       resizeObserver.observe(el.current);
     }).catch((error) => {
