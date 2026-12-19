@@ -321,21 +321,40 @@ export default function FestMap({
     const startMap = () => loadMapLibre().then((api) => {
       if (cancelled || !el.current || map.current) return;
       mapApi.current = api;
+      // Zona permitida: casco urbano de l’Alfàs y alrededores próximos.
+      // El límite se calcula para el VISO completo, no solo para el centro:
+      // así no se puede arrastrar la cámara hasta mostrar territorio exterior.
+      const allowedBounds: [[number, number], [number, number]] = [[-0.116, 38.568], [-0.090, 38.592]];
+      const mapWidth = Math.max(1, el.current.clientWidth);
+      const mapHeight = Math.max(1, el.current.clientHeight);
+      const centerLat = (allowedBounds[0][1] + allowedBounds[1][1]) / 2;
+      const latSpan = allowedBounds[1][1] - allowedBounds[0][1];
+      const lngSpan = allowedBounds[1][0] - allowedBounds[0][0];
+      // MapLibre usa tiles de 512 px. Este zoom mínimo hace que el área
+      // geográfica visible quepa dentro de los límites incluso en escritorio.
+      const requiredZoom = Math.log2(Math.max(
+        (360 * mapWidth) / (512 * lngSpan),
+        (360 * Math.cos(centerLat * Math.PI / 180) * mapHeight) / (512 * latSpan),
+      ));
+      const cameraMinZoom = Math.max(14.8, Math.ceil((requiredZoom + 0.12) * 10) / 10);
+      const metersPerPixel = 156543.03392 * Math.cos(centerLat * Math.PI / 180) / Math.pow(2, cameraMinZoom);
+      const halfLng = (mapWidth / 2) * metersPerPixel / (111320 * Math.cos(centerLat * Math.PI / 180));
+      const halfLat = (mapHeight / 2) * metersPerPixel / 110540;
+      const cameraBounds: [[number, number], [number, number]] = [
+        [allowedBounds[0][0] + halfLng, allowedBounds[0][1] + halfLat],
+        [allowedBounds[1][0] - halfLng, allowedBounds[1][1] - halfLat],
+      ];
       const instance = new api.Map({
         container: el.current,
-        // Cartografía base completa: calles, nombres, agua, parques y elementos
-        // que no están incluidos en el extracto CV05. Sin clave API.
-        // Estilo vectorial sin API key: permite colocar los edificios debajo
-        // de nombres, plazas, colegios, paradas y puntos de interés.
         style: "https://tiles.openfreemap.org/styles/positron",
         center: initialCenter || [-0.103, 38.580],
-        zoom: initialZoom ?? (window.matchMedia("(max-width: 639px)").matches ? 14.7 : 15.0),
+        zoom: Math.max(cameraMinZoom, initialZoom ?? (window.matchMedia("(max-width: 639px)").matches ? 14.7 : 15.0)),
         pitch: 0,
         bearing: 0,
         maxPitch: 0,
-        minZoom: 14.8,
+        minZoom: cameraMinZoom,
         maxZoom: 19,
-        // Primera fase: limitar el mapa al casco urbano y alrededores próximos.\n        // Mig Any y l’Albir tendrán límites propios en una fase posterior.\n        maxBounds: [[-0.116, 38.568], [-0.090, 38.592]],
+        maxBounds: cameraBounds,
         maxBoundsViscosity: 1,
         trackResize: false,
         renderWorldCopies: false,
