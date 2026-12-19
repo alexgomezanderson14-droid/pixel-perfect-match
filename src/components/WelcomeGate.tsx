@@ -72,7 +72,7 @@ export default function WelcomeGate({ artworkSettings = "", onContinueAsGuest, o
       <div className="welcome-gate-actions">
         {invitationName && <p className="welcome-gate-message">Te han invitado a solicitar tu incorporación a <strong>{invitationName}</strong>. Identifícate o crea tu cuenta y completa la solicitud.</p>}
         {mode === "welcome" ? (
-          <div className="flex w-full max-w-md flex-col gap-3">
+          <div className="mx-auto flex w-full max-w-md flex-col gap-3">
             <button type="button" onClick={() => { setMode("email"); setAccountMode("register"); setMessage(""); }} className="welcome-gate-email welcome-gate-register order-1 !w-full !min-h-[58px] !rounded-2xl !text-base !font-extrabold !shadow-[0_12px_30px_rgba(23,63,82,.2)]">Registrarse</button>
             <button type="button" onClick={() => { setMode("email"); setAccountMode("login"); setMessage(""); }} className="order-2 !w-full !min-h-[54px] !rounded-2xl border-2 border-[#173f52]/25 bg-white/90 px-5 py-3 text-base font-extrabold text-[#173f52] shadow-sm transition hover:border-[#173f52]/50 hover:bg-white">Iniciar sesión</button>
           </div>
