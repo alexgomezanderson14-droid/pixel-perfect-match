@@ -592,10 +592,6 @@ export default function FestMap({
       type:"Feature", properties:{kind},
       geometry:{type:"Polygon",coordinates:[closeRing(points.map(geo))]},
     });
-    const line = (kind:string, points:number[][]) => ({
-      type:"Feature", properties:{kind},
-      geometry:{type:"LineString",coordinates:points.map(geo)},
-    });
     const roofBands = (ring:number[][], prefix:string) => {
       const west=ring[0]![0], east=ring[1]![0], south=ring[0]![1], north=ring[2]![1], mid=(west+east)/2;
       const bands:any[]=[];
@@ -612,7 +608,7 @@ export default function FestMap({
       }
       return bands;
     };
-    const wallStrips = (ring:number[][], prefix:string, thickness=0.28) => {
+    const wallStrips = (ring:number[][], thickness=0.28) => {
       const cx=ring.reduce((sum,p)=>sum+p[0],0)/ring.length, cy=ring.reduce((sum,p)=>sum+p[1],0)/ring.length;
       return ring.map((a,i)=>{
         const b=ring[(i+1)%ring.length]!;
@@ -634,7 +630,7 @@ export default function FestMap({
     const features = [
       shadow(main,"shadow-soft",2.3,-3.0),shadow(side,"shadow-soft",2.3,-3.0),shadow(entrance,"shadow-soft",2.3,-3.0),
       shadow(main,"shadow",1.0,-1.5),shadow(side,"shadow",1.0,-1.5),shadow(entrance,"shadow",1.0,-1.5),
-      ...wallStrips(main,"main"),...wallStrips(side,"side"),...wallStrips(entrance,"entrance"),
+      ...wallStrips(main),...wallStrips(side),...wallStrips(entrance),
       ...roofBands(main,"main"),...roofBands(side,"side"),...entranceRoof,
       ridgeBeam(0,0,mainLength),ridgeBeam(sideCenterX,sideCenterY,sideLength),
     ];
