@@ -170,6 +170,44 @@ function applyFestAlfasCartography(map: any) {
     const addIfMissing = (layer: any) => {
       if (!map.getLayer(layer.id)) map.addLayer(layer, baseLayer);
     };
+
+    // Textura cartográfica de aparcamiento: las teselas vectoriales aportan
+    // el contorno real de cada zona etiquetada como parking y esta trama
+    // aporta una lectura visual de plazas y pasillo, recortada por ese contorno.
+    // No se dibujan plazas inventadas como geometrías geográficas independientes.
+    if (!map.hasImage("penyera-parking-surface")) {
+      const tile = document.createElement("canvas");
+      tile.width = 128;
+      tile.height = 128;
+      const ctx = tile.getContext("2d");
+      if (ctx) {
+        ctx.fillStyle = "#d4ddd8";
+        ctx.fillRect(0, 0, 128, 128);
+        ctx.fillStyle = "#c5d0ca";
+        ctx.fillRect(0, 48, 128, 32);
+        ctx.strokeStyle = "#f8fbf8";
+        ctx.lineWidth = 2;
+        ctx.globalAlpha = 0.92;
+        // Plazas perpendiculares a ambos lados de un pasillo central.
+        for (let x = 8; x <= 120; x += 22) {
+          ctx.beginPath();
+          ctx.moveTo(x, 3);
+          ctx.lineTo(x, 47);
+          ctx.moveTo(x, 81);
+          ctx.lineTo(x, 125);
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.moveTo(0, 47);
+        ctx.lineTo(128, 47);
+        ctx.moveTo(0, 81);
+        ctx.lineTo(128, 81);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        map.addImage("penyera-parking-surface", tile, { pixelRatio: 2 });
+      }
+    }
+
     addIfMissing({
       id: "festalfas-parking-areas",
       type: "fill",
@@ -177,9 +215,9 @@ function applyFestAlfasCartography(map: any) {
       "source-layer": "landuse",
       filter: ["any", ["==", ["get", "class"], "parking"], ["==", ["get", "subclass"], "parking"]],
       paint: {
-        "fill-color": "#d5dfdc",
-        "fill-opacity": 0.88,
-        "fill-outline-color": "#9eafa9",
+        "fill-pattern": "penyera-parking-surface",
+        "fill-opacity": 0.96,
+        "fill-outline-color": "#82968d",
       },
     });
     addIfMissing({
