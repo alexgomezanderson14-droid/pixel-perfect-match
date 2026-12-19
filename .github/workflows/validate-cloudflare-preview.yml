@@ -79,6 +79,6 @@ jobs:
           printf '%s' "$FESTALFAS_SESSION_SECRET" | bunx wrangler secret put FESTALFAS_SESSION_SECRET --config wrangler.jsonc
       - name: Verify deployed preview and D1 public API
         run: |
-          curl --fail --silent --show-error "https://festalfas-preview.gomezandersonalex.workers.dev/api/public-data" -o /tmp/festalfas-public.json
+          curl --fail --silent --show-error "https://festalfas-preview.penyera.workers.dev/api/public-data" -o /tmp/festalfas-public.json
           node -e "const d=JSON.parse(require('node:fs').readFileSync('/tmp/festalfas-public.json','utf8')); if(!Array.isArray(d.site_content)||!Array.isArray(d.eventos)||!Array.isArray(d.actos)) throw new Error('La API pública no devuelve el contenido esperado de D1'); console.log('Preview responde y expone las tablas públicas de D1')"
-          curl --fail --silent --show-error "https://festalfas-preview.gomezandersonalex.workers.dev/noticias" -o /dev/null
+          curl --fail --silent --show-error "https://festalfas-preview.penyera.workers.dev/noticias" -o /dev/null
