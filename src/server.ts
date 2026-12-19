@@ -62,10 +62,26 @@ async function authorizeB2(env: CloudflareEnv & B2Env): Promise<B2Authorization>
 
 async function isAuthorizedAdminUpload(request: Request, env: CloudflareEnv): Promise<boolean> {
   const authorization = request.headers.get("authorization") ?? "";
-  const supabaseUrl = env.SUPABASE_URL || env.VITE_SUPABASE_URL;
-  if (!authorization.startsWith("Bearer ") || !supabaseUrl) return false;
+  if (!authorization.startsWith("Bearer ")) return false;
+  const token = authorization.slice("Bearer ".length).trim();
   const publishableKey = env.SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_PUBLISHABLE_KEY || request.headers.get("apikey") || "";
-  if (!publishableKey) return false;
+  if (!publishableKey || !token) return false;
+  // En Cloudflare algunas configuraciones solo exponen la URL pública al cliente.
+  // El issuer del access token identifica de forma firmada el proyecto Supabase.
+  let tokenIssuerUrl = "";
+  try {
+    const payloadPart = token.split(".")[1];
+    if (payloadPart) {
+      const normalized = payloadPart.replace(/-/g, "+").replace(/_/g, "/");
+      const payload = JSON.parse(atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "="))) as { iss?: string };
+      const issuer = String(payload.iss || "");
+      const match = issuer.match(/^(https:\/\/[^/]+)\/auth\/v1\/?$/i);
+      if (match) tokenIssuerUrl = match[1];
+    }
+  } catch { /* token inválido: la comprobación remota lo rechazará */ }
+  const configuredUrl = env.SUPABASE_URL || env.VITE_SUPABASE_URL || "";
+  const supabaseUrl = configuredUrl || tokenIssuerUrl;
+  if (!supabaseUrl || (tokenIssuerUrl && configuredUrl && new URL(configuredUrl).origin !== new URL(tokenIssuerUrl).origin)) return false;
   try {
     const response = await fetch(supabaseUrl.replace(/\/$/, "") + "/auth/v1/user", {
       headers: { apikey: publishableKey, Authorization: authorization },
