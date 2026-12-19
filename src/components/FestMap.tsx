@@ -367,7 +367,8 @@ export default function FestMap({
     add({id:layerIds[1],type:"fill",source:sourceId,filter:["in",["get","kind"],["literal",["main","side"]]],paint:{"fill-color":"#d4c7b5","fill-opacity":0.98,"fill-outline-color":"#a99a88"}});
     add({id:layerIds[2],type:"fill",source:sourceId,filter:["in",["get","kind"],["literal",["main-left","main-right","side-left","side-right","entrance"]]],paint:{"fill-color":["match",["get","kind"],"main-left","#fffdf7","main-right","#f4eee5","side-left","#fffdf7","side-right","#f4eee5","entrance","#eee5d8","#fffdf7"],"fill-outline-color":"#d4c8b9","fill-opacity":1}});
     add({id:layerIds[3],type:"line",source:sourceId,filter:["==",["get","kind"],"ridge"],paint:{"line-color":"#c7b9a8","line-width":2,"line-opacity":0.95}});
-    if (!instance.getLayer("penyera-carpa-roofs")) return;
+    if (!instance.getLayer("penyera-carpa-roofs") || (instance as any).__penyeraCarpaEvents) return;
+    (instance as any).__penyeraCarpaEvents = true;
     instance.on("click","penyera-carpa-roofs",(event:any)=>{event.preventDefault?.();new (mapApi.current as any).Popup({closeButton:true,offset:8,maxWidth:"230px"}).setLngLat(event.lngLat).setHTML("<strong>Carpa municipal</strong><br/><span>Instalación temporal de fiestas · Parking La Bolleta</span>").addTo(instance);});
     instance.on("mouseenter","penyera-carpa-roofs",()=>{instance.getCanvas().style.cursor="pointer";});
     instance.on("mouseleave","penyera-carpa-roofs",()=>{instance.getCanvas().style.cursor="";});
