@@ -6,6 +6,8 @@ import { noticiaCuBaTa2027 } from "@/content/noticia-cubata-2027";
 import { noticiaCestaNavidad2027 } from "@/content/noticia-cesta-navidad-2027";
 import { noticiaDamasCuBaTa2027 } from "@/content/noticia-damas-cubata-2027";
 import { noticiaDesfileHumor2026 } from "@/content/noticia-desfile-humor-2026";
+import { noticiaTardebuenaMayorales2026 } from "@/content/noticia-tardebuena-mayorales-2026";
+import { noticiaTardeviejaMayorales2026 } from "@/content/noticia-tardevieja-mayorales-2026";
 
 type Noticia = {
   id: string;
@@ -23,6 +25,8 @@ type Noticia = {
 };
 
 const noticiasRespaldo: Noticia[] = [
+  noticiaTardeviejaMayorales2026,
+  noticiaTardebuenaMayorales2026,
   noticiaDamasCuBaTa2027,
   noticiaCestaNavidad2027,
   noticiaCuBaTa2027,
