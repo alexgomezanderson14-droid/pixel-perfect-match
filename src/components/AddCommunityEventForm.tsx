@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from "react";
-import { supabase } from "@/integrations/supabase/client";
 
 export default function AddCommunityEventForm({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
   const [titulo, setTitulo] = useState("");
@@ -20,16 +19,14 @@ export default function AddCommunityEventForm({ onClose, onSaved }: { onClose: (
     }
     setBusy(true);
     try {
-      const { error: insertError } = await supabase.from("eventos").insert({
-        penya_id: null,
-        titulo: titulo.trim(),
-        descripcion: [descripcion.trim(), "Organiza: " + organizador.trim()].filter(Boolean).join("\n\n"),
-        dia,
-        hora,
-        lugar: lugar.trim(),
-        publicado: false,
+      const response = await fetch("/api/events/proposals", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ titulo, descripcion, dia, hora, lugar, organizador }),
       });
-      if (insertError) throw insertError;
+      const result = await response.json().catch(() => null) as { error?: string } | null;
+      if (!response.ok) throw new Error(result?.error || "No se ha podido guardar la propuesta.");
       onSaved();
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se ha podido enviar la propuesta. Inténtalo más tarde.");
