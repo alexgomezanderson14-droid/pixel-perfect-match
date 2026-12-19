@@ -176,6 +176,7 @@ export default function FestMap({
   onCarpaConfigChange,
   initialCenter,
   initialZoom,
+  carpaUpcomingEvent,
 }: {
   lugares: Lugar[];
   focusId?: string | null;
@@ -189,6 +190,7 @@ export default function FestMap({
   onCarpaConfigChange?: (next: { lat: number; lng: number; rotation: number }) => void;
   initialCenter?: [number, number];
   initialZoom?: number;
+  carpaUpcomingEvent?: { title: string; dia?: string; hora?: string; lugar?: string; descripcion?: string; detalleId?: string } | null;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const [mapReady, setMapReady] = useState(false);
@@ -205,6 +207,8 @@ export default function FestMap({
   penyaClickRef.current = onPenyaClick;
   const itemClickRef = useRef(onItemClick);
   itemClickRef.current = onItemClick;
+  const carpaEventRef = useRef(carpaUpcomingEvent);
+  carpaEventRef.current = carpaUpcomingEvent;
 
   useEffect(() => {
     let cancelled = false;
@@ -459,7 +463,44 @@ export default function FestMap({
     add({id:layerIds[4],type:"line",source:sourceId,filter:["in",["get","kind"],["literal",["ridge-main","ridge-side","ridge-entrance"]]],paint:{"line-color":"#c3beb5","line-width":1.6,"line-opacity":0.95}});
     if (!(instance as any).__penyeraCarpaEvents) {
       (instance as any).__penyeraCarpaEvents = true;
-      instance.on("click","penyera-carpa-roofs",(event:any)=>{event.preventDefault?.();new (mapApi.current as any).Popup({closeButton:true,offset:8,maxWidth:"230px"}).setLngLat(event.lngLat).setHTML("<strong>Carpa municipal</strong><br/><span>Instalación temporal de fiestas · Parking La Bolleta</span>").addTo(instance);});
+      instance.on("click","penyera-carpa-roofs",(event:any)=>{
+        event.preventDefault?.();
+        const upcoming=carpaEventRef.current;
+        const eventDate=upcoming?.dia ? new Date(String(upcoming.dia).slice(0,10)+"T12:00:00") : null;
+        const dateLabel=eventDate && !Number.isNaN(eventDate.getTime())
+          ? eventDate.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"})
+          : "";
+        const upcomingHtml=upcoming
+          ? `<section style="margin-top:13px;padding:12px;border:1px solid #e4e9e6;border-radius:14px;background:linear-gradient(135deg,#f7faf8,#edf3f0);">
+              <div style="font-size:9px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:#9a7629;">Próximo evento</div>
+              <div style="margin-top:5px;font-size:15px;line-height:1.25;font-weight:850;color:#173f52;">${esc(upcoming.title)}</div>
+              <div style="margin-top:6px;font-size:11px;font-weight:750;color:#52666b;">${esc(dateLabel)}${upcoming.hora ? " · "+esc(upcoming.hora) : ""}</div>
+              ${upcoming.lugar ? `<div style="margin-top:4px;font-size:10px;color:#718487;">📍 ${esc(upcoming.lugar)}</div>` : ""}
+              ${upcoming.descripcion ? `<p style="margin:7px 0 0;font-size:11px;line-height:1.45;color:#52666b;">${esc(upcoming.descripcion)}</p>` : ""}
+              ${upcoming.detalleId ? `<button type="button" data-detail-id="${esc(upcoming.detalleId)}" style="margin-top:9px;border:0;border-radius:999px;background:#173f52;color:white;padding:7px 12px;font-size:10px;font-weight:800;cursor:pointer;">Ver evento →</button>` : ""}
+            </section>`
+          : `<div style="margin-top:12px;padding:11px 12px;border-radius:13px;background:#f4f7f5;color:#718487;font-size:11px;line-height:1.45;">Todavía no hay eventos programados en este recinto.</div>`;
+        const html=`<div style="width:100%;font-family:inherit;color:#173f52;">
+          <div style="position:relative;overflow:hidden;padding:15px 15px 13px;border-radius:15px;background:linear-gradient(125deg,#173f52 0%,#285d68 62%,#c6a24b 150%);color:white;">
+            <div style="font-size:9px;font-weight:850;letter-spacing:.18em;text-transform:uppercase;color:#ffffffb8;">Recinto festero</div>
+            <div style="margin-top:4px;font-size:21px;font-weight:900;letter-spacing:-.04em;line-height:1.05;">Carpa municipal</div>
+            <div style="margin-top:5px;font-size:10px;font-weight:650;color:#ffffffd9;">Punto de encuentro de las fiestas</div>
+            <div aria-hidden="true" style="position:absolute;right:13px;top:10px;font-size:34px;opacity:.22;">⌂</div>
+          </div>
+          <div style="padding:11px 2px 0;">
+            <p style="margin:0;font-size:11px;line-height:1.5;color:#52666b;">Instalación temporal destinada a actos, celebraciones y actividades festivas de l’Alfàs del Pi.</p>
+            <div style="display:flex;align-items:flex-start;gap:8px;margin-top:10px;padding:9px 10px;border-radius:12px;background:#f5f7f5;">
+              <span style="font-size:14px;">📍</span><span style="font-size:11px;line-height:1.4;color:#40575e;"><strong style="display:block;color:#173f52;">Ubicación</strong>Parking municipal La Bolleta</span>
+            </div>
+            ${upcomingHtml}
+          </div>
+        </div>`;
+        const popup=new (mapApi.current as any).Popup({closeButton:true,offset:12,maxWidth:"310px",className:"fest-carpa-popup"}).setLngLat(event.lngLat).setHTML(html).addTo(instance);
+        popup.on("open",()=>{
+          const button=popup.getElement()?.querySelector("[data-detail-id]") as HTMLButtonElement|null;
+          button?.addEventListener("click",()=>{const id=button.getAttribute("data-detail-id");if(id)itemClickRef.current?.(id);popup.remove();});
+        });
+      });
       instance.on("mouseenter","penyera-carpa-roofs",()=>{instance.getCanvas().style.cursor="pointer";});
       instance.on("mouseleave","penyera-carpa-roofs",()=>{instance.getCanvas().style.cursor="";});
     }
