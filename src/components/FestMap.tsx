@@ -337,7 +337,7 @@ export default function FestMap({
     carpaControlMarkers.current.forEach((marker) => marker.remove());
     carpaControlMarkers.current = [];
     const sourceId = "penyera-carpa-temporal";
-    const layerIds = ["penyera-carpa-shadow", "penyera-carpa-walls", "penyera-carpa-roofs", "penyera-carpa-ridge"];
+    const layerIds = ["penyera-carpa-shadow-soft", "penyera-carpa-shadow", "penyera-carpa-walls", "penyera-carpa-roofs", "penyera-carpa-ridge"];
     layerIds.forEach((id) => { if (instance.getLayer(id)) instance.removeLayer(id); });
     if (instance.getSource(sourceId)) instance.removeSource(sourceId);
     if (!carpaEnabled && !carpaEditMode) return;
@@ -350,10 +350,13 @@ export default function FestMap({
     const rotation = (Number(carpaConfig?.rotation) || 0) * Math.PI / 180;
     const mainWidth = Math.max(8, Math.min(35, Number(carpaConfig?.width) || 20));
     const mainLength = Math.max(15, Math.min(75, Number(carpaConfig?.length) || 50));
-    const sideWidth = Math.max(3, mainWidth * 0.25);
-    const sideLength = Math.max(3, Math.min(12, sideWidth));
-    const entranceWidth = Math.max(6, mainWidth * 0.5);
-    const entranceLength = Math.max(6, Math.min(18, entranceWidth * 1.2));
+    // La distribución sigue el croquis: nave principal longitudinal,
+    // anexo estrecho pegado al lateral de la calle y acceso independiente
+    // en el extremo opuesto. Las líneas interiores son las cumbreras.
+    const sideWidth = Math.max(4, mainWidth * 0.28);
+    const sideLength = Math.max(8, mainLength * 0.46);
+    const entranceWidth = Math.max(8, mainWidth * 0.5);
+    const entranceLength = Math.max(8, mainWidth * 0.6);
     const cosLat = Math.cos(centerLat * Math.PI / 180);
     const geo = ([x, y]: number[]) => {
       const rx = x * Math.cos(rotation) - y * Math.sin(rotation);
@@ -365,17 +368,13 @@ export default function FestMap({
       [cx-width/2,cy-length/2],[cx+width/2,cy-length/2],
       [cx+width/2,cy+length/2],[cx-width/2,cy+length/2],
     ];
-    const sideCenterX = -(mainWidth/2 + sideWidth/2 + 0.8);
-    const entranceCenterY = -(mainLength/2 + entranceLength/2 + 1.2);
+    const sideCenterX = -(mainWidth/2 + sideWidth/2);
+    // El anexo queda adosado al lateral izquierdo, hacia la mitad superior.
+    const sideCenterY = mainLength * 0.22;
+    const entranceCenterY = -(mainLength/2 + entranceLength/2);
     const main = rect(0,0,mainWidth,mainLength);
-    const side = rect(sideCenterX,mainLength*0.18,sideWidth,sideLength);
-    const entrance = [
-      [-entranceWidth/2,entranceCenterY+entranceLength/2],
-      [entranceWidth/2,entranceCenterY+entranceLength/2],
-      [entranceWidth/2,entranceCenterY-entranceLength/2+3],
-      [0,entranceCenterY-entranceLength/2-2],
-      [-entranceWidth/2,entranceCenterY-entranceLength/2+3],
-    ];
+    const side = rect(sideCenterX,sideCenterY,sideWidth,sideLength);
+    const entrance = rect(0,entranceCenterY,entranceWidth,entranceLength);
     const polygon = (kind:string, points:number[][]) => ({
       type:"Feature", properties:{kind},
       geometry:{type:"Polygon",coordinates:[closeRing(points.map(geo))]},
@@ -391,18 +390,31 @@ export default function FestMap({
         polygon(prefix+"-right",[[mid,south],[east,south],[east,north],[mid,north]]),
       ];
     };
-    const wall = (kind:string, x:number, y1:number, y2:number, depth:number) =>
-      polygon(kind,[[x,y1],[x+depth,y1-depth],[x+depth,y2-depth],[x,y2]]);
-    const shadow = (ring:number[][],kind:string) => polygon(kind,ring.map(([x,y])=>[x+1.5,y-2]));
+    const roofCenter:[number,number] = [0,entranceCenterY];
+    const entranceRoof = [
+      polygon("entrance-front",[[entrance[0]![0],entrance[0]![1]],[entrance[1]![0],entrance[1]![1]],roofCenter]),
+      polygon("entrance-right",[[entrance[1]![0],entrance[1]![1]],[entrance[2]![0],entrance[2]![1]],roofCenter]),
+      polygon("entrance-back",[[entrance[2]![0],entrance[2]![1]],[entrance[3]![0],entrance[3]![1]],roofCenter]),
+      polygon("entrance-left",[[entrance[3]![0],entrance[3]![1]],[entrance[0]![0],entrance[0]![1]],roofCenter]),
+    ];
+    const wall = (kind:string, a:number[], b:number[], dx:number, dy:number) =>
+      polygon(kind,[a,b,[b[0]+dx,b[1]+dy],[a[0]+dx,a[1]+dy]]);
+    const shadow = (ring:number[][],kind:string,dx:number,dy:number) => polygon(kind,ring.map(([x,y])=>[x+dx,y+dy]));
     const features = [
-      shadow(main,"shadow"),shadow(side,"shadow"),shadow(entrance,"shadow"),
-      wall("wall-main",mainWidth/2,-mainLength/2,mainLength/2,1.4),
-      wall("wall-side",sideCenterX+sideWidth/2,mainLength*0.18-sideLength/2,mainLength*0.18+sideLength/2,0.8),
-      polygon("wall-entrance",[[entranceWidth/2,entranceCenterY+entranceLength/2],[entranceWidth/2+1.1,entranceCenterY+entranceLength/2-1.1],[-entranceWidth/2+1.1,entranceCenterY+entranceLength/2-1.1],[-entranceWidth/2,entranceCenterY+entranceLength/2]]),
-      ...roofFaces(main,"main"),...roofFaces(side,"side"),
-      polygon("entrance",entrance),
+      // Dos capas desplazadas dan una sombra más suave y una sombra de contacto.
+      shadow(main,"shadow-soft",2.3,-3.0),shadow(side,"shadow-soft",2.3,-3.0),shadow(entrance,"shadow-soft",2.3,-3.0),
+      shadow(main,"shadow",1.0,-1.5),shadow(side,"shadow",1.0,-1.5),shadow(entrance,"shadow",1.0,-1.5),
+      wall("wall-main",main[1]!,main[2]!,1.0,-1.4),
+      wall("wall-side",side[1]!,side[2]!,0.8,-1.0),
+      wall("wall-entrance",entrance[1]!,entrance[2]!,0.8,-1.0),
+      ...roofFaces(main,"main"),...roofFaces(side,"side"),...entranceRoof,
       line("ridge-main",[[0,-mainLength/2],[0,mainLength/2]]),
-      line("ridge-side",[[sideCenterX,mainLength*0.18-sideLength/2],[sideCenterX,mainLength*0.18+sideLength/2]]),
+      line("ridge-side",[[sideCenterX,sideCenterY-sideLength/2],[sideCenterX,sideCenterY+sideLength/2]]),
+      // Las cuatro limatesas del pequeño tejado de acceso forman la X del croquis.
+      line("ridge-entrance",[[entrance[0]![0],entrance[0]![1]],roofCenter]),
+      line("ridge-entrance",[[entrance[1]![0],entrance[1]![1]],roofCenter]),
+      line("ridge-entrance",[[entrance[2]![0],entrance[2]![1]],roofCenter]),
+      line("ridge-entrance",[[entrance[3]![0],entrance[3]![1]],roofCenter]),
     ];
     const collection={type:"FeatureCollection",features};
     instance.addSource(sourceId,{type:"geojson",data:collection});
@@ -431,10 +443,10 @@ export default function FestMap({
       carpaControlMarkers.current.push(rotateMarker);
     }
     const add=(layer:any)=>instance.addLayer(layer);
-    add({id:layerIds[0],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#786b5d","fill-opacity":0.42}});
-    add({id:layerIds[1],type:"fill",source:sourceId,filter:["in",["get","kind"],["literal",["wall-main","wall-side","wall-entrance"]]],paint:{"fill-color":"#c7b9a8","fill-opacity":1,"fill-outline-color":"#a99a88"}});
-    add({id:layerIds[2],type:"fill",source:sourceId,filter:["in",["get","kind"],["literal",["main-left","main-right","side-left","side-right","entrance"]]],paint:{"fill-color":["match",["get","kind"],"main-left","#fffdf7","main-right","#eee8df","side-left","#fffdf7","side-right","#eee8df","entrance","#e9dfd1","#fffdf7"],"fill-outline-color":"#cfc2b3","fill-opacity":1}});
-    add({id:layerIds[3],type:"line",source:sourceId,filter:["in",["get","kind"],["literal",["ridge-main","ridge-side"]]],paint:{"line-color":"#b9aa98","line-width":2.2,"line-opacity":1}});
+    add({id:layerIds[0],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow-soft"],paint:{"fill-color":"#655b50","fill-opacity":0.18}});\n    add({id:layerIds[1],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.30}});
+    add({id:layerIds[2],type:"fill",source:sourceId,filter:["in",["get","kind"],["literal",["wall-main","wall-side","wall-entrance"]]],paint:{"fill-color":"#e5e1da","fill-opacity":1,"fill-outline-color":"#c9c3ba"}});
+    add({id:layerIds[3],type:"fill",source:sourceId,filter:["in",["get","kind"],["literal",["main-left","main-right","side-left","side-right","entrance-front","entrance-right","entrance-back","entrance-left"]]],paint:{"fill-color":["match",["get","kind"],"main-left","#fffefa","main-right","#f1eee8","side-left","#fffefa","side-right","#f1eee8","entrance-front","#fffefa","entrance-right","#f3f0e9","entrance-back","#faf8f3","entrance-left","#eeeae3","#fffefa"],"fill-outline-color":"#d4d0c8","fill-opacity":1}});
+    add({id:layerIds[4],type:"line",source:sourceId,filter:["in",["get","kind"],["literal",["ridge-main","ridge-side","ridge-entrance"]]],paint:{"line-color":"#c3beb5","line-width":1.6,"line-opacity":0.95}});
     if (!(instance as any).__penyeraCarpaEvents) {
       (instance as any).__penyeraCarpaEvents = true;
       instance.on("click","penyera-carpa-roofs",(event:any)=>{event.preventDefault?.();new (mapApi.current as any).Popup({closeButton:true,offset:8,maxWidth:"230px"}).setLngLat(event.lngLat).setHTML("<strong>Carpa municipal</strong><br/><span>Instalación temporal de fiestas · Parking La Bolleta</span>").addTo(instance);});
