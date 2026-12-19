@@ -1,7 +1,7 @@
 // Contenido de la web. El programa oficial se añadirá desde el PDF oficial.
 // Las peñas se cargan desde la base de datos (formulario "Añadir peña").
 
-export type Categoria = "penya" | "actuacion" | "evento" | "recinto" | "servicio";
+export type Categoria = "penya" | "actuacion" | "evento" | "recinto" | "servicio" | "bano" | "emergencia" | "agua" | "parking" | "accesibilidad" | "informacion" | "personalizado";
 
 export type Lugar = {
   id: string;
