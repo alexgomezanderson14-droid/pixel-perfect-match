@@ -1373,6 +1373,40 @@ function Home() {
     } catch (error) { setAccountMessage(error instanceof Error ? error.message : "No se han podido guardar los ajustes."); }
     finally { setAccountBusy(false); }
   };
+  const carpaUpcomingEvent = useMemo(() => {
+    const carpaLat = Number(siteContent["carpa_lat"] || 38.580445);
+    const carpaLng = Number(siteContent["carpa_lng"] || -0.102545);
+    const nearby = (item: any) => {
+      const placeText = String(item.lugar || "").toLocaleLowerCase("es");
+      if (/carpa|la bolleta|parking municipal bolleta/.test(placeText)) return true;
+      if (item.lat == null || item.lng == null) return false;
+      const lat = Number(item.lat), lng = Number(item.lng);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
+      const dy = (lat - carpaLat) * 110540;
+      const dx = (lng - carpaLng) * 111320 * Math.cos(carpaLat * Math.PI / 180);
+      return Math.hypot(dx, dy) <= 180;
+    };
+    const candidates = [
+      ...eventos.filter((item: any) => nearby(item)).map((item: any) => ({ ...item, detalleId: "evento-" + item.id })),
+      ...actos.filter((item: any) => nearby(item)).map((item: any) => ({ ...item, detalleId: "acto-" + item.id })),
+    ].map((item: any) => {
+      const day = String(item.dia || "").slice(0, 10);
+      const time = String(item.hora || "").match(/(?:^|\\D)([01]\\d|2[0-3]):([0-5]\\d)/);
+      const timestamp = day ? new Date(day + "T" + (time ? time[1] + ":" + time[2] : "23:59") + ":00").getTime() : Number.NaN;
+      return { item, timestamp };
+    }).filter(({ item, timestamp }) => Number.isFinite(timestamp) && timestamp + 3 * 60 * 60 * 1000 >= now && eventoSigueActivo(item, now))
+      .sort((a, b) => a.timestamp - b.timestamp);
+    const next = candidates[0]?.item;
+    return next ? {
+      title: String(next.titulo || "Actividad festiva"),
+      dia: String(next.dia || ""),
+      hora: String(next.hora || ""),
+      lugar: String(next.lugar || ""),
+      descripcion: String(next.descripcion || ""),
+      detalleId: String(next.detalleId || ""),
+    } : null;
+  }, [eventos, actos, siteContent, now]);
+
   const todos: Lugar[] = useMemo(() => [
     ...lugaresFijos,
     ...mapPoints,
@@ -1582,7 +1616,7 @@ function Home() {
               <button type="button" onClick={() => setMapFullscreen(true)} aria-label="Ampliar mapa a pantalla completa" className="absolute left-3 top-3 z-[1200] rounded-full border border-white/70 bg-white/95 px-4 py-2 text-sm font-bold text-[#173f52] shadow-lg">⛶ Pantalla completa</button>
               <ClientOnly fallback={<div className="h-full animate-pulse bg-muted" />}>
                 <Suspense fallback={<div className="h-full animate-pulse bg-muted" />}>
-                  {mapShouldLoad ? <FestMap lugares={visibles} carpaEnabled={siteContent["carpa_mapa_activa"] === "true"} carpaConfig={{lat:Number(siteContent["carpa_lat"]||38.580445),lng:Number(siteContent["carpa_lng"]||-0.102545),rotation:Number(siteContent["carpa_rotation"]||0),width:Number(siteContent["carpa_width"]||20),length:Number(siteContent["carpa_length"]||50)}} focusId={focus} onPenyaClick={(id) => { setPenyaDetailFullscreen(false); setMapPenyaPreview(true); setSelectedPenya(penyes.find((p) => String(p.id) === String(id)) ?? null); }} onItemClick={(id)=>{setCurrentPage("eventos");setFilterDay("all");setFilterCategory(id.startsWith("acto-")?"actuaciones":"penyes");window.scrollTo({top:0,behavior:"smooth"});}} /> : <div className="h-full animate-pulse bg-gradient-to-br from-[#e8efed] to-[#d5e1df]" aria-label="El mapa se cargará al acercarte" />}
+                  {mapShouldLoad ? <FestMap lugares={visibles} carpaEnabled={siteContent["carpa_mapa_activa"] === "true"} carpaConfig={{lat:Number(siteContent["carpa_lat"]||38.580445),lng:Number(siteContent["carpa_lng"]||-0.102545),rotation:Number(siteContent["carpa_rotation"]||0),width:Number(siteContent["carpa_width"]||20),length:Number(siteContent["carpa_length"]||50)}} carpaUpcomingEvent={carpaUpcomingEvent} focusId={focus} onPenyaClick={(id) => { setPenyaDetailFullscreen(false); setMapPenyaPreview(true); setSelectedPenya(penyes.find((p) => String(p.id) === String(id)) ?? null); }} onItemClick={(id)=>{setCurrentPage("eventos");setFilterDay("all");setFilterCategory(id.startsWith("acto-")?"actuaciones":"penyes");window.scrollTo({top:0,behavior:"smooth"});}} /> : <div className="h-full animate-pulse bg-gradient-to-br from-[#e8efed] to-[#d5e1df]" aria-label="El mapa se cargará al acercarte" />}
                 </Suspense>
               </ClientOnly>
             </div>}
