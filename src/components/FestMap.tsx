@@ -68,7 +68,6 @@ function addOfficialCv05Layers(map: any) {
   add("penyera-cv05-sports", "sports-facilities.geojson");
   add("penyera-cv05-parking", "parking.geojson");
   add("penyera-manual-trees", "trees-manual.geojson");
-  add("penyera-cv05-tree-canopies", "trees.geojson");
   if (!map.getSource("penyera-admin-map-features")) {
     map.addSource("penyera-admin-map-features", { type: "geojson", data: "/api/map-features", tolerance: 0.1, buffer: 64 });
   }
@@ -85,13 +84,6 @@ function addOfficialCv05Layers(map: any) {
     paint: { "fill-color": "#607e5d", "fill-translate": [0, 2], "fill-translate-anchor": "viewport", "fill-opacity": 0.16 } }, beforeBuildings);
   addLayer({ id: "penyera-cv05-green-fill", type: "fill", source: "penyera-cv05-green",
     paint: { "fill-color": "#a9c99c", "fill-opacity": 0.88, "fill-outline-color": "#91b887" } }, beforeBuildings);
-
-  // Copas de árboles procedentes de la capa QGIS trees.geojson (polígonos).
-  // Son cartografía decorativa: no tienen eventos de clic ni fichas emergentes.
-  addLayer({ id: "penyera-cv05-tree-canopies-fill", type: "fill", source: "penyera-cv05-tree-canopies", minzoom: 15.2,
-    paint: { "fill-color": "#4f8a4c", "fill-opacity": 0.76, "fill-outline-color": "#2f6d43" } }, beforeBuildings);
-  addLayer({ id: "penyera-cv05-tree-canopies-outline", type: "line", source: "penyera-cv05-tree-canopies", minzoom: 15.2,
-    paint: { "line-color": "#2f6d43", "line-width": 0.8, "line-opacity": 0.62, "line-join": "round" } }, beforeBuildings);
 
   // Falsa profundidad 2D: sombra desplazada, cuerpo cálido y contorno fino.
   // Se elimina por completo la extrusión; las alturas estimadas no se dibujan.
@@ -171,22 +163,23 @@ function addOfficialCv05Layers(map: any) {
     const imageId = "penyera-tree-" + kind;
     if (!map.hasImage(imageId)) map.addImage(imageId, drawTreeIcon(kind), { pixelRatio: 2 });
   });
-  addLayer({ id: "penyera-admin-map-tree-backup", type: "circle", source: "penyera-admin-map-features",
-    filter: ["in", ["get","tipo"], ["literal", ["pino","palmera","palmnera","frondoso","cipres","arbol"]]],
-    paint: { "circle-radius": 11, "circle-color": "#286b48", "circle-stroke-color": "#fffdf7", "circle-stroke-width": 2.5, "circle-opacity": 0.98 } });
-  addLayer({ id: "penyera-admin-map-trees", type: "symbol", source: "penyera-admin-map-features",
-    filter: ["in", ["get","tipo"], ["literal", ["pino","palmera","palmnera","frondoso","cipres","arbol"]]],
-    layout: { "icon-image": ["match", ["get","tipo"], "pino","penyera-tree-pino", "palmera","penyera-tree-palmera", "palmnera","penyera-tree-palmera", "arbol","penyera-tree-frondoso", "cipres","penyera-tree-cipres", "penyera-tree-frondoso"], "icon-size": 0.72, "icon-allow-overlap": true, "icon-ignore-placement": true, "text-field": ["get","nombre"], "text-size": 10, "text-offset": [0,1.2], "text-anchor": "top", "text-optional": true },
-    paint: { "text-color": "#244653", "text-halo-color": "#fffdf7", "text-halo-width": 1.5 } });
-
-  addLayer({ id: "penyera-manual-tree-backup", type: "circle", source: "penyera-manual-trees",
-    filter: ["in", ["get","tipo"], ["literal", ["pino","palmera","palmnera","frondoso","cipres","arbol"]]],
-    paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 15, 7, 18, 13], "circle-color": "#286b48", "circle-stroke-color": "#fffdf7", "circle-stroke-width": 2.5, "circle-opacity": 1 } });
+  // Solo los puntos de trees-manual.geojson: el campo "tipo" decide qué icono usar.
+  // Los puntos son decorativos; no se añaden capas circulares ni manejadores de clic.
   addLayer({ id: "penyera-trees-symbols", type: "symbol", source: "penyera-manual-trees",
+    filter: ["has", "tipo"],
+    minzoom: 13.5,
     layout: {
-      "icon-image": ["match", ["get", "tipo"], "palmera", "penyera-tree-palmera", "palmnera", "penyera-tree-palmera", "pino", "penyera-tree-pino", "cipres", "penyera-tree-cipres", "arbol", "penyera-tree-frondoso", "penyera-tree-frondoso"],
-      "icon-size": ["interpolate", ["linear"], ["zoom"], 15, 0.82, 18, 1.12],
-      "icon-allow-overlap": true, "icon-ignore-placement": true, "icon-optional": true
+      "icon-image": ["match", ["get", "tipo"],
+        "palmera", "penyera-tree-palmera",
+        "pino", "penyera-tree-pino",
+        "cipres", "penyera-tree-cipres",
+        "frondoso", "penyera-tree-frondoso",
+        "penyera-tree-frondoso"],
+      "icon-size": ["interpolate", ["linear"], ["zoom"], 13.5, 0.55, 16, 0.9, 19, 1.15],
+      "icon-allow-overlap": true,
+      "icon-ignore-placement": true,
+      "icon-optional": false,
+      "symbol-sort-key": 1
     }
   });
 }
@@ -245,11 +238,7 @@ function restoreCarpaLayerOrder(map: any) {
   const ids = layers.map((layer: any) => layer.id);
   const haloIds = ids.filter((id: string) => /^penyera-carpa-(?:.*-)?halo-/.test(id));
   const bodyIds = ids.filter((id: string) => /^penyera-carpa-/.test(id) && !haloIds.includes(id));
-  // Orden: copas y terreno < edificios < halo luminoso < carpa < símbolos.
-  // Antes los edificios se movían al final y podían tapar por completo el halo.
-  ["penyera-cv05-tree-canopies-fill", "penyera-cv05-tree-canopies-outline"].forEach((id) => {
-    if (map.getLayer(id)) map.moveLayer(id);
-  });
+  // Orden: terreno < edificios < halo luminoso < carpa < símbolos decorativos.
   ["penyera-cv05-buildings-shadow", "penyera-cv05-buildings-fill"].forEach((id) => {
     if (map.getLayer(id)) map.moveLayer(id);
   });
@@ -258,10 +247,8 @@ function restoreCarpaLayerOrder(map: any) {
   layers.filter((layer: any) => layer.type === "symbol").forEach((layer: any) => {
     if (map.getLayer(layer.id)) map.moveLayer(layer.id);
   });
-  // Árboles puntuales: decoración, sin interacción.
-  ["penyera-admin-map-tree-backup", "penyera-admin-map-trees", "penyera-manual-tree-backup", "penyera-trees-symbols"].forEach((id) => {
-    if (map.getLayer(id)) map.moveLayer(id);
-  });
+  // Los puntos de trees-manual son solo símbolos decorativos, sin interacción.
+  if (map.getLayer("penyera-trees-symbols")) map.moveLayer("penyera-trees-symbols");
 }
 
 export default function FestMap({
