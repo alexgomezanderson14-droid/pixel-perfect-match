@@ -430,7 +430,7 @@ async function ensureContentTables(db: D1Database): Promise<void> {
 }
 async function handleContentApi(request: Request, env: CloudflareEnv): Promise<Response | null> {
   const url = new URL(request.url);
-  if (!["/api/admin-data", "/api/events/proposals", "/api/admin-login", "/api/admin-session", "/api/admin-logout", "/api/map-features"].includes(url.pathname)) return null;
+  if (!["/api/admin-data", "/api/events/proposals", "/api/admin-login", "/api/admin-session", "/api/admin-logout", "/api/map-features", "/api/penya-profile"].includes(url.pathname)) return null;
   if (url.pathname === "/api/admin-session") {
     const email = await getAdminSessionEmail(request, env);
     return jsonResponse(email ? { authenticated: true, email } : { authenticated: false }, 200);
@@ -460,6 +460,89 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
   }
   if (!env.DB) return jsonResponse({ error: "La base de datos no está disponible." }, 503);
   await ensureContentTables(env.DB);
+  if (url.pathname === "/api/penya-profile") {
+    if (request.method !== "POST") return jsonResponse({ error: "Método no permitido." }, 405);
+    if (request.headers.get("origin") !== url.origin) return jsonResponse({ error: "Solicitud no permitida." }, 403);
+    try {
+      await ensureOriginalPenyes(env.DB);
+      const isAdmin = Boolean(await getAdminSessionEmail(request, env));
+      const body = await request.json() as { penya_id?: unknown; penya?: Record<string, unknown>; settings?: Record<string, unknown> };
+      const penyaId = String(body.penya_id ?? "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(penyaId)) {
+        return jsonResponse({ error: "La peña seleccionada no es válida." }, 400);
+      }
+      if (!isAdmin) {
+        const user = await getAuthenticatedSupabaseUser(request, env);
+        if (!user) return jsonResponse({ error: "Inicia sesión para editar tu peña." }, 401);
+        const supabaseUrl = env.SUPABASE_URL || env.VITE_SUPABASE_URL || "";
+        const publishableKey = env.SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_PUBLISHABLE_KEY || request.headers.get("apikey") || "";
+        if (!supabaseUrl || !publishableKey) return jsonResponse({ error: "No se puede comprobar la pertenencia a la peña en este momento." }, 503);
+        const membershipUrl = new URL(supabaseUrl.replace(/\/$/, "") + "/rest/v1/penya_miembros");
+        membershipUrl.search = new URLSearchParams({ select: "id", user_id: "eq." + user.id, penya_id: "eq." + penyaId, estado: "eq.aprobado", limit: "1" }).toString();
+        const membershipResponse = await fetch(membershipUrl, { headers: { apikey: publishableKey, Authorization: request.headers.get("authorization") ?? "", Accept: "application/json" } });
+        if (!membershipResponse.ok) return jsonResponse({ error: "No se ha podido verificar tu pertenencia. Inténtalo de nuevo." }, 503);
+        const memberships = await membershipResponse.json() as Array<{ id: string }>;
+        if (!Array.isArray(memberships) || memberships.length === 0) return jsonResponse({ error: "Solo los miembros aprobados de esta peña pueden editar su ficha." }, 403);
+      }
+      const penya = body.penya ?? {};
+      const nombre = String(penya.nombre ?? "").trim();
+      const direccion = String(penya.direccion ?? "").trim();
+      const tipoMusica = String(penya.tipo_musica ?? "Variada").trim();
+      const instagram = String(penya.instagram ?? "").trim().replace(/^@/, "");
+      const informacion = String(penya.informacion ?? "").trim();
+      const fotoUrl = penya.foto_url == null || penya.foto_url === "" ? null : String(penya.foto_url);
+      const lat = penya.lat == null ? null : Number(penya.lat);
+      const lng = penya.lng == null ? null : Number(penya.lng);
+      const memberCount = penya.miembros_actuales == null ? null : Number(penya.miembros_actuales);
+      const tieneEvento = penya.tiene_evento === true || penya.tiene_evento === 1 ? 1 : 0;
+      if (nombre.length < 2 || nombre.length > 100 || direccion.length > 200 || tipoMusica.length > 80 || instagram.length > 100 || informacion.length > 1500) {
+        return jsonResponse({ error: "Revisa el nombre y los datos de la ficha; alguno supera la longitud permitida." }, 400);
+      }
+      if ((lat === null) !== (lng === null) || (lat !== null && (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < 38.52 || lat > 38.62 || lng < -0.15 || lng > -0.02))) {
+        return jsonResponse({ error: "La ubicación debe estar dentro del área de l'Alfàs y l'Albir." }, 400);
+      }
+      if (memberCount !== null && (!Number.isInteger(memberCount) || memberCount < 0 || memberCount > 999999)) return jsonResponse({ error: "El número de miembros no es válido." }, 400);
+      if (fotoUrl && (fotoUrl.length > 2048 || !(/^(https?:\/\/|\/media\/)/i.test(fotoUrl)))) return jsonResponse({ error: "La dirección de la fotografía no es válida." }, 400);
+      const existing = await env.DB.prepare("SELECT id,estado FROM penyes WHERE id=? LIMIT 1").bind(penyaId).first<{ id: string; estado: string }>();
+      if (!existing) return jsonResponse({ error: "No se ha encontrado la ficha de esta peña en Cloudflare." }, 404);
+      if (isAdmin) {
+        const estado = ["aprobada", "pendiente", "rechazada"].includes(String(penya.estado)) ? String(penya.estado) : "aprobada";
+        await env.DB.prepare("UPDATE penyes SET nombre=?,direccion=?,lat=?,lng=?,foto_url=?,tipo_musica=?,informacion=?,estado=?,instagram=?,tiene_evento=?,miembros_actuales=? WHERE id=?")
+          .bind(nombre, direccion || null, lat, lng, fotoUrl, tipoMusica || "Variada", informacion, estado, instagram, tieneEvento, memberCount, penyaId).run();
+      } else {
+        await env.DB.prepare("UPDATE penyes SET nombre=?,direccion=?,lat=?,lng=?,foto_url=?,tipo_musica=?,informacion=?,instagram=?,tiene_evento=?,miembros_actuales=? WHERE id=?")
+          .bind(nombre, direccion || null, lat, lng, fotoUrl, tipoMusica || "Variada", informacion, instagram, tieneEvento, memberCount, penyaId).run();
+      }
+      const settings = body.settings ?? {};
+      const allowedSettings = ["penyes_visitas_json", "penyes_logos_ficha_json", "penyes_miembros_actuales_json", "penyes_perfiles_json"] as const;
+      for (const key of allowedSettings) {
+        if (!Object.prototype.hasOwnProperty.call(settings, key)) continue;
+        const value = settings[key];
+        if (key === "penyes_visitas_json" && typeof value !== "boolean") return jsonResponse({ error: "La preferencia de visitas no es válida." }, 400);
+        if (key === "penyes_logos_ficha_json") {
+          const item = value as { zoom?: unknown; x?: unknown; y?: unknown };
+          if (!item || typeof item !== "object" || !Number.isFinite(Number(item.zoom)) || !Number.isFinite(Number(item.x)) || !Number.isFinite(Number(item.y)) || Number(item.zoom) < 50 || Number(item.zoom) > 250 || Number(item.x) < 0 || Number(item.x) > 100 || Number(item.y) < 0 || Number(item.y) > 100) return jsonResponse({ error: "El ajuste del logo no es válido." }, 400);
+        }
+        if (key === "penyes_miembros_actuales_json" && value !== null && (!Number.isInteger(Number(value)) || Number(value) < 0 || Number(value) > 999999)) return jsonResponse({ error: "El número de miembros no es válido." }, 400);
+        if (key === "penyes_perfiles_json" && (!Array.isArray(value) || value.length > 80)) return jsonResponse({ error: "Los apartados personalizados no son válidos." }, 400);
+        const current = await env.DB.prepare("SELECT valor FROM site_content WHERE clave=? LIMIT 1").bind(key).first<{ valor: string }>();
+        let all: Record<string, unknown> = {};
+        try { const parsed = JSON.parse(current?.valor || "{}"); if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) all = parsed; } catch { all = {}; }
+        all[penyaId] = value;
+        const serialized = JSON.stringify(all);
+        if (serialized.length > 1_800_000) return jsonResponse({ error: "La ficha personalizada ocupa demasiado espacio. Reduce el contenido y vuelve a guardar." }, 413);
+        await env.DB.prepare("INSERT INTO site_content (clave,valor,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor,updated_at=CURRENT_TIMESTAMP").bind(key, serialized).run();
+        const saved = await env.DB.prepare("SELECT valor FROM site_content WHERE clave=? LIMIT 1").bind(key).first<{ valor: string }>();
+        if (!saved || saved.valor !== serialized) return jsonResponse({ error: "Cloudflare no ha confirmado el guardado de " + key + "." }, 503);
+      }
+      const savedPenya = await env.DB.prepare("SELECT id,nombre,lat,lng,foto_url,miembros_actuales FROM penyes WHERE id=? LIMIT 1").bind(penyaId).first<{ id: string; nombre: string; lat: number | null; lng: number | null; foto_url: string | null; miembros_actuales: number | null }>();
+      if (!savedPenya || savedPenya.nombre !== nombre || savedPenya.lat !== lat || savedPenya.lng !== lng || savedPenya.foto_url !== fotoUrl) return jsonResponse({ error: "Cloudflare no ha confirmado todos los cambios de la ficha." }, 503);
+      return jsonResponse({ ok: true, verified: true, penya: savedPenya });
+    } catch (error) {
+      console.error("[penya profile write]", error);
+      return jsonResponse({ error: error instanceof Error ? error.message : "No se ha podido guardar la ficha de la peña." }, 500);
+    }
+  }
   if (url.pathname === "/api/map-features") {
     if (request.method === "GET") {
       try {
