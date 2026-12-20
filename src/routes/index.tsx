@@ -40,7 +40,8 @@ function resolveSiteMediaUrl(value: unknown): string {
   if (!raw) return "";
   if (/^https?:\/\//i.test(raw) || raw.startsWith("/")) return raw;
   const path = raw.replace(/^\/+/, "");
-  return /^site\//i.test(path) ? "/media/" + path.split("/").map(encodeURIComponent).join("/") : "";
+  const mediaPath = path.includes("/") ? path : "site/" + path;
+  return "/media/" + mediaPath.split("/").map(encodeURIComponent).join("/");
 }
 
 const FestMap = lazy(() => import("@/components/FestMap"));
