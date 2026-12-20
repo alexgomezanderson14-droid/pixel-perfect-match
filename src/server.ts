@@ -336,7 +336,7 @@ async function handlePublicData(request: Request, env: CloudflareEnv): Promise<R
       env.DB.prepare("SELECT id,nombre,direccion,lat,lng,foto_url,tipo_musica,tiene_evento,instagram,informacion,estado,miembros_actuales,acepta_visitas FROM penyes WHERE estado = 'aprobada' ORDER BY nombre").all<Record<string, unknown>>(),
       env.DB.prepare("SELECT * FROM actos WHERE publicado = 1 AND dia >= date('now') ORDER BY dia,hora").all<Record<string, unknown>>(),
       env.DB.prepare("SELECT * FROM eventos WHERE publicado = 1 AND dia >= date('now') ORDER BY dia,hora").all<Record<string, unknown>>(),
-      env.DB.prepare("SELECT clave,valor FROM site_content").all<{ clave: string; valor: string }>(),
+      env.DB.prepare("SELECT clave,valor FROM site_content WHERE clave NOT LIKE 'mapa_capa_%'").all<{ clave: string; valor: string }>(),
       env.DB.prepare("SELECT id,penya_id,url,destacada,visible FROM penya_fotos WHERE visible = 1").all<Record<string, unknown>>(),
     ]);
     return jsonResponse({
@@ -430,7 +430,7 @@ async function ensureContentTables(db: D1Database): Promise<void> {
 }
 async function handleContentApi(request: Request, env: CloudflareEnv): Promise<Response | null> {
   const url = new URL(request.url);
-  if (!["/api/admin-data", "/api/events/proposals", "/api/admin-login", "/api/admin-session", "/api/admin-logout", "/api/map-features", "/api/penya-profile"].includes(url.pathname)) return null;
+  if (!["/api/admin-data", "/api/events/proposals", "/api/admin-login", "/api/admin-session", "/api/admin-logout", "/api/map-features", "/api/penya-profile", "/api/penya-settings"].includes(url.pathname)) return null;
   if (url.pathname === "/api/admin-session") {
     const email = await getAdminSessionEmail(request, env);
     return jsonResponse(email ? { authenticated: true, email } : { authenticated: false }, 200);
@@ -460,6 +460,22 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
   }
   if (!env.DB) return jsonResponse({ error: "La base de datos no está disponible." }, 503);
   await ensureContentTables(env.DB);
+  if (url.pathname === "/api/penya-settings") {
+    if (request.method !== "GET") return jsonResponse({ error: "Método no permitido." }, 405);
+    try {
+      await ensureOriginalPenyes(env.DB);
+      const penyaId = String(url.searchParams.get("penya_id") || "");
+      if (!/^[a-zA-Z0-9_-]{1,120}$/.test(penyaId)) return jsonResponse({ error: "La peña seleccionada no es válida." }, 400);
+      const [settings, photos] = await Promise.all([
+        env.DB.prepare("SELECT clave,valor FROM site_content WHERE clave IN ('penyes_perfiles_json','penyes_visitas_json','penyes_logos_ficha_json','penyes_miembros_actuales_json')").all<{ clave: string; valor: string }>(),
+        env.DB.prepare("SELECT id,penya_id,url,destacada,visible FROM penya_fotos WHERE penya_id=? AND visible=1").bind(penyaId).all<Record<string, unknown>>(),
+      ]);
+      return jsonResponse({ site_content: settings.results ?? [], penya_fotos: photos.results ?? [] });
+    } catch (error) {
+      console.error("[penya settings read]", error);
+      return jsonResponse({ error: "No se han podido cargar los ajustes de esta peña." }, 500);
+    }
+  }
   if (url.pathname === "/api/penya-profile") {
     if (request.method !== "POST") return jsonResponse({ error: "Método no permitido." }, 405);
     if (request.headers.get("origin") !== url.origin) return jsonResponse({ error: "Solicitud no permitida." }, 403);
