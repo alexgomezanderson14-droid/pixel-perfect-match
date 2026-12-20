@@ -202,7 +202,7 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
             "frondoso", treeIconByKind.frondoso,
             "arbol-frondoso"],
           // Árboles claramente visibles, proporcionados al nivel de zoom del mapa.
-          "icon-size": ["interpolate", ["linear"], ["zoom"], 14.5, 0.028, 16, 0.045, 18, 0.075, 20, 0.11],
+          "icon-size": ["interpolate", ["linear"], ["zoom"], 14.5, 0.024, 16, 0.042, 18, 0.09, 20, 0.145],
           "icon-pitch-alignment": "viewport",
           "icon-anchor": "center",
           "icon-allow-overlap": true,
