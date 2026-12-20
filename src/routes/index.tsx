@@ -1135,11 +1135,17 @@ function Home() {
     } catch { setMapPoints([]); }
     if (content["hero_image_path"]) {
       const heroPath = content["hero_image_path"].trim();
+      // Las rutas relativas antiguas apuntaban al bucket Supabase "penyes",
+      // que ya no contiene archivos. No construir una URL ficticia: usar la
+      // portada local importada (heroFiestas) como respaldo fiable.
       const heroUrl = heroPath.startsWith("http://") || heroPath.startsWith("https://") || heroPath.startsWith("/")
         ? heroPath
-        : supabase.storage.from("penyes").getPublicUrl(heroPath).data.publicUrl;
+        : "";
       setHeroImage(heroUrl);
-      try { localStorage.setItem("festalfas-hero-image", heroUrl); } catch { /* La portada sigue disponible desde el servidor. */ }
+      try {
+        if (heroUrl) localStorage.setItem("festalfas-hero-image", heroUrl);
+        else localStorage.removeItem("festalfas-hero-image");
+      } catch { /* La portada local sigue disponible aunque no haya caché. */ }
     } else {
       setHeroImage("");
       try { localStorage.removeItem("festalfas-hero-image"); } catch { /* Sin caché local. */ }
