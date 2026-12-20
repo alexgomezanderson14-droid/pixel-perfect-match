@@ -280,6 +280,9 @@ let publicSeedPromise: Promise<void> | null = null;
 async function ensureOriginalPenyes(db: D1Database): Promise<void> {
   if (!publicSeedPromise) {
     publicSeedPromise = (async () => {
+      // La aplicación debe poder arrancar en una D1 recién enlazada sin depender
+      // de que se haya aplicado manualmente el esquema propuesto de migraciones.
+      await db.prepare("CREATE TABLE IF NOT EXISTS penyes (id TEXT PRIMARY KEY, nombre TEXT NOT NULL, direccion TEXT, lat REAL, lng REAL, foto_url TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, tipo_musica TEXT NOT NULL DEFAULT 'Variada', informacion TEXT NOT NULL DEFAULT '', estado TEXT NOT NULL DEFAULT 'aprobada', instagram TEXT, email TEXT, tiene_evento INTEGER NOT NULL DEFAULT 0, acepta_visitas INTEGER NOT NULL DEFAULT 0, miembros_actuales INTEGER)").run();
       const tableInfo = await db.prepare("PRAGMA table_info(penyes)").all<{ name: string }>();
       const columns = new Set((tableInfo.results ?? []).map((column) => column.name));
       // Compatibilidad con bases D1 creadas con versiones anteriores del esquema.
