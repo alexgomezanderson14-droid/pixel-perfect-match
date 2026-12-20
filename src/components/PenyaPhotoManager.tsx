@@ -130,7 +130,7 @@ export default function PenyaPhotoManager({ penya, onSaved, onCancel }: { penya:
     try {
       const added: LogoBlock[] = [];
       for (const file of selected) {
-        const uploaded = await uploadMediaFile(file, "penyes/perfiles/" + penya.id);
+        const uploaded = await uploadMediaFile(file, "penyes");
         added.push({ id: crypto.randomUUID(), url: uploaded.url, title: file.name.replace(/\.[^.]+$/, "").slice(0, 100) || "Logo oficial" });
       }
       setLogos(current => [...current, ...added]);
