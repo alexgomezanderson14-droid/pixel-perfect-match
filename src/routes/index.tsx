@@ -1067,12 +1067,7 @@ function Home() {
     let contentResult: any = { data: null, error: null };
     let photosResult: any = { data: null, error: null };
     const d1Disponible = data !== null && actosData !== null && eventosData !== null && contentData !== null && penyaPhotosData !== null;
-    // Si D1 solo contiene las filas semilla, o aún no tiene portada/fotos,
-    // recuperar los registros históricos de Supabase sin perder los cambios de D1.
-    const datosLegadosIncompletos = data === null || data.length < 43 ||
-      !contentData?.some((row:any) => row.clave === "hero_image_path" && String(row.valor || "").trim()) ||
-      !penyaPhotosData?.length;
-    if (!d1Disponible || datosLegadosIncompletos) {
+    if (!d1Disponible) {
       [penyaResult, actosResult, eventosResult, contentResult, photosResult] = await Promise.all([
         supabase.from("penyes").select("id,nombre,direccion,lat,lng,foto_url,tipo_musica,tiene_evento,instagram,informacion,estado,miembros_actuales,acepta_visitas").eq("estado","aprobada").order("nombre"),
         supabase.from("actos").select("*").eq("publicado",true).order("dia").order("hora"),
@@ -1081,31 +1076,11 @@ function Home() {
         supabase.from("penya_fotos").select("id,penya_id,url,destacada,visible"),
       ]);
     }
-    const mergePenyaRows = (legacy:any[]|null, current:any[]|null) => {
-      const byId = new Map<string,any>();
-      for (const row of legacy ?? []) byId.set(String(row.id), { ...row });
-      for (const row of current ?? []) {
-        const id = String(row.id), previous = byId.get(id) ?? {};
-        const merged = { ...previous, ...row };
-        // Las filas semilla de D1 pueden tener campos aún vacíos; conservar
-        // fotos, coordenadas y datos históricos hasta que se editen en D1.
-        for (const [key,value] of Object.entries(row)) {
-          if ((value === null || value === undefined || value === "") &&
-              previous[key] !== null && previous[key] !== undefined && previous[key] !== "") {
-            merged[key] = previous[key];
-          }
-        }
-        byId.set(id, merged);
-      }
-      return [...byId.values()];
-    };
     if (penyaResult.error) {
       const legacyPenyes = await supabase.from("penyes").select("id,nombre,direccion,lat,lng,foto_url,tipo_musica,tiene_evento,informacion,estado").eq("estado","aprobada").order("nombre");
-      const legacyRows = legacyPenyes.data?.map((p) => ({ ...p, instagram: "", acepta_visitas: 0 })) ?? null;
-      data = mergePenyaRows(legacyRows, data);
-    } else {
-      data = mergePenyaRows(penyaResult.data as any[] | null, data);
-    }
+      data = legacyPenyes.data?.map((p) => ({ ...p, instagram: "", acepta_visitas: 0 })) ?? data;
+    } else if (data === null) data = penyaResult.data as any[] | null;
+    else data = [...new Map([...(penyaResult.data ?? []), ...data].map((row:any)=>[String(row.id),row])).values()];
 
     const mergeRows = (legacy:any[]|null, current:any[]|null) => {
       if (current === null) return legacy ?? [];
@@ -1118,11 +1093,7 @@ function Home() {
     if (contentData === null) contentData = contentResult.data;
     else {
       const mergedContent = new Map((contentResult.data ?? []).map((row:any)=>[String(row.clave),row]));
-      for (const row of contentData) {
-        const key = String(row.clave), previous = mergedContent.get(key) as any;
-        if (key === "hero_image_path" && !String(row.valor || "").trim() && previous?.valor) continue;
-        mergedContent.set(key,row);
-      }
+      for (const row of contentData) mergedContent.set(String(row.clave),row);
       contentData = [...mergedContent.values()];
     }
     const filas = actosData ?? [];
