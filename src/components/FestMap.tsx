@@ -128,10 +128,6 @@ function addOfficialCv05Layers(map: any) {
   addLayer({ id: "penyera-admin-polygons-outline", type: "line", source: "penyera-admin-map-features",
     filter: ["in", ["get", "tipo"], ["literal", ["parking","zona_verde","edificio","deportivo","agua","cultivo"]]],
     paint: { "line-color": "#fffdf7", "line-width": 2, "line-join": "round" } });
-  addLayer({ id: "penyera-admin-map-trees", type: "symbol", source: "penyera-admin-map-features",
-    filter: ["in", ["get","tipo"], ["literal", ["pino","palmera","frondoso","cipres"]]],
-    layout: { "icon-image": ["match", ["get","tipo"], "pino","penyera-tree-pino", "palmera","penyera-tree-palmera", "cipres","penyera-tree-cipres", "penyera-tree-frondoso"], "icon-size": 0.52, "icon-allow-overlap": true, "text-field": ["get","nombre"], "text-size": 10, "text-offset": [0,1.2], "text-anchor": "top", "text-optional": true },
-    paint: { "text-color": "#244653", "text-halo-color": "#fffdf7", "text-halo-width": 1.5 } });
   addLayer({ id: "penyera-admin-map-points", type: "circle", source: "penyera-admin-map-features",
     filter: ["==", ["geometry-type"], "Point"],
     paint: { "circle-radius": 7, "circle-color": "#d49a55", "circle-stroke-color": "#fffdf7", "circle-stroke-width": 2 } });
@@ -169,6 +165,11 @@ function addOfficialCv05Layers(map: any) {
     const imageId = "penyera-tree-" + kind;
     if (!map.hasImage(imageId)) map.addImage(imageId, drawTreeIcon(kind), { pixelRatio: 2 });
   });
+  addLayer({ id: "penyera-admin-map-trees", type: "symbol", source: "penyera-admin-map-features",
+    filter: ["in", ["get","tipo"], ["literal", ["pino","palmera","frondoso","cipres"]]],
+    layout: { "icon-image": ["match", ["get","tipo"], "pino","penyera-tree-pino", "palmera","penyera-tree-palmera", "cipres","penyera-tree-cipres", "penyera-tree-frondoso"], "icon-size": 0.52, "icon-allow-overlap": true, "text-field": ["get","nombre"], "text-size": 10, "text-offset": [0,1.2], "text-anchor": "top", "text-optional": true },
+    paint: { "text-color": "#244653", "text-halo-color": "#fffdf7", "text-halo-width": 1.5 } });
+
   addLayer({ id: "penyera-trees-symbols", type: "symbol", source: "penyera-manual-trees",
     layout: {
       "icon-image": ["match", ["get", "tipo"], "palmera", "penyera-tree-palmera", "pino", "penyera-tree-pino", "cipres", "penyera-tree-cipres", "penyera-tree-frondoso"],
