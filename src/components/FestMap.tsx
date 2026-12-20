@@ -192,9 +192,8 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
             "cipres", treeIconByKind.cipres,
             "frondoso", treeIconByKind.frondoso,
             "arbol-frondoso"],
-          // Reducido a la mitad respecto al ajuste anterior para que el arbolado
-          // quede integrado como detalle cartográfico, no como marcador.
-          "icon-size": ["interpolate", ["linear"], ["zoom"], 15.5, 0.0135, 19, 0.0205],
+          // Tamaño intermedio: recupera presencia sin volver al tamaño excesivo inicial.
+          "icon-size": ["interpolate", ["linear"], ["zoom"], 15.5, 0.021, 19, 0.032],
           "icon-pitch-alignment": "viewport",
           "icon-anchor": "center",
           "icon-allow-overlap": true,
