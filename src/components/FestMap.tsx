@@ -128,10 +128,13 @@ function addOfficialCv05Layers(map: any) {
   addLayer({ id: "penyera-admin-polygons-outline", type: "line", source: "penyera-admin-map-features",
     filter: ["in", ["get", "tipo"], ["literal", ["parking","zona_verde","edificio","deportivo","agua","cultivo"]]],
     paint: { "line-color": "#fffdf7", "line-width": 2, "line-join": "round" } });
-  addLayer({ id: "penyera-admin-map-points", type: "symbol", source: "penyera-admin-map-features",
-    filter: ["==", ["geometry-type"], "Point"],
-    layout: { "icon-image": ["match", ["get","tipo"], "pino","penyera-tree-pino", "palmera","penyera-tree-palmera", "cipres","penyera-tree-cipres", "frondoso","penyera-tree-frondoso", ""], "icon-size": 0.52, "icon-allow-overlap": true, "text-field": ["get","nombre"], "text-size": 10, "text-offset": [0,1.2], "text-anchor": "top", "text-optional": true },
+  addLayer({ id: "penyera-admin-map-trees", type: "symbol", source: "penyera-admin-map-features",
+    filter: ["in", ["get","tipo"], ["literal", ["pino","palmera","frondoso","cipres"]]],
+    layout: { "icon-image": ["match", ["get","tipo"], "pino","penyera-tree-pino", "palmera","penyera-tree-palmera", "cipres","penyera-tree-cipres", "penyera-tree-frondoso"], "icon-size": 0.52, "icon-allow-overlap": true, "text-field": ["get","nombre"], "text-size": 10, "text-offset": [0,1.2], "text-anchor": "top", "text-optional": true },
     paint: { "text-color": "#244653", "text-halo-color": "#fffdf7", "text-halo-width": 1.5 } });
+  addLayer({ id: "penyera-admin-map-points", type: "circle", source: "penyera-admin-map-features",
+    filter: ["==", ["geometry-type"], "Point"],
+    paint: { "circle-radius": 7, "circle-color": "#d49a55", "circle-stroke-color": "#fffdf7", "circle-stroke-width": 2 } });
 
   // Modelos cenitales ilustrados: una sola capa GeoJSON y el campo "tipo"
   // selecciona la copa correspondiente a cada árbol.
@@ -350,6 +353,12 @@ export default function FestMap({
         setMapReady(true);
         try { applyFestAlfasCartography(instance); }
         catch (error) { console.warn("No se pudieron aplicar algunos estilos del mapa; se mantienen los marcadores.", error); }
+        fetch("/api/map-features", { cache: "no-store" }).then((response) => response.ok ? response.json() : null).then((collection) => {
+          if (!collection?.features?.some((feature: any) => feature?.properties?.origen === "qgis")) return;
+          ["penyera-cv05-cultivated-fill","penyera-cv05-water-fill","penyera-cv05-green-shadow","penyera-cv05-green-fill","penyera-cv05-buildings-shadow","penyera-cv05-buildings-fill","penyera-sports-fill","penyera-sports-outline","penyera-sports-labels","penyera-parking-shadow","penyera-parking-fill","penyera-parking-outline","penyera-parking-labels","penyera-trees-symbols"].forEach((id) => {
+            if (instance.getLayer(id)) instance.setLayoutProperty(id, "visibility", "none");
+          });
+        }).catch(() => undefined);
         try { addOfficialCv05Layers(instance); }
         catch (error) { console.warn("No se pudieron cargar algunas capas cartográficas locales.", error); }
         try { addOfficialStreetLabels(instance); }
