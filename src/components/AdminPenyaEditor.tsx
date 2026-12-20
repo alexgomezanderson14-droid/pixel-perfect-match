@@ -166,7 +166,6 @@ export default function AdminPenyaEditor({ penya, onSaved, onCancel }: { penya: 
   };
   const change = (key: string, value: string | boolean) => setForm(old => ({ ...old, [key]: value }));
 
-  const change = (key: string, value: string | boolean) => setForm(old => ({ ...old, [key]: value }));
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -207,7 +206,10 @@ export default function AdminPenyaEditor({ penya, onSaved, onCancel }: { penya: 
         const featured = block.type === "photo" && block.featured === true && /^https?:\/\//i.test(block.url);
         return { ...block, featured, title: block.title.trim().slice(0, 100), content: block.content.trim().slice(0, 5000), url: block.url.trim().slice(0, 1000) };
       });
-      const { data: sessionData } = await supabase.auth.getSession();
+      let accessToken = "";
+      try { const { data: sessionData } = await supabase.auth.getSession(); accessToken = sessionData.session?.access_token || ""; } catch { /* La cookie de administración de Cloudflare puede autorizar sin sesión de usuario. */ }
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (accessToken) headers.Authorization = "Bearer " + accessToken;
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (sessionData.session?.access_token) headers.Authorization = "Bearer " + sessionData.session.access_token;
       const response = await fetch("/api/penya-profile", {
@@ -228,8 +230,6 @@ export default function AdminPenyaEditor({ penya, onSaved, onCancel }: { penya: 
       if (!response.ok || !result.verified) throw new Error(result.error || "Cloudflare no ha confirmado el guardado de la peña.");
       setBlocks(normalizedBlocks);
       setBlocksMessage("Ficha y apartados personalizados guardados.");
-      onSaved();
-      if (!savedBlocks) throw new Error("La ficha se ha actualizado, pero no se han podido guardar los apartados adicionales. Vuelve a intentarlo.");
       onSaved();
     } catch (err) {
       const detail = err && typeof err === "object" && "message" in err
