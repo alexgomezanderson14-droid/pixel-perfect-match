@@ -68,7 +68,6 @@ export default function AdminPenyaEditor({ penya, onSaved, onCancel }: { penya: 
   const [aceptaVisitas, setAceptaVisitas] = useState(false);
   const [visitasLoading, setVisitasLoading] = useState(true);
   const [blocksLoading, setBlocksLoading] = useState(true);
-  const [blocksSaving, setBlocksSaving] = useState(false);
   const [uploadingBlockId, setUploadingBlockId] = useState<string | null>(null);
   const [blocksMessage, setBlocksMessage] = useState("");
   useEffect(() => {
@@ -201,7 +200,6 @@ export default function AdminPenyaEditor({ penya, onSaved, onCancel }: { penya: 
         foto_url,
         miembros_actuales: memberCount,
       };
-      setBlocksSaving(true);
       const normalizedBlocks = blocks.map(block => {
         const featured = block.type === "photo" && block.featured === true && /^https?:\/\//i.test(block.url);
         return { ...block, featured, title: block.title.trim().slice(0, 100), content: block.content.trim().slice(0, 5000), url: block.url.trim().slice(0, 1000) };
@@ -235,7 +233,6 @@ export default function AdminPenyaEditor({ penya, onSaved, onCancel }: { penya: 
         : err instanceof Error ? err.message : String(err);
       setError(detail || "No se pudo guardar la ficha.");
     } finally {
-      setBlocksSaving(false);
       setBusy(false);
     }
   };
