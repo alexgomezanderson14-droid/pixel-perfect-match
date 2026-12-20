@@ -184,7 +184,7 @@ export default function AdminPenyaEditor({ penya, onSaved, onCancel }: { penya: 
     const lng = mapPick?.lng ?? null;
     setBusy(true);
     try {
-      let foto_url = quitarFoto ? null : penya.foto_url;
+      let foto_url = quitarFoto ? null : resolveMediaUrl(penya.foto_url) || null;
       if (foto) {
         const uploaded = await uploadMediaFile(foto, "penyes");
         foto_url = uploaded.url;
