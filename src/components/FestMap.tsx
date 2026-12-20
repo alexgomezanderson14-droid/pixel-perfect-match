@@ -359,12 +359,12 @@ export default function FestMap({
         // Cartografía plana 2D, manteniendo el encuadre urbano acotado aprobado.
         center: initialCenter || [Number("-0.10229998737249646"), Number("38.57998426262741")],
         zoom: initialZoom ?? (window.matchMedia("(max-width: 639px)").matches ? 15.8 : 16.0),
-        minZoom: 13.4,
+        minZoom: 14.5,
         maxZoom: 19,
         // Encuadre acotado al núcleo de l'Alfàs y l'Albir, sin perder sus peñas.
         // Límite geográfico recuperado: permite recorrer todo l'Alfàs y l'Albir,
         // pero impide desplazar la cámara fuera del área útil del mapa.
-        maxBounds: [[-0.125, 38.545], [-0.038, 38.600]],
+        maxBounds: [[-0.125, 38.558], [-0.074, 38.600]],
         maxBoundsViscosity: 1.0,
         pitch: 0,
         bearing: 0,
@@ -378,8 +378,8 @@ export default function FestMap({
       map.current = instance;
       // Reaplicar los límites tras crear el mapa evita que un estilo o una
       // inicialización posterior deje la cámara sin el área geográfica acotada.
-      instance.setMaxBounds([[-0.125, 38.545], [-0.038, 38.600]]);
-      instance.setMinZoom(13.4);
+      instance.setMaxBounds([[-0.125, 38.558], [-0.074, 38.600]]);
+      instance.setMinZoom(14.5);
       // moveend también cubre los zooms; un solo listener evita recalcular dos veces.
       instance.on("moveend", () => setViewportVersion((version) => version + 1));
       instance.addControl(new api.NavigationControl({ visualizePitch: false }), "top-right");
@@ -525,10 +525,10 @@ export default function FestMap({
     const instance = map.current;
     const api = mapApi.current;
     if (!mapReady || !instance || !api) return;
-    const bounds = instance.getBounds();
-    // Solo mantenemos marcadores dentro de la cámara actual; los que quedan
-    // fuera se eliminan y se crean cuando la cámara llegue a esa zona.
-    const visibles = lugares.filter((l) => Number.isFinite(l.lat) && Number.isFinite(l.lng) && bounds.contains([l.lng, l.lat]));
+    // Mantener todos los marcadores montados, aunque queden fuera del
+    // encuadre actual. MapLibre los muestra al entrar en pantalla sin
+    // destruirlos ni recrearlos durante cada desplazamiento de la cámara.
+    const visibles = lugares.filter((l) => Number.isFinite(l.lat) && Number.isFinite(l.lng));
     const incomingIds = new Set(visibles.map((l) => l.id));
     Object.keys(markers.current).forEach((id) => {
       if (!incomingIds.has(id)) {
