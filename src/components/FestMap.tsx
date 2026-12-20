@@ -73,6 +73,10 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
   }
   add("penyera-cv05-parking", "parking.geojson");
   add("penyera-manual-trees", "trees-manual.geojson");
+  // El inventario municipal de copas arbóreas es una capa de polígonos distinta
+  // del inventario manual de puntos. Se cargan ambos para que el arbolado
+  // tenga presencia visible incluso cuando el símbolo puntual sea pequeño.
+  add("penyera-tree-canopies", "trees.geojson");
   if (!map.getSource("penyera-admin-map-features")) {
     map.addSource("penyera-admin-map-features", { type: "geojson", data: adminData || "/api/map-features", tolerance: 0.1, buffer: 64 });
   } else if (adminData) {
@@ -82,6 +86,16 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
   const addLayer = (layer: any, before?: string) => {
     if (!map.getLayer(layer.id)) map.addLayer(layer, before);
   };
+
+  // Copas arbóreas: 302 geometrías poligonales del inventario local. Esta capa
+  // faltaba en el mapa: el archivo existía y se comprobaba en el despliegue,
+  // pero nunca se añadía como fuente ni como capa visible.
+  addLayer({ id: "penyera-tree-canopies-fill", type: "fill", source: "penyera-tree-canopies",
+    minzoom: 13.4,
+    paint: { "fill-color": "#4f8a55", "fill-opacity": 0.58, "fill-outline-color": "#285d3b" } });
+  addLayer({ id: "penyera-tree-canopies-outline", type: "line", source: "penyera-tree-canopies",
+    minzoom: 13.4,
+    paint: { "line-color": "#285d3b", "line-width": ["interpolate", ["linear"], ["zoom"], 13.4, 0.55, 18, 1.4], "line-opacity": 0.72 } });
   if (!managed) {
     // Terreno y vegetación en 2D, por debajo de las huellas de edificios.
     addLayer({ id: "penyera-cv05-cultivated-fill", type: "fill", source: "penyera-cv05-cultivated",
