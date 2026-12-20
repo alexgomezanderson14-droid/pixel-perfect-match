@@ -1466,13 +1466,40 @@ function Home() {
 
   const carpaMurciaConfig = useMemo(() => { try { const parsed=JSON.parse(siteContent["carpa_murcia_json"]||"{}"); return parsed&&typeof parsed==="object"?parsed:{}; } catch { return {}; } }, [siteContent["carpa_murcia_json"]]);
 
-  const todos: Lugar[] = useMemo(() => [
-    ...lugaresFijos,
-    ...mapPoints.filter((point:any) => point.activo !== false),
-    ...penyes.filter((p) => p.lat != null && p.lng != null).map((p) => ({ id: p.id, categoria: "penya" as const, nombre: p.nombre, descripcion: p.direccion ?? "", lat: Number(p.lat), lng: Number(p.lng), foto: p.foto || penyaCardSettings[String(p.id)]?.logo_url || "", fotoZoom: penyaProfileLogoSettings[p.id]?.zoom ?? 100, fotoX: penyaProfileLogoSettings[p.id]?.x ?? 50, fotoY: penyaProfileLogoSettings[p.id]?.y ?? 50, esMayorales: String(p.id) === String(mayoralesPenyaId) })),
-    ...actos.filter((a) => a.lat != null && a.lng != null && eventoSigueActivo(a,now)).map((a) => ({ id: "acto-" + a.id, categoria: a.tipo as Categoria, nombre: a.titulo, descripcion: a.descripcion || a.lugar || "", lat: Number(a.lat), lng: Number(a.lng), dia:a.dia, hora:a.hora, detalleId:"acto-"+a.id })),
-    ...eventosActivos.filter((e) => e.lat != null && e.lng != null).map((e) => ({ id: "evento-" + e.id, categoria: "evento" as const, nombre: e.titulo, descripcion: e.descripcion || e.lugar || "", lat: Number(e.lat), lng: Number(e.lng), dia:e.dia, hora:e.hora, detalleId:"evento-"+e.id })),
-  ], [penyes, actos, eventosActivos, mapPoints, now, penyaProfileLogoSettings, penyaCardSettings, mayoralesPenyaId]);
+  const todos: Lugar[] = useMemo(() => {
+    const validCoordinates = (lat: unknown, lng: unknown) => {
+      const y = Number(lat), x = Number(lng);
+      return lat !== null && lat !== undefined && lng !== null && lng !== undefined &&
+        Number.isFinite(y) && Number.isFinite(x) && y >= -90 && y <= 90 && x >= -180 && x <= 180;
+    };
+    const normalizePenyaName = (value: unknown) => String(value ?? "").toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+    const usedPenyaPointIds = new Set<string>();
+    const penyaMarkers = penyes.flatMap((p) => {
+      const point = mapPoints.find((candidate:any) => candidate.activo !== false && candidate.categoria === "penya" &&
+        (String(candidate.penya_id ?? candidate.id) === String(p.id) || normalizePenyaName(candidate.nombre) === normalizePenyaName(p.nombre)) &&
+        validCoordinates(candidate.lat, candidate.lng));
+      const hasPenyaCoordinates = validCoordinates(p.lat, p.lng);
+      const lat = hasPenyaCoordinates ? Number(p.lat) : point ? Number(point.lat) : Number.NaN;
+      const lng = hasPenyaCoordinates ? Number(p.lng) : point ? Number(point.lng) : Number.NaN;
+      if (!validCoordinates(lat, lng)) return [];
+      if (point?.id != null) usedPenyaPointIds.add(String(point.id));
+      return [{
+        id: p.id, categoria: "penya" as const, nombre: p.nombre, descripcion: p.direccion ?? "",
+        lat, lng, foto: p.foto || resolvePenyaMediaUrl(penyaCardSettings[String(p.id)]?.logo_url),
+        fotoZoom: penyaProfileLogoSettings[p.id]?.zoom ?? 100, fotoX: penyaProfileLogoSettings[p.id]?.x ?? 50,
+        fotoY: penyaProfileLogoSettings[p.id]?.y ?? 50, esMayorales: String(p.id) === String(mayoralesPenyaId)
+      }];
+    });
+    const extraMapPoints = mapPoints.filter((point:any) => point.activo !== false &&
+      !(point.categoria === "penya" && point.id != null && usedPenyaPointIds.has(String(point.id))));
+    return [
+      ...lugaresFijos,
+      ...extraMapPoints,
+      ...penyaMarkers,
+      ...actos.filter((a) => validCoordinates(a.lat, a.lng) && eventoSigueActivo(a,now)).map((a) => ({ id: "acto-" + a.id, categoria: a.tipo as Categoria, nombre: a.titulo, descripcion: a.descripcion || a.lugar || "", lat: Number(a.lat), lng: Number(a.lng), dia:a.dia, hora:a.hora, detalleId:"acto-"+a.id })),
+      ...eventosActivos.filter((e) => validCoordinates(e.lat, e.lng)).map((e) => ({ id: "evento-" + e.id, categoria: "evento" as const, nombre: e.titulo, descripcion: e.descripcion || e.lugar || "", lat: Number(e.lat), lng: Number(e.lng), dia:e.dia, hora:e.hora, detalleId:"evento-"+e.id })),
+    ];
+  }, [penyes, actos, eventosActivos, mapPoints, now, penyaProfileLogoSettings, penyaCardSettings, mayoralesPenyaId]);
 
   const visibles = useMemo(() => todos.filter((l) => (!cat || l.categoria === cat) && l.nombre.toLowerCase().includes(q.toLowerCase())), [todos, cat, q]);
 
