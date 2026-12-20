@@ -585,7 +585,7 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
           if (!item || typeof item !== "object" || !Number.isFinite(Number(item.zoom)) || !Number.isFinite(Number(item.x)) || !Number.isFinite(Number(item.y)) || Number(item.zoom) < 50 || Number(item.zoom) > 250 || Number(item.x) < 0 || Number(item.x) > 100 || Number(item.y) < 0 || Number(item.y) > 100) return jsonResponse({ error: "El ajuste del logo no es válido." }, 400);
         }
         if (key === "penyes_miembros_actuales_json" && value !== null && (!Number.isInteger(Number(value)) || Number(value) < 0 || Number(value) > 999999)) return jsonResponse({ error: "El número de miembros no es válido." }, 400);
-        if (key === "penyes_perfiles_json" && (!Array.isArray(value) || value.length > 80)) return jsonResponse({ error: "Los apartados personalizados no son válidos." }, 400);
+        if (key === "penyes_perfiles_json" && (!Array.isArray(value) || value.length > 500)) return jsonResponse({ error: "Los apartados personalizados no son válidos." }, 400);
         const current = await env.DB.prepare("SELECT valor FROM site_content WHERE clave=? LIMIT 1").bind(key).first<{ valor: string }>();
         let all: Record<string, unknown> = {};
         try { const parsed = JSON.parse(current?.valor || "{}"); if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) all = parsed; } catch { all = {}; }
