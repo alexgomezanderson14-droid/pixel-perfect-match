@@ -166,7 +166,7 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
             canvas.height = image.naturalHeight;
             const context = canvas.getContext("2d");
             if (!context) throw new Error("No se pudo preparar el icono de árbol");
-            context.filter = "saturate(0.58) brightness(1.06)";
+            context.filter = "saturate(0.32) brightness(1.16) contrast(0.88)";
             context.drawImage(image, 0, 0);
             map.addImage(id, context.getImageData(0, 0, canvas.width, canvas.height), { pixelRatio: 2 });
           }
@@ -192,8 +192,9 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
             "cipres", treeIconByKind.cipres,
             "frondoso", treeIconByKind.frondoso,
             "arbol-frondoso"],
-          // Tamaño cartográfico discreto: aproximadamente 27–41 px en pantalla.
-          "icon-size": ["interpolate", ["linear"], ["zoom"], 15.5, 0.027, 19, 0.041],
+          // Reducido a la mitad respecto al ajuste anterior para que el arbolado
+          // quede integrado como detalle cartográfico, no como marcador.
+          "icon-size": ["interpolate", ["linear"], ["zoom"], 15.5, 0.0135, 19, 0.0205],
           "icon-pitch-alignment": "viewport",
           "icon-anchor": "center",
           "icon-allow-overlap": true,
