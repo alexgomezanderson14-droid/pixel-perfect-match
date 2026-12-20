@@ -336,7 +336,7 @@ async function handlePublicData(request: Request, env: CloudflareEnv): Promise<R
       env.DB.prepare("SELECT id,nombre,direccion,lat,lng,foto_url,tipo_musica,tiene_evento,instagram,informacion,estado,miembros_actuales,acepta_visitas FROM penyes WHERE estado = 'aprobada' ORDER BY nombre").all<Record<string, unknown>>(),
       env.DB.prepare("SELECT * FROM actos WHERE publicado = 1 AND dia >= date('now') ORDER BY dia,hora").all<Record<string, unknown>>(),
       env.DB.prepare("SELECT * FROM eventos WHERE publicado = 1 AND dia >= date('now') ORDER BY dia,hora").all<Record<string, unknown>>(),
-      env.DB.prepare("SELECT clave,valor FROM site_content WHERE clave NOT LIKE 'mapa_capa_%'").all<{ clave: string; valor: string }>(),
+      env.DB.prepare("SELECT clave,valor FROM site_content WHERE substr(clave,1,10) != 'mapa_capa_'").all<{ clave: string; valor: string }>(),
       env.DB.prepare("SELECT id,penya_id,url,destacada,visible FROM penya_fotos WHERE visible = 1").all<Record<string, unknown>>(),
     ]);
     return jsonResponse({
@@ -771,7 +771,7 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
       const [actos,eventos,content] = await Promise.all([
         env.DB.prepare("SELECT * FROM actos ORDER BY dia,hora").all<Record<string,unknown>>(),
         env.DB.prepare("SELECT * FROM eventos ORDER BY dia,hora").all<Record<string,unknown>>(),
-        env.DB.prepare("SELECT clave,valor FROM site_content WHERE clave NOT LIKE 'mapa_capa_%'").all<{clave:string;valor:string}>(),
+        env.DB.prepare("SELECT clave,valor FROM site_content WHERE substr(clave,1,10) != 'mapa_capa_'").all<{clave:string;valor:string}>(),
       ]);
       return jsonResponse({ actos:actos.results??[], eventos:eventos.results??[], site_content:content.results??[] });
     } catch (error) { console.error("[admin data]",error); return jsonResponse({error:"No se pudieron cargar los datos de gestión."},500); }
