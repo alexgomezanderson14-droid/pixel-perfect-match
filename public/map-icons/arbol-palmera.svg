@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <filter id="shadow" x="-30%" y="-30%" width="170%" height="170%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+  </defs>
+  <g transform="translate(5 7)" opacity=".28" fill="#8f9e89" filter="url(#shadow)">
+
+<g fill="#a9c99a">
+ <path d="M128 128 C93 100 48 94 27 116 C57 126 86 137 128 128Z"/>
+ <path d="M128 128 C101 91 91 47 112 25 C127 55 136 88 128 128Z"/>
+ <path d="M128 128 C155 91 194 65 220 81 C200 106 166 123 128 128Z"/>
+ <path d="M128 128 C171 119 213 132 228 158 C192 162 157 149 128 128Z"/>
+ <path d="M128 128 C160 159 174 200 151 229 C132 199 123 164 128 128Z"/>
+ <path d="M128 128 C103 165 66 187 38 169 C58 143 91 129 128 128Z"/>
+ <path d="M128 128 C89 130 54 111 47 82 C82 82 110 102 128 128Z"/>
+ <path d="M128 128 C143 87 174 51 204 58 C192 91 164 116 128 128Z"/>
+</g>
+<g fill="none" stroke="#d7e7c9" stroke-width="3" opacity=".95">
+ <path d="M128 128 L35 117 M128 128 L113 34 M128 128 L211 84 M128 128 L219 153 M128 128 L151 218 M128 128 L46 166 M128 128 L56 87 M128 128 L197 64"/>
+</g>
+<circle cx="128" cy="128" r="13" fill="#78996c" stroke="#f4f3ee" stroke-width="6"/>
+
+  </g>
+  <g stroke="#f4f3ee" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+
+<g fill="#a9c99a">
+ <path d="M128 128 C93 100 48 94 27 116 C57 126 86 137 128 128Z"/>
+ <path d="M128 128 C101 91 91 47 112 25 C127 55 136 88 128 128Z"/>
+ <path d="M128 128 C155 91 194 65 220 81 C200 106 166 123 128 128Z"/>
+ <path d="M128 128 C171 119 213 132 228 158 C192 162 157 149 128 128Z"/>
+ <path d="M128 128 C160 159 174 200 151 229 C132 199 123 164 128 128Z"/>
+ <path d="M128 128 C103 165 66 187 38 169 C58 143 91 129 128 128Z"/>
+ <path d="M128 128 C89 130 54 111 47 82 C82 82 110 102 128 128Z"/>
+ <path d="M128 128 C143 87 174 51 204 58 C192 91 164 116 128 128Z"/>
+</g>
+<g fill="none" stroke="#d7e7c9" stroke-width="3" opacity=".95">
+ <path d="M128 128 L35 117 M128 128 L113 34 M128 128 L211 84 M128 128 L219 153 M128 128 L151 218 M128 128 L46 166 M128 128 L56 87 M128 128 L197 64"/>
+</g>
+<circle cx="128" cy="128" r="13" fill="#78996c" stroke="#f4f3ee" stroke-width="6"/>
+
+  </g>
+</svg>
