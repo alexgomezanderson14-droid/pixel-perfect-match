@@ -461,13 +461,15 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
     const key = "mapa_capas_json";
     if (request.method === "GET") {
       try {
-        const row = await env.DB.prepare("SELECT valor FROM site_content WHERE clave=? LIMIT 1").bind(key).first<{valor:string}>();
-        let data: unknown = { type: "FeatureCollection", features: [] };
-        if (row?.valor) {
-          const parsed = JSON.parse(row.valor);
-          if (parsed && parsed.type === "FeatureCollection" && Array.isArray(parsed.features)) data = parsed;
+        const rows = await env.DB.prepare("SELECT clave,valor FROM site_content WHERE clave LIKE 'mapa_capa_%' ORDER BY clave").all<{clave:string;valor:string}>();
+        const features: unknown[] = [];
+        for (const row of rows.results ?? []) {
+          try {
+            const parsed = JSON.parse(row.valor);
+            if (parsed?.type === "FeatureCollection" && Array.isArray(parsed.features)) features.push(...parsed.features);
+          } catch { /* Una capa dañada no debe impedir cargar las demás. */ }
         }
-        return jsonResponse(data);
+        return jsonResponse({ type: "FeatureCollection", features });
       } catch (error) {
         console.error("[map features read]", error);
         return jsonResponse({ error: "No se han podido cargar las capas editables." }, 500);
@@ -478,7 +480,7 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
     if (!(await isAuthorizedAdminUpload(request, env))) return jsonResponse({ error: "Inicia sesión con la cuenta administradora." }, 401);
     try {
       const raw = await request.text();
-      if (raw.length > 5_000_000) return jsonResponse({ error: "El mapa editable supera el tamaño máximo de 5 MB." }, 413);
+      if (raw.length > 8_000_000) return jsonResponse({ error: "El mapa editable supera el tamaño máximo de 8 MB." }, 413);
       const collection = JSON.parse(raw) as { type?: string; features?: Array<{type?:string;id?:unknown;geometry?:{type?:string;coordinates?:unknown};properties?:Record<string,unknown>}> };
       if (collection.type !== "FeatureCollection" || !Array.isArray(collection.features) || collection.features.length > 3000) return jsonResponse({ error: "La colección GeoJSON no es válida (máximo 3.000 elementos)." }, 400);
       const allowedTypes = new Set(["arbol","pino","palmera","frondoso","cipres","parking","zona_verde","edificio","deportivo","agua","cultivo","servicio"]);
@@ -497,10 +499,22 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
         if (!allowedTypes.has(String(properties.tipo ?? ""))) return jsonResponse({ error: "Hay un elemento con una categoría no permitida." }, 400);
         if (String(properties.nombre ?? "").length > 120 || String(properties.descripcion ?? "").length > 500) return jsonResponse({ error: "El nombre o la descripción de un elemento es demasiado largo." }, 400);
       }
-      const value = JSON.stringify(collection);
-      await env.DB.prepare("INSERT INTO site_content (clave,valor,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor,updated_at=CURRENT_TIMESTAMP").bind(key, value).run();
-      const saved = await env.DB.prepare("SELECT valor FROM site_content WHERE clave=? LIMIT 1").bind(key).first<{valor:string}>();
-      if (!saved || saved.valor !== value) return jsonResponse({ error: "Cloudflare no ha confirmado el guardado del mapa." }, 503);
+      const byType = new Map<string, typeof collection.features>();
+      for (const feature of collection.features) {
+        const type = String(feature.properties?.tipo ?? "");
+        const group = byType.get(type) ?? [];
+        group.push(feature);
+        byType.set(type, group);
+      }
+      const types = ["pino","palmera","frondoso","cipres","servicio","parking","zona_verde","edificio","deportivo","agua","cultivo","arbol"];
+      for (const type of types) {
+        const value = JSON.stringify({ type: "FeatureCollection", features: byType.get(type) ?? [] });
+        if (value.length > 1_800_000) return jsonResponse({ error: "La capa «"+type+"» ocupa demasiado para guardarse de una sola vez. Divide esa capa o simplifica sus geometrías en QGIS." }, 413);
+        const layerKey = "mapa_capa_" + type;
+        await env.DB.prepare("INSERT INTO site_content (clave,valor,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor,updated_at=CURRENT_TIMESTAMP").bind(layerKey, value).run();
+        const saved = await env.DB.prepare("SELECT valor FROM site_content WHERE clave=? LIMIT 1").bind(layerKey).first<{valor:string}>();
+        if (!saved || saved.valor !== value) return jsonResponse({ error: "Cloudflare no ha confirmado el guardado de la capa «"+type+"»." }, 503);
+      }
       return jsonResponse({ ok: true, verified: true, count: collection.features.length });
     } catch (error) {
       console.error("[map features write]", error);
