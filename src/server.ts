@@ -483,7 +483,7 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
       const raw = await request.text();
       if (raw.length > 8_000_000) return jsonResponse({ error: "El mapa editable supera el tamaño máximo de 8 MB." }, 413);
       const collection = JSON.parse(raw) as { type?: string; features?: Array<{type?:string;id?:unknown;geometry?:{type?:string;coordinates?:unknown};properties?:Record<string,unknown>}> };
-      if (collection.type !== "FeatureCollection" || !Array.isArray(collection.features) || collection.features.length > 3000) return jsonResponse({ error: "La colección GeoJSON no es válida (máximo 3.000 elementos)." }, 400);
+      if (collection.type !== "FeatureCollection" || !Array.isArray(collection.features) || collection.features.length > 12000) return jsonResponse({ error: "La colección GeoJSON no es válida (máximo 3.000 elementos)." }, 400);
       const allowedTypes = new Set(["arbol","pino","palmera","frondoso","cipres","parking","zona_verde","edificio","deportivo","agua","cultivo","servicio"]);
       const inBounds = (coordinates: unknown): boolean => {
         if (!Array.isArray(coordinates)) return false;
