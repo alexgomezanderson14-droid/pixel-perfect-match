@@ -505,13 +505,13 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
       if (hasProfile && (nombre.length < 2 || nombre.length > 100 || direccion.length > 200 || tipoMusica.length > 80 || instagram.length > 100 || informacion.length > 1500)) {
         return jsonResponse({ error: "Revisa el nombre y los datos de la ficha; alguno supera la longitud permitida." }, 400);
       }
-      if (hasProfile && ((lat === null) !== (lng === null) || (lat !== null && (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < 38.52 || lat > 38.62 || lng < -0.15 || lng > -0.02))) {
+      if (hasProfile && ((lat === null) !== (lng === null) || (lat !== null && (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < 38.52 || lat > 38.62 || lng < -0.15 || lng > -0.02)))) {
         return jsonResponse({ error: "La ubicación debe estar dentro del área de l'Alfàs y l'Albir." }, 400);
       }
       if (hasProfile && memberCount !== null && (!Number.isInteger(memberCount) || memberCount < 0 || memberCount > 999999)) return jsonResponse({ error: "El número de miembros no es válido." }, 400);
       if (hasProfile && fotoUrl && (fotoUrl.length > 2048 || !(/^(https?:\/\/|\/media\/)/i.test(fotoUrl)))) return jsonResponse({ error: "La dirección de la fotografía no es válida." }, 400);
       const existing = await env.DB.prepare("SELECT id,estado FROM penyes WHERE id=? LIMIT 1").bind(penyaId).first<{ id: string; estado: string }>();
-      if (!existing) return jsonResponse({ error: "No se ha encontrado la ficha de esta peña en Cloudflare." }, 404);
+      if (!existing && !isAdmin) return jsonResponse({ error: "No se ha encontrado la ficha de esta peña en Cloudflare." }, 404);
       if (hasProfile && isAdmin) {
         const estado = ["aprobada", "pendiente", "rechazada"].includes(String(penya.estado)) ? String(penya.estado) : "aprobada";
         if (!existing) {
