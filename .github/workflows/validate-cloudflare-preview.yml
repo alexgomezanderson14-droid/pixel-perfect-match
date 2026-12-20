@@ -72,12 +72,20 @@ jobs:
         run: bun run build
       - name: Deploy only the preview Worker
         run: bunx wrangler@4.176.0 deploy --config wrangler.jsonc
-      - name: Restore original peñas and homepage image in preview D1
-        run: bunx wrangler@4.176.0 d1 execute festalfas-db --remote --file=scripts/migrate-lovable-legacy.sql --config wrangler.jsonc
       - name: Configure preview Worker runtime secrets
         run: |
           printf '%s' "$FESTALFAS_ADMIN_PASSWORD" | bunx wrangler@4.176.0 secret put FESTALFAS_ADMIN_PASSWORD --config wrangler.jsonc
           printf '%s' "$FESTALFAS_SESSION_SECRET" | bunx wrangler@4.176.0 secret put FESTALFAS_SESSION_SECRET --config wrangler.jsonc
+      - name: Restore original peñas and homepage image in preview D1
+        run: |
+          curl --fail --silent --show-error --output /tmp/festalfas-restore-result.json \
+            -X POST \
+            -H "Origin: https://festalfas-preview.penyera.workers.dev" \
+            -H "X-FestAlfas-Restore-Key: $FESTALFAS_ADMIN_PASSWORD" \
+            -H "Content-Type: text/plain; charset=utf-8" \
+            --data-binary @scripts/migrate-lovable-legacy.sql \
+            "https://festalfas-preview.penyera.workers.dev/api/admin-restore-legacy-data"
+          node -e "const r=JSON.parse(require('node:fs').readFileSync('/tmp/festalfas-restore-result.json','utf8')); if(!r.ok||r.statements<200) throw new Error('La recuperación de datos no se ha completado: '+JSON.stringify(r)); console.log('Recuperación D1 completada:',JSON.stringify(r))"
       - name: Verify deployed preview and D1 public API
         run: |
           curl --fail --silent --show-error "https://festalfas-preview.penyera.workers.dev/api/public-data" -o /tmp/festalfas-public.json
