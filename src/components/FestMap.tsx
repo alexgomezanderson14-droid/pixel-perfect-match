@@ -365,7 +365,7 @@ export default function FestMap({
         // Encuadre acotado al núcleo urbano de l'Alfàs del Pi.
         // Límite geográfico recuperado: permite recorrer todo l'Alfàs y l'Albir,
         // pero impide desplazar la cámara fuera del área útil del mapa.
-        maxBounds: [[-0.116, 38.568], [-0.085, 38.592]],
+        maxBounds: [[-0.113, 38.571], [-0.088, 38.589]],
         maxBoundsViscosity: 1.0,
         pitch: 0,
         bearing: 0,
@@ -379,7 +379,7 @@ export default function FestMap({
       map.current = instance;
       // Reaplicar los límites tras crear el mapa evita que un estilo o una
       // inicialización posterior deje la cámara sin el área geográfica acotada.
-      instance.setMaxBounds([[-0.125, 38.558], [-0.074, 38.600]]);
+      instance.setMaxBounds([[-0.113, 38.571], [-0.088, 38.589]]);
       instance.setMinZoom(15.5);
       // moveend también cubre los zooms; un solo listener evita recalcular dos veces.
       instance.on("moveend", () => setViewportVersion((version) => version + 1));
