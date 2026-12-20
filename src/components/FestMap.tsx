@@ -336,7 +336,7 @@ export default function FestMap({
     let cancelled = false;
     let resizeObserver: ResizeObserver | null = null;
     let editCanvasClick: ((event: MouseEvent) => void) | null = null;
-    let editCanvas: HTMLCanvasElement | null = null;
+    let editCanvasContainer: HTMLElement | null = null;
     const resizeFrame = 0;
     const startMap = () => loadMapLibre().then((api) => {
       if (cancelled || !el.current || map.current) return;
@@ -363,16 +363,16 @@ export default function FestMap({
       map.current = instance;
       // Captura los clics de colocación directamente en el canvas. Así el editor no depende
       // del evento delegado de MapLibre, que puede quedar bloqueado por capas interactivas.
-      editCanvas = instance.getCanvas();
+      editCanvasContainer = instance.getCanvasContainer();
       editCanvasClick = (event: MouseEvent) => {
-        if (!mapEditingRef.current || !editCanvas) return;
-        const rect = editCanvas.getBoundingClientRect();
+        if (!mapEditingRef.current || !editCanvasContainer) return;
+        const rect = instance.getCanvas().getBoundingClientRect();
         const point = instance.unproject([event.clientX - rect.left, event.clientY - rect.top]);
         event.preventDefault();
         event.stopImmediatePropagation();
         pickRef.current?.(point.lat, point.lng);
       };
-      editCanvas.addEventListener("click", editCanvasClick, true);
+      editCanvasContainer.addEventListener("click", editCanvasClick, true);
       // Actualiza los puntos solo cuando termina el movimiento de cámara.
       instance.on("moveend", () => setViewportVersion((version) => version + 1));
       instance.on("zoomend", () => setViewportVersion((version) => version + 1));
@@ -386,7 +386,7 @@ export default function FestMap({
         catch (error) { console.warn("No se pudieron aplicar algunos estilos del mapa; se mantienen los marcadores.", error); }
         fetch("/api/map-features", { cache: "no-store" }).then((response) => response.ok ? response.json() : null).then((collection) => {
           if (!collection?.managed) return;
-          ["penyera-cv05-cultivated-fill","penyera-cv05-water-fill","penyera-cv05-green-shadow","penyera-cv05-green-fill","penyera-cv05-buildings-shadow","penyera-cv05-buildings-fill","penyera-sports-fill","penyera-sports-outline","penyera-sports-labels","penyera-parking-shadow","penyera-parking-fill","penyera-parking-outline","penyera-parking-labels","penyera-trees-symbols"].forEach((id) => {
+          ["penyera-cv05-cultivated-fill","penyera-cv05-water-fill","penyera-cv05-green-shadow","penyera-cv05-green-fill","penyera-cv05-buildings-shadow","penyera-cv05-buildings-fill","penyera-sports-fill","penyera-sports-outline","penyera-sports-labels","penyera-parking-shadow","penyera-parking-fill","penyera-parking-outline","penyera-parking-labels"].forEach((id) => {
             if (instance.getLayer(id)) instance.setLayoutProperty(id, "visibility", "none");
           });
         }).catch(() => undefined);
@@ -476,8 +476,8 @@ export default function FestMap({
       cancelled = true;
       mapObserver.disconnect();
       resizeObserver?.disconnect();
-      if (editCanvas && editCanvasClick) editCanvas.removeEventListener("click", editCanvasClick, true);
-      editCanvas = null;
+      if (editCanvasContainer && editCanvasClick) editCanvasContainer.removeEventListener("click", editCanvasClick, true);
+      editCanvasContainer = null;
       editCanvasClick = null;
       if (resizeFrame) cancelAnimationFrame(resizeFrame);
       map.current?.remove();
