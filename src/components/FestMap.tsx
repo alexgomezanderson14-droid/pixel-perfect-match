@@ -153,18 +153,16 @@ function restoreCarpaLayerOrder(map: any) {
   const ids = (map.getStyle().layers || []).map((layer: any) => layer.id);
   const haloIds = ids.filter((id: string) => /^penyera-carpa-(?:.*-)?halo-/.test(id));
   const bodyIds = ids.filter((id: string) => /^penyera-carpa-/.test(id) && !haloIds.includes(id));
-  // Cubiertas y paredes debajo de los edificios; el resplandor por encima
-  // para que no quede oculto cuando el recinto toca una huella edificada.
-  bodyIds.forEach((id: string) => { if (map.getLayer(id)) map.moveLayer(id); });
+  // Orden visual: cartografía base < edificios < halo < estructura de carpa < etiquetas.
+  // El halo queda pegado por debajo de la cubierta, pero siempre sobre el mapa.
   ["penyera-cv05-buildings-shadow", "penyera-cv05-buildings-fill"].forEach((id) => {
     if (map.getLayer(id)) map.moveLayer(id);
   });
-  // Etiquetas primero; el halo se coloca al final para que nunca quede
-  // tapado por edificios, calles ni símbolos del estilo base.
+  haloIds.forEach((id: string) => { if (map.getLayer(id)) map.moveLayer(id); });
+  bodyIds.forEach((id: string) => { if (map.getLayer(id)) map.moveLayer(id); });
   map.getStyle().layers.filter((layer: any) => layer.type === "symbol").forEach((layer: any) => {
     if (map.getLayer(layer.id)) map.moveLayer(layer.id);
   });
-  haloIds.forEach((id: string) => { if (map.getLayer(id)) map.moveLayer(id); });
 }
 
 export default function FestMap({
@@ -627,9 +625,9 @@ export default function FestMap({
     // La carpa queda sobre la cartografía de calles, pero por debajo de las
     // huellas y sombras de los edificios para que estos siempre la tapen.
     const add=(layer:any)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer);};
-    add({id:layerIds[0],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#ff4fa3","line-width":56,"line-blur":34,"line-opacity":0.52,"line-join":"round","line-cap":"round"}});
-    add({id:layerIds[1],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#865bff","line-width":40,"line-blur":26,"line-opacity":0.46,"line-join":"round","line-cap":"round"}});
-    add({id:layerIds[2],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#35d9e8","line-width":26,"line-blur":18,"line-opacity":0.40,"line-join":"round","line-cap":"round"}});
+    add({id:layerIds[0],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#ff4fa3","line-width":58,"line-blur":30,"line-opacity":0.58,"line-join":"round","line-cap":"round"}});
+    add({id:layerIds[1],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#865bff","line-width":40,"line-blur":21,"line-opacity":0.52,"line-join":"round","line-cap":"round"}});
+    add({id:layerIds[2],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#35d9e8","line-width":24,"line-blur":14,"line-opacity":0.46,"line-join":"round","line-cap":"round"}});
     add({id:layerIds[3],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#fff0a8","line-width":0.8,"line-blur":8,"line-opacity":0.10,"line-join":"round","line-cap":"round"}});
     add({id:layerIds[4],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow-soft"],paint:{"fill-color":"#655b50","fill-opacity":0.18}});
     add({id:layerIds[5],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.30}});
@@ -676,11 +674,12 @@ export default function FestMap({
           const root=popup.getElement() as HTMLElement|null;
           const content=root?.querySelector(".maplibregl-popup-content") as HTMLElement|null;
           if(content){
-            content.style.padding="8px";
+            content.style.padding="0";
             content.style.borderRadius="25px";
             content.style.background="#ffffff";
             content.style.overflow="hidden";
-            content.style.boxShadow="0 14px 42px rgba(20,45,54,.22),0 3px 10px rgba(20,45,54,.10)";content.style.border="0";content.style.outline="0";const tip=root?.querySelector(".maplibregl-popup-tip") as HTMLElement|null;if(tip)tip.style.display="none";
+            content.style.boxShadow="0 14px 42px rgba(20,45,54,.22),0 3px 10px rgba(20,45,54,.10)";content.style.border="0";content.style.outline="0";
+            const popupRoot=root?.querySelector(".maplibregl-popup") as HTMLElement|null; if(popupRoot){popupRoot.style.background="transparent";popupRoot.style.border="0";popupRoot.style.borderRadius="25px";popupRoot.style.boxShadow="none";}const tip=root?.querySelector(".maplibregl-popup-tip") as HTMLElement|null;if(tip)tip.style.display="none";
           }
           const close=root?.querySelector(".maplibregl-popup-close-button") as HTMLButtonElement|null;
           if(close){
@@ -691,7 +690,9 @@ export default function FestMap({
             close.style.width="29px";
             close.style.height="29px";
             close.style.padding="0";
-            close.style.border="1px solid rgba(255,255,255,.55)";
+            close.style.border="0";
+            close.style.outline="0";
+            close.style.borderRadius="50%";
             close.style.borderRadius="50%";
             close.style.background="rgba(255,255,255,.2)";
             close.style.color="#fff";
@@ -771,9 +772,9 @@ export default function FestMap({
       else instance.addSource(sourceId,{type:"geojson",data:murciaCollection});
       // Igual que la carpa principal: encima de las calles y detrás de edificios.
       const addMurciaLayer=(layer:any)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer);};
-       addMurciaLayer({id:layerIds[0],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#ff4fa3","line-width":56,"line-blur":34,"line-opacity":0.52,"line-join":"round","line-cap":"round"}});
-       addMurciaLayer({id:layerIds[1],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#865bff","line-width":40,"line-blur":26,"line-opacity":0.46,"line-join":"round","line-cap":"round"}});
-       addMurciaLayer({id:layerIds[2],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#35d9e8","line-width":26,"line-blur":18,"line-opacity":0.40,"line-join":"round","line-cap":"round"}});
+       addMurciaLayer({id:layerIds[0],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#ff4fa3","line-width":58,"line-blur":30,"line-opacity":0.58,"line-join":"round","line-cap":"round"}});
+       addMurciaLayer({id:layerIds[1],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#865bff","line-width":40,"line-blur":21,"line-opacity":0.52,"line-join":"round","line-cap":"round"}});
+       addMurciaLayer({id:layerIds[2],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#35d9e8","line-width":24,"line-blur":14,"line-opacity":0.46,"line-join":"round","line-cap":"round"}});
        addMurciaLayer({id:layerIds[3],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#fff0a8","line-width":0.8,"line-blur":8,"line-opacity":0.10,"line-join":"round","line-cap":"round"}});
        addMurciaLayer({id:layerIds[4],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.24}});
        addMurciaLayer({id:layerIds[5],type:"fill",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-color":"#d9d0c4","fill-outline-color":"#c7b9a8","fill-opacity":1}});
