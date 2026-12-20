@@ -320,6 +320,7 @@ export default function FestMap({
   const pickMarker = useRef<any>(null);
   const carpaControlMarkers = useRef<any[]>([]);
   const carpaMurciaControlMarkers = useRef<any[]>([]);
+  const treeMarkers = useRef<any[]>([]);
   const pickRef = useRef(onPick);
   pickRef.current = onPick;
   // El mapa se crea una sola vez; mantener el modo de edición en un ref
@@ -421,6 +422,43 @@ export default function FestMap({
         instance.on("click", "penyera-trees-symbols", (event: any) => { event.preventDefault?.(); showMapFeaturePopup(event, "tree"); });
         instance.on("mouseenter", "penyera-trees-symbols", () => { instance.getCanvas().style.cursor = "pointer"; });
         instance.on("mouseleave", "penyera-trees-symbols", () => { instance.getCanvas().style.cursor = ""; });
+
+        // Los árboles del editor se representan también como marcadores DOM
+        // independientes: no dependen de sprites ni de capas de símbolos.
+        fetch("/api/map-features", { cache: "no-store", credentials: "same-origin" })
+          .then((response) => { if (!response.ok) throw new Error("No se pudieron recuperar los árboles guardados."); return response.json(); })
+          .then((collection) => {
+            if (cancelled || !Array.isArray(collection?.features)) return;
+            treeMarkers.current.forEach((marker) => marker.remove());
+            treeMarkers.current = [];
+            const treeKinds: Record<string, { glyph: string; label: string }> = {
+              pino: { glyph: "🌲", label: "Pino" }, palmera: { glyph: "🌴", label: "Palmera" },
+              frondoso: { glyph: "🌳", label: "Árbol frondoso" }, cipres: { glyph: "🌲", label: "Ciprés" },
+              arbol: { glyph: "🌳", label: "Árbol" },
+            };
+            collection.features.forEach((feature: any) => {
+              const kind = String(feature?.properties?.tipo || "").toLowerCase();
+              const tree = treeKinds[kind], coordinates = feature?.geometry?.coordinates;
+              if (!tree || feature?.geometry?.type !== "Point" || !Array.isArray(coordinates) ||
+                  !Number.isFinite(Number(coordinates[0])) || !Number.isFinite(Number(coordinates[1]))) return;
+              const lng = Number(coordinates[0]), lat = Number(coordinates[1]);
+              if (lng < -0.12 || lng > -0.08 || lat < 38.56 || lat > 38.60) return;
+              const properties = feature.properties || {}, name = String(properties.nombre || tree.label);
+              const markerElement = document.createElement("button");
+              markerElement.type = "button"; markerElement.className = "fest-tree-map-marker";
+              markerElement.setAttribute("aria-label", name); markerElement.title = name; markerElement.textContent = tree.glyph;
+              markerElement.style.cssText = "width:38px;height:38px;display:flex;align-items:center;justify-content:center;border:2px solid #fffdf7;border-radius:50%;background:#286b48;box-shadow:0 3px 10px rgba(15,45,30,.38);font-size:23px;line-height:1;cursor:pointer;padding:0;";
+              markerElement.addEventListener("click", (event) => {
+                event.preventDefault(); event.stopPropagation();
+                const description = String(properties.descripcion || properties.especie || tree.label);
+                const html = '<article style="min-width:170px;padding:13px 15px;border-radius:17px;background:#fff;color:#173f52;font-family:inherit;"><div style="font-size:9px;font-weight:850;letter-spacing:.14em;text-transform:uppercase;color:#64806c;">Arbolado urbano</div><div style="margin-top:4px;font-size:17px;font-weight:900;">' + esc(name) + '</div><p style="margin:6px 0 0;color:#52666b;font-size:12px;line-height:1.45;">' + esc(description) + '</p></article>';
+                new api.Popup({ offset: 23, closeButton: true, maxWidth: "270px", className: "fest-carpa-popup" }).setLngLat([lng, lat]).setHTML(html).addTo(instance);
+              });
+              const marker = new api.Marker({ element: markerElement, anchor: "center" }).setLngLat([lng, lat]).addTo(instance);
+              treeMarkers.current.push(marker);
+            });
+          })
+          .catch((error) => console.warn("[map trees] No se pudieron representar los árboles guardados:", error));
       });
       instance.on("click", (event: any) => {
         // En modo edición, los clics sobre marcadores o cubiertas son
