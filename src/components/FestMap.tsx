@@ -67,6 +67,7 @@ function addOfficialCv05Layers(map: any) {
   add("penyera-cv05-water", "water-areas-classified.geojson");
   add("penyera-cv05-sports", "sports-facilities.geojson");
   add("penyera-cv05-parking", "parking.geojson");
+  add("penyera-manual-trees", "trees-manual.geojson");
 
   const addLayer = (layer: any, before?: string) => {
     if (!map.getLayer(layer.id)) map.addLayer(layer, before);
@@ -113,6 +114,16 @@ function addOfficialCv05Layers(map: any) {
   addLayer({ id: "penyera-parking-labels", type: "symbol", source: "penyera-cv05-parking",
     layout: { visibility: "none", "text-field": ["coalesce", ["get", "nombre"], "Aparcamiento"], "text-size": 10, "text-font": ["Open Sans Semibold"], "text-anchor": "center", "text-allow-overlap": false },
     paint: { "text-color": "#173f52", "text-halo-color": "#fffdf7", "text-halo-width": 2 } });
+
+  // Árboles añadidos manualmente desde QGIS: símbolo cenital con copa, luz y tronco.
+  addLayer({ id: "penyera-trees-shadow", type: "circle", source: "penyera-manual-trees",
+    paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 15, 5, 18, 10], "circle-color": "#244d35", "circle-opacity": 0.28, "circle-translate": [1.5, 2.5], "circle-blur": 0.25 } });
+  addLayer({ id: "penyera-trees-canopy", type: "circle", source: "penyera-manual-trees",
+    paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 15, 5.5, 18, 11], "circle-color": ["match", ["get", "tipo"], "palmera", "#579b70", "pino", "#286b48", "#78a96c"], "circle-stroke-color": "#f4f3df", "circle-stroke-width": 1.4, "circle-opacity": 0.98 } });
+  addLayer({ id: "penyera-trees-highlight", type: "circle", source: "penyera-manual-trees",
+    paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 15, 2.6, 18, 5.2], "circle-color": "#b6d59a", "circle-opacity": 0.82, "circle-translate": [-1.8, -1.8] } });
+  addLayer({ id: "penyera-trees-trunk", type: "circle", source: "penyera-manual-trees",
+    paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 15, 1, 18, 1.8], "circle-color": "#74563a", "circle-stroke-color": "#f4f3df", "circle-stroke-width": 0.5 } });
 }
 
 function addOfficialStreetLabels(map: any) {
@@ -294,6 +305,34 @@ export default function FestMap({
         catch (error) { console.warn("No se pudieron cargar algunas capas cartográficas locales.", error); }
         try { addOfficialStreetLabels(instance); }
         catch (error) { console.warn("No se pudieron cargar las etiquetas de calles.", error); }
+        // Los polígonos de aparcamiento y los árboles son objetos interactivos del mapa.
+        const showMapFeaturePopup = (event: any, kind: "parking" | "tree") => {
+          const feature = event.features?.[0];
+          if (!feature) return;
+          const p = feature.properties || {};
+          const title = String(p.nombre || p.name || (kind === "parking" ? "Aparcamiento" : "Árbol"));
+          const subtitle = kind === "parking" ? "Aparcamiento" : String(p.especie || p.tipo || "Árbol urbano");
+          const description = String(p.descripcion || p.detalle || (kind === "parking" ? "Zona destinada al estacionamiento." : "Elemento de arbolado urbano."));
+          const extra = kind === "parking"
+            ? [p.plazas ? `<div style="margin-top:8px;padding:8px 10px;border-radius:11px;background:#f2f6f3;font-size:11px;color:#40575e;"><strong>Plazas:</strong> ${esc(String(p.plazas))}</div>` : "", p.tipo ? `<div style="margin-top:6px;font-size:11px;color:#52666b;"><strong>Tipo:</strong> ${esc(String(p.tipo))}</div>` : ""].join("")
+            : (p.tipo ? `<div style="margin-top:6px;font-size:11px;color:#52666b;"><strong>Tipo:</strong> ${esc(String(p.tipo))}</div>` : "");
+          const html = `<article style="width:100%;overflow:hidden;border-radius:21px;background:#fff;color:#173f52;font-family:inherit;"><header style="padding:16px 48px 14px 16px;background:linear-gradient(125deg,#173f52 0%,#285d68 72%,#527b72 140%);color:#fff;"><div style="font-size:9px;font-weight:850;letter-spacing:.16em;text-transform:uppercase;color:#ffffffb8;">${esc(subtitle)}</div><div style="margin-top:5px;font-size:19px;font-weight:900;line-height:1.12;">${esc(title)}</div></header><div style="padding:13px 14px 14px;"><p style="margin:0;color:#52666b;font-size:12px;line-height:1.5;">${esc(description)}</p>${extra}</div></article>`;
+          const popup = new api.Popup({ offset: 16, closeButton: true, maxWidth: "310px", className: "fest-carpa-popup" }).setLngLat(event.lngLat).setHTML(html).addTo(instance);
+          popup.on("open", () => {
+            const root = popup.getElement() as HTMLElement | null;
+            const box = root?.querySelector(".maplibregl-popup-content") as HTMLElement | null;
+            if (box) { box.style.padding = "0"; box.style.borderRadius = "23px"; box.style.background = "#fff"; box.style.overflow = "hidden"; box.style.boxShadow = "0 16px 42px rgba(20,45,54,.22)"; box.style.border = "0"; }
+            const tip = root?.querySelector(".maplibregl-popup-tip") as HTMLElement | null; if (tip) tip.style.display = "none";
+            const close = root?.querySelector(".maplibregl-popup-close-button") as HTMLButtonElement | null;
+            if (close) { close.style.top = "10px"; close.style.right = "10px"; close.style.width = "27px"; close.style.height = "27px"; close.style.borderRadius = "50%"; close.style.background = "rgba(255,255,255,.2)"; close.style.color = "#fff"; close.style.fontSize = "20px"; }
+          });
+        };
+        instance.on("click", "penyera-parking-fill", (event: any) => { event.preventDefault?.(); showMapFeaturePopup(event, "parking"); });
+        instance.on("mouseenter", "penyera-parking-fill", () => { instance.getCanvas().style.cursor = "pointer"; });
+        instance.on("mouseleave", "penyera-parking-fill", () => { instance.getCanvas().style.cursor = ""; });
+        instance.on("click", "penyera-trees-canopy", (event: any) => { event.preventDefault?.(); showMapFeaturePopup(event, "tree"); });
+        instance.on("mouseenter", "penyera-trees-canopy", () => { instance.getCanvas().style.cursor = "pointer"; });
+        instance.on("mouseleave", "penyera-trees-canopy", () => { instance.getCanvas().style.cursor = ""; });
       });
       instance.on("click", (event: any) => {
         // En modo edición, los clics sobre marcadores o cubiertas son
