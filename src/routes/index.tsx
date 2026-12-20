@@ -2,6 +2,7 @@ import { createFileRoute, ClientOnly } from "@tanstack/react-router";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { edicion, lugares as lugaresFijos, ui, type Categoria, type Lugar } from "@/content/fiestas";
 import { supabase } from "@/integrations/supabase/client";
+import heroFiestas from "@/assets/hero-fiestas.jpg";
 import {PenyaAwardsSection,type PenyaAward,mergeSeededPenyaAwards,penyaAwardBelongsTo} from "@/components/PenyaAwards";
 import CopyrightFooter from "@/components/CopyrightFooter";
 import WhatsNewAnnouncement from "@/components/WhatsNewAnnouncement";
@@ -21,6 +22,25 @@ const videoCover=(url?:string)=>{if(!url)return "";const match=url.match(/(?:you
 function safeLocalStorageGet(key: string): string | null {
   try { return typeof window === "undefined" ? null : window.localStorage.getItem(key); }
   catch { return null; }
+}
+
+function resolvePenyaMediaUrl(value: unknown): string {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "";
+  if (/^(https?:|data:|blob:)/i.test(raw) || raw.startsWith("/")) return raw;
+  const path = raw.replace(/^\/+/, "");
+  if (/^(penyes|eventos|actuaciones|noticias|site)\//i.test(path)) {
+    return "/media/" + path.split("/").map(encodeURIComponent).join("/");
+  }
+  return supabase.storage.from("penyes").getPublicUrl(path).data.publicUrl;
+}
+
+function resolveSiteMediaUrl(value: unknown): string {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "";
+  if (/^https?:\/\//i.test(raw) || raw.startsWith("/")) return raw;
+  const path = raw.replace(/^\/+/, "");
+  return /^site\//i.test(path) ? "/media/" + path.split("/").map(encodeURIComponent).join("/") : "";
 }
 
 const FestMap = lazy(() => import("@/components/FestMap"));
@@ -480,7 +500,7 @@ function Home() {
   const [siteContent, setSiteContent] = useState<Record<string,string>>({});
   const penyaCardSettings = useMemo(()=>{try{const parsed=JSON.parse(siteContent["penyas_cards_json"]||"{}");return parsed&&typeof parsed==="object"?parsed as Record<string,{color?:string;logo_url?:string;title?:string;description?:string;logo_scale?:number;logo_x?:number;logo_y?:number}>:{ };}catch{return {}; }},[siteContent]);
   const penyaProfileLogoSettings = useMemo(()=>{try{const parsed=JSON.parse(siteContent["penyes_logos_ficha_json"]||"{}");return parsed&&typeof parsed==="object"?parsed as Record<string,{zoom?:number;x?:number;y?:number}>:{ };}catch{return {}; }},[siteContent]);
-  const [heroImage, setHeroImage] = useState("");
+  const [heroImage, setHeroImage] = useState(heroFiestas);
   const [form, setForm] = useState(false);
   const [shareReminder, setShareReminder] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -1129,34 +1149,17 @@ function Home() {
       setMapPoints(cleanPoints);
       try { localStorage.setItem("festalfas-map-points-cache", JSON.stringify(cleanPoints)); } catch { /* Caché opcional. */ }
     } catch { setMapPoints([]); }
-    if (content["hero_image_path"]) {
-      const heroPath = content["hero_image_path"].trim();
-      // Las rutas relativas antiguas apuntaban al bucket Supabase "penyes",
-      // que ya no contiene archivos. No construir una URL ficticia: usar la
-      // portada local importada (heroFiestas) como respaldo fiable.
-      const heroUrl = heroPath.startsWith("http://") || heroPath.startsWith("https://") || heroPath.startsWith("/")
-        ? heroPath
-        : "";
-      setHeroImage(heroUrl);
-      try {
-        if (heroUrl) localStorage.setItem("festalfas-hero-image", heroUrl);
-        else localStorage.removeItem("festalfas-hero-image");
-      } catch { /* La portada local sigue disponible aunque no haya caché. */ }
-    } else {
-      setHeroImage("");
-      try { localStorage.removeItem("festalfas-hero-image"); } catch { /* Sin caché local. */ }
-    }
+    const configuredHero = resolveSiteMediaUrl(content["hero_image_path"]);
+    // La portada guardada tiene prioridad; si su URL antigua o actual falla,
+    // el componente vuelve a la imagen local sin dejar la cabecera vacía.
+    setHeroImage(configuredHero || heroFiestas);
     // Normaliza primero las filas existentes. Nunca se sustituyen ni se editan:
     // el catálogo histórico solo añade nombres que no estén ya registrados.
     const penyesExistentes = (data ?? [])
       .filter((p:any) => p && p.id != null && String(p.nombre ?? "").trim().length > 0 && (!p.estado || p.estado === "aprobada"))
       .map((p:any) => {
         const fotoUrl = typeof p.foto_url === "string" ? p.foto_url.trim() : "";
-        const foto = fotoUrl
-          ? fotoUrl.startsWith("http://") || fotoUrl.startsWith("https://") || fotoUrl.startsWith("/")
-            ? fotoUrl
-            : supabase.storage.from("penyes").getPublicUrl(fotoUrl).data.publicUrl
-          : "";
+        const foto = resolvePenyaMediaUrl(fotoUrl);
         const catalogoOriginal=catalogoPenyesHistorico.find((item)=>claveCatalogoPenya(item.nombre)===claveCatalogoPenya(p.nombre));const memberCount=Object.prototype.hasOwnProperty.call(memberCountSettings,String(p.id))?memberCountSettings[String(p.id)]:p.miembros_actuales??null;return { ...p, id: String(p.id), nombre: String(p.nombre).trim(), foto, direccion: p.direccion ?? "", tipo_musica: p.tipo_musica ?? "Variada", instagram: p.instagram ?? "", informacion: p.informacion ?? "", miembros_actuales: memberCount, asociada: catalogoOriginal?.asociada ?? true, color: catalogoOriginal?.color };
       });
     const nombresExistentes = new Set(penyesExistentes.map((p:any) => claveCatalogoPenya(p.nombre)));
@@ -1192,7 +1195,10 @@ function Home() {
         const payload = await response.json() as { site_content?: Array<{ clave: string; valor: string }> };
         if (Array.isArray(payload.site_content)) {
           const latest = Object.fromEntries(payload.site_content.map((row) => [row.clave, row.valor]));
-          setSiteContent((current) => ({ ...current, ...latest }));
+          setSiteContent((current) => {
+            const changed = Object.keys(latest).some((key) => current[key] !== latest[key]);
+            return changed ? { ...current, ...latest } : current;
+          });
         }
       } catch {
         // La última configuración válida se mantiene si falla la sincronización.
@@ -1203,10 +1209,9 @@ function Home() {
     const refreshWhenVisible = () => {
       if (document.visibilityState === "visible") {
         void cargar();
-        void refreshMapSettings();
       }
     };
-    const interval = window.setInterval(() => { void refreshMapSettings(); }, 10000);
+    const interval = window.setInterval(() => { void refreshMapSettings(); }, 30000);
     window.addEventListener("focus", refreshWhenVisible);
     document.addEventListener("visibilitychange", refreshWhenVisible);
     return () => {
@@ -1622,7 +1627,7 @@ function Home() {
       {fotoAmpliada!==null&&noticiaImagenes[fotoAmpliada]&&<div role="dialog" aria-modal="true" aria-label="Fotografía ampliada" className="fixed inset-0 z-[7000] festalfas-modal-backdrop flex items-center justify-center p-3 animate-in fade-in duration-200" onClick={()=>setFotoAmpliada(null)}><button type="button" onClick={()=>setFotoAmpliada(null)} aria-label="Cerrar fotografía" className="absolute right-4 top-4 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-3xl text-white transition hover:rotate-90 hover:bg-white/25">×</button><button type="button" aria-label="Fotografía anterior" onClick={e=>{e.stopPropagation();setFotoAmpliada((fotoAmpliada-1+noticiaImagenes.length)%noticiaImagenes.length);}} className="absolute left-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-3xl text-white transition hover:scale-110 hover:bg-white/25 sm:left-5">‹</button><div className="flex max-h-full max-w-full flex-col items-center gap-3" onClick={e=>e.stopPropagation()}><img src={noticiaImagenes[fotoAmpliada]} alt={noticiaSeleccionada?.titulo+" · foto "+(fotoAmpliada+1)} style={{width:"min(96vw, 1800px)",height:"min(86svh, 1200px)"}} width={1800} height={1200} loading="eager" fetchPriority="high" decoding="async" draggable={false} className="max-h-[86svh] max-w-[96vw] rounded-lg object-contain shadow-2xl animate-in zoom-in-95 duration-300"/><div className="flex items-center gap-3 text-sm font-semibold text-white"><span>{fotoAmpliada+1} / {noticiaImagenes.length}</span><a href={noticiaImagenes[fotoAmpliada]} download target="_blank" rel="noopener noreferrer" onClick={e=>e.stopPropagation()} className="rounded-full border border-white/30 bg-white/15 px-4 py-2 transition hover:scale-105 hover:bg-white/25">↓ Descargar foto</a></div></div><button type="button" aria-label="Fotografía siguiente" onClick={e=>{e.stopPropagation();setFotoAmpliada((fotoAmpliada+1)%noticiaImagenes.length);}} className="absolute right-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-3xl text-white transition hover:scale-110 hover:bg-white/25 sm:right-5">›</button></div>}
       {currentPage==="home" && <>
       <section className="home-hero relative left-1/2 flex min-h-[100svh] w-screen max-w-none -translate-x-1/2 items-end overflow-hidden">
-        {heroImage && <img src={heroImage} onError={() => setHeroImage("")} alt="Portada de las fiestas de l'Alfàs del Pi" width={1920} height={1280} loading="eager" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-300" style={{transform:"scale("+(Number(siteContent["hero_image_scale"]||100)/100)+")"}} />}
+        {heroImage && <img src={heroImage} onError={(event) => { if (event.currentTarget.src !== heroFiestas) setHeroImage(heroFiestas); }} alt="Portada de las fiestas de l'Alfàs del Pi" width={1920} height={1280} loading="eager" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-300" style={{transform:"scale("+(Number(siteContent["hero_image_scale"]||100)/100)+")"}} />}
         <div className="absolute inset-0 bg-gradient-to-t from-brown/90 via-brown/20 to-transparent" />
         <div className="relative mx-auto w-full max-w-[min(96vw,1600px)] px-4 pb-9 sm:px-5 sm:pb-16">
           <div className="rise relative mb-4 aspect-[988/232] w-full max-w-[min(100%,880px)] min-w-0">
