@@ -1558,23 +1558,21 @@ html, body, #root { min-width:0; max-width:100%; }
 .welcome-gate-register:focus-visible{outline:3px solid rgba(17,17,17,.24);outline-offset:3px;}
 
 
-/* Popups del mapa: superficie continua, redondeada y sin marco rectangular del motor. */
-.maplibregl-popup.fest-carpa-popup,
+/* Popups de recintos: tarjeta opaca y redondeada, sin marco ni punta cuadrada. */
 .maplibregl-popup.fest-carpa-popup {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
 }
 .maplibregl-popup.fest-carpa-popup .maplibregl-popup-content {
+  box-sizing: border-box !important;
+  padding: 0 !important;
+  overflow: hidden !important;
   border: 0 !important;
   outline: 0 !important;
   border-radius: 25px !important;
-  background: #ffffff !important;
+  background: #fff !important;
   color: #173f52 !important;
-}
-.maplibregl-popup.fest-carpa-popup .maplibregl-popup-content {
-  padding: 0 !important;
-  overflow: hidden !important;
   box-shadow: 0 14px 42px rgba(20,45,54,.22), 0 3px 10px rgba(20,45,54,.10) !important;
 }
 .maplibregl-popup.fest-carpa-popup .maplibregl-popup-tip { display: none !important; }
