@@ -357,7 +357,7 @@ export default function FestMap({
         try { applyFestAlfasCartography(instance); }
         catch (error) { console.warn("No se pudieron aplicar algunos estilos del mapa; se mantienen los marcadores.", error); }
         fetch("/api/map-features", { cache: "no-store" }).then((response) => response.ok ? response.json() : null).then((collection) => {
-          if (!collection?.features?.some((feature: any) => feature?.properties?.origen === "qgis")) return;
+          if (!collection?.managed) return;
           ["penyera-cv05-cultivated-fill","penyera-cv05-water-fill","penyera-cv05-green-shadow","penyera-cv05-green-fill","penyera-cv05-buildings-shadow","penyera-cv05-buildings-fill","penyera-sports-fill","penyera-sports-outline","penyera-sports-labels","penyera-parking-shadow","penyera-parking-fill","penyera-parking-outline","penyera-parking-labels","penyera-trees-symbols"].forEach((id) => {
             if (instance.getLayer(id)) instance.setLayoutProperty(id, "visibility", "none");
           });
