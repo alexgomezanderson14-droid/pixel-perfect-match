@@ -346,7 +346,7 @@ export default function FestMap({
         // Encuadre acotado al núcleo urbano de l'Alfàs del Pi.
         // Límite geográfico recuperado: permite recorrer todo l'Alfàs y l'Albir,
         // pero impide desplazar la cámara fuera del área útil del mapa.
-        maxBounds: [[-0.125, 38.558], [-0.074, 38.600]],
+        maxBounds: [[-0.116, 38.568], [-0.085, 38.592]],
         maxBoundsViscosity: 1.0,
         pitch: 0,
         bearing: 0,
