@@ -468,13 +468,17 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
       const isAdmin = Boolean(await getAdminSessionEmail(request, env));
       const body = await request.json() as { penya_id?: unknown; penya?: Record<string, unknown>; settings?: Record<string, unknown> };
       const penyaId = String(body.penya_id ?? "");
-      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(penyaId)) {
+      const validUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(penyaId);
+      if ((!isAdmin && !validUuid) || (isAdmin && !/^[a-zA-Z0-9_-]{1,120}$/.test(penyaId))) {
         return jsonResponse({ error: "La peña seleccionada no es válida." }, 400);
       }
       if (!isAdmin) {
         const user = await getAuthenticatedSupabaseUser(request, env);
         if (!user) return jsonResponse({ error: "Inicia sesión para editar tu peña." }, 401);
-        const supabaseUrl = env.SUPABASE_URL || env.VITE_SUPABASE_URL || "";
+        const supabaseUrl = env.SUPABASE_URL || env.VITE_SUPABASE_URL || (() => {
+          const payloadPart = (request.headers.get("authorization") ?? "").slice(7).split(".")[1] || "";
+          try { const normalized = payloadPart.replace(/-/g, "+").replace(/_/g, "/"); const payload = JSON.parse(atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "="))) as { iss?: string }; return String(payload.iss || "").replace(/\/auth\/v1\/?$/i, ""); } catch { return ""; }
+        })();
         const publishableKey = env.SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_PUBLISHABLE_KEY || request.headers.get("apikey") || "";
         if (!supabaseUrl || !publishableKey) return jsonResponse({ error: "No se puede comprobar la pertenencia a la peña en este momento." }, 503);
         const membershipUrl = new URL(supabaseUrl.replace(/\/$/, "") + "/rest/v1/penya_miembros");
@@ -504,11 +508,16 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
       if (memberCount !== null && (!Number.isInteger(memberCount) || memberCount < 0 || memberCount > 999999)) return jsonResponse({ error: "El número de miembros no es válido." }, 400);
       if (fotoUrl && (fotoUrl.length > 2048 || !(/^(https?:\/\/|\/media\/)/i.test(fotoUrl)))) return jsonResponse({ error: "La dirección de la fotografía no es válida." }, 400);
       const existing = await env.DB.prepare("SELECT id,estado FROM penyes WHERE id=? LIMIT 1").bind(penyaId).first<{ id: string; estado: string }>();
-      if (!existing) return jsonResponse({ error: "No se ha encontrado la ficha de esta peña en Cloudflare." }, 404);
+      if (!existing && !isAdmin) return jsonResponse({ error: "No se ha encontrado la ficha de esta peña en Cloudflare." }, 404);
       if (isAdmin) {
         const estado = ["aprobada", "pendiente", "rechazada"].includes(String(penya.estado)) ? String(penya.estado) : "aprobada";
-        await env.DB.prepare("UPDATE penyes SET nombre=?,direccion=?,lat=?,lng=?,foto_url=?,tipo_musica=?,informacion=?,estado=?,instagram=?,tiene_evento=?,miembros_actuales=? WHERE id=?")
-          .bind(nombre, direccion || null, lat, lng, fotoUrl, tipoMusica || "Variada", informacion, estado, instagram, tieneEvento, memberCount, penyaId).run();
+        if (!existing) {
+          await env.DB.prepare("INSERT INTO penyes (id,nombre,direccion,lat,lng,foto_url,tipo_musica,informacion,estado,instagram,tiene_evento,miembros_actuales) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
+            .bind(penyaId, nombre, direccion || null, lat, lng, fotoUrl, tipoMusica || "Variada", informacion, estado, instagram, tieneEvento, memberCount).run();
+        } else {
+          await env.DB.prepare("UPDATE penyes SET nombre=?,direccion=?,lat=?,lng=?,foto_url=?,tipo_musica=?,informacion=?,estado=?,instagram=?,tiene_evento=?,miembros_actuales=? WHERE id=?")
+            .bind(nombre, direccion || null, lat, lng, fotoUrl, tipoMusica || "Variada", informacion, estado, instagram, tieneEvento, memberCount, penyaId).run();
+        }
       } else {
         await env.DB.prepare("UPDATE penyes SET nombre=?,direccion=?,lat=?,lng=?,foto_url=?,tipo_musica=?,informacion=?,instagram=?,tiene_evento=?,miembros_actuales=? WHERE id=?")
           .bind(nombre, direccion || null, lat, lng, fotoUrl, tipoMusica || "Variada", informacion, instagram, tieneEvento, memberCount, penyaId).run();
