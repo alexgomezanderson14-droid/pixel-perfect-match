@@ -507,12 +507,31 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
       }
       const types = ["pino","palmera","frondoso","cipres","servicio","parking","zona_verde","edificio","deportivo","agua","cultivo","arbol"];
       for (const type of types) {
-        const value = JSON.stringify({ type: "FeatureCollection", features: byType.get(type) ?? [] });
-        if (value.length > 1_800_000) return jsonResponse({ error: "La capa «"+type+"» ocupa demasiado para guardarse de una sola vez. Divide esa capa o simplifica sus geometrías en QGIS." }, 413);
-        const layerKey = "mapa_capa_" + type;
-        await env.DB.prepare("INSERT INTO site_content (clave,valor,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor,updated_at=CURRENT_TIMESTAMP").bind(layerKey, value).run();
-        const saved = await env.DB.prepare("SELECT valor FROM site_content WHERE clave=? LIMIT 1").bind(layerKey).first<{valor:string}>();
-        if (!saved || saved.valor !== value) return jsonResponse({ error: "Cloudflare no ha confirmado el guardado de la capa «"+type+"»." }, 503);
+        const sourceFeatures = byType.get(type) ?? [];
+        const chunks: typeof collection.features[] = [];
+        let current: typeof collection.features = [];
+        for (const feature of sourceFeatures) {
+          const candidate = [...current, feature];
+          const candidateSize = JSON.stringify({ type: "FeatureCollection", features: candidate }).length;
+          if (candidateSize > 1_600_000 && current.length) {
+            chunks.push(current);
+            current = [feature];
+          } else {
+            current = candidate;
+          }
+          if (JSON.stringify({ type: "FeatureCollection", features: current }).length > 1_600_000) {
+            return jsonResponse({ error: "Un elemento de la capa «"+type+"» ocupa demasiado para guardarse. Simplifica esa geometría en QGIS." }, 413);
+          }
+        }
+        if (current.length) chunks.push(current);
+        await env.DB.prepare("DELETE FROM site_content WHERE clave LIKE ?").bind("mapa_capa_" + type + "_%").run();
+        for (let index = 0; index < chunks.length; index++) {
+          const layerKey = "mapa_capa_" + type + "_" + String(index).padStart(3, "0");
+          const value = JSON.stringify({ type: "FeatureCollection", features: chunks[index] });
+          await env.DB.prepare("INSERT INTO site_content (clave,valor,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor,updated_at=CURRENT_TIMESTAMP").bind(layerKey, value).run();
+          const saved = await env.DB.prepare("SELECT valor FROM site_content WHERE clave=? LIMIT 1").bind(layerKey).first<{valor:string}>();
+          if (!saved || saved.valor !== value) return jsonResponse({ error: "Cloudflare no ha confirmado el guardado de la capa «"+type+"»." }, 503);
+        }
       }
       return jsonResponse({ ok: true, verified: true, count: collection.features.length });
     } catch (error) {
