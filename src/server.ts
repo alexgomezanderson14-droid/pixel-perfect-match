@@ -432,7 +432,9 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
     if (request.method !== "POST") return jsonResponse({ error: "Método no permitido." }, 405);
     if (request.headers.get("origin") !== url.origin) return jsonResponse({ error: "Solicitud no permitida." }, 403);
     const restoreKey = request.headers.get("x-festalfas-restore-key") || "";
-    if (!env.FESTALFAS_ADMIN_PASSWORD || !restoreKey || !(await equalSecret(restoreKey, env.FESTALFAS_ADMIN_PASSWORD))) return jsonResponse({ error: "Se requiere autorización de administrador." }, 401);
+    if (!env.FESTALFAS_ADMIN_PASSWORD) return jsonResponse({ error: "worker_admin_secret_missing" }, 503);
+    if (!restoreKey) return jsonResponse({ error: "restore_header_missing" }, 401);
+    if (!(await equalSecret(restoreKey, env.FESTALFAS_ADMIN_PASSWORD))) return jsonResponse({ error: "restore_key_mismatch" }, 403);
     if (!env.DB) return jsonResponse({ error: "La base de datos D1 no está disponible." }, 503);
     const sql = await request.text();
     if (sql.length > 200_000 || !sql.startsWith("-- One-time recovery of the original public peña catalogue")) {
