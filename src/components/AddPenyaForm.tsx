@@ -1,8 +1,7 @@
 import { lazy, Suspense, useState } from "react";
 import { ClientOnly } from "@tanstack/react-router";
 import { z } from "zod";
-import { supabase } from "@/integrations/supabase/client";
-import { uploadPublicPhoto } from "@/lib/public-upload.functions";
+import { uploadMediaFile } from "@/lib/media-upload";
 
 const FestMap = lazy(() => import("@/components/FestMap"));
 
@@ -67,7 +66,7 @@ export default function AddPenyaForm({ onClose, onSaved, autoApprove = false, in
     setError("");
     const v = schema.safeParse({ nombre, direccion, tipo_musica: tipoMusica, instagram });
     if (!v.success) return setError(v.error.issues[0]?.message ?? "Revisa los datos.");
-    if (pos && (pos.lat < 38.4 || pos.lat > 38.8 || pos.lng < -0.3 || pos.lng > 0.1)) {
+    if (pos && (pos.lat < 38.52 || pos.lat > 38.62 || pos.lng < -0.15 || pos.lng > -0.02)) {
       return setError("La ubicación seleccionada parece estar fuera de l’Alfàs del Pi. Acércate al municipio en el mapa y vuelve a marcarla.");
     }
     if (foto && !TIPOS.includes(foto.type)) return setError("La foto debe ser JPG, PNG o WEBP.");
@@ -76,24 +75,24 @@ export default function AddPenyaForm({ onClose, onSaved, autoApprove = false, in
     setBusy(true);
     try {
       let fotoPath: string | null = null;
-      if (foto) {
-        const fd = new FormData();
-        fd.append("file", foto);
-        fd.append("folder", "penyes");
-        fotoPath = (await uploadPublicPhoto({ data: fd })).url;
-      }
-
-      const { error: insertError } = await supabase.from("penyes").insert({
-        nombre: v.data.nombre,
-        direccion: v.data.direccion || null,
-        lat: pos?.lat ?? null,
-        lng: pos?.lng ?? null,
-        foto_url: fotoPath,
-        estado: autoApprove ? "aprobada" : "pendiente",
-        tipo_musica: v.data.tipo_musica || "Variada",
-        instagram: v.data.instagram.replace(/^@/, ""),
+      if (foto) fotoPath = (await uploadMediaFile(foto, "penyes", false)).url;
+      const response = await fetch("/api/penya-proposals", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          nombre: v.data.nombre,
+          direccion: v.data.direccion || null,
+          lat: pos?.lat ?? null,
+          lng: pos?.lng ?? null,
+          foto_url: fotoPath,
+          auto_approve: autoApprove,
+          tipo_musica: v.data.tipo_musica || "Variada",
+          instagram: v.data.instagram.replace(/^@/, ""),
+        }),
       });
-      if (insertError) throw new Error("No se pudo guardar la peña en la base de datos: " + insertError.message);
+      const result = await response.json().catch(() => null) as { error?: string } | null;
+      if (!response.ok) throw new Error(result?.error || "No se ha podido enviar la solicitud de la peña.");
       onSaved();
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo guardar la peña. Inténtalo de nuevo.");
