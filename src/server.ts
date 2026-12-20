@@ -427,7 +427,7 @@ async function ensureContentTables(db: D1Database): Promise<void> {
 }
 async function handleContentApi(request: Request, env: CloudflareEnv): Promise<Response | null> {
   const url = new URL(request.url);
-  if (!["/api/admin-data", "/api/events/proposals", "/api/admin-login", "/api/admin-session", "/api/admin-logout"].includes(url.pathname)) return null;
+  if (!["/api/admin-data", "/api/events/proposals", "/api/admin-login", "/api/admin-session", "/api/admin-logout", "/api/map-features"].includes(url.pathname)) return null;
   if (url.pathname === "/api/admin-session") {
     const email = await getAdminSessionEmail(request, env);
     return jsonResponse(email ? { authenticated: true, email } : { authenticated: false }, 200);
@@ -457,6 +457,56 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
   }
   if (!env.DB) return jsonResponse({ error: "La base de datos no está disponible." }, 503);
   await ensureContentTables(env.DB);
+  if (url.pathname === "/api/map-features") {
+    const key = "mapa_capas_json";
+    if (request.method === "GET") {
+      try {
+        const row = await env.DB.prepare("SELECT valor FROM site_content WHERE clave=? LIMIT 1").bind(key).first<{valor:string}>();
+        let data: unknown = { type: "FeatureCollection", features: [] };
+        if (row?.valor) {
+          const parsed = JSON.parse(row.valor);
+          if (parsed && parsed.type === "FeatureCollection" && Array.isArray(parsed.features)) data = parsed;
+        }
+        return jsonResponse(data);
+      } catch (error) {
+        console.error("[map features read]", error);
+        return jsonResponse({ error: "No se han podido cargar las capas editables." }, 500);
+      }
+    }
+    if (request.method !== "POST") return jsonResponse({ error: "Método no permitido." }, 405);
+    if (request.headers.get("origin") !== url.origin) return jsonResponse({ error: "Solicitud no permitida." }, 403);
+    if (!(await isAuthorizedAdminUpload(request, env))) return jsonResponse({ error: "Inicia sesión con la cuenta administradora." }, 401);
+    try {
+      const raw = await request.text();
+      if (raw.length > 5_000_000) return jsonResponse({ error: "El mapa editable supera el tamaño máximo de 5 MB." }, 413);
+      const collection = JSON.parse(raw) as { type?: string; features?: Array<{type?:string;id?:unknown;geometry?:{type?:string;coordinates?:unknown};properties?:Record<string,unknown>}> };
+      if (collection.type !== "FeatureCollection" || !Array.isArray(collection.features) || collection.features.length > 3000) return jsonResponse({ error: "La colección GeoJSON no es válida (máximo 3.000 elementos)." }, 400);
+      const allowedTypes = new Set(["arbol","pino","palmera","frondoso","cipres","parking","zona_verde","edificio","deportivo","agua","cultivo","servicio"]);
+      const inBounds = (coordinates: unknown): boolean => {
+        if (!Array.isArray(coordinates)) return false;
+        if (typeof coordinates[0] === "number" && typeof coordinates[1] === "number") {
+          const lng = coordinates[0], lat = coordinates[1];
+          return Number.isFinite(lng) && Number.isFinite(lat) && lng >= -0.12 && lng <= -0.08 && lat >= 38.56 && lat <= 38.60;
+        }
+        return coordinates.length > 0 && coordinates.every(inBounds);
+      };
+      for (const feature of collection.features) {
+        const geometry = feature?.geometry;
+        const properties = feature?.properties ?? {};
+        if (feature?.type !== "Feature" || !geometry || !["Point","LineString","Polygon","MultiPolygon"].includes(String(geometry.type)) || !inBounds(geometry.coordinates)) return jsonResponse({ error: "Hay un elemento con geometría o coordenadas fuera del municipio." }, 400);
+        if (!allowedTypes.has(String(properties.tipo ?? ""))) return jsonResponse({ error: "Hay un elemento con una categoría no permitida." }, 400);
+        if (String(properties.nombre ?? "").length > 120 || String(properties.descripcion ?? "").length > 500) return jsonResponse({ error: "El nombre o la descripción de un elemento es demasiado largo." }, 400);
+      }
+      const value = JSON.stringify(collection);
+      await env.DB.prepare("INSERT INTO site_content (clave,valor,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor,updated_at=CURRENT_TIMESTAMP").bind(key, value).run();
+      const saved = await env.DB.prepare("SELECT valor FROM site_content WHERE clave=? LIMIT 1").bind(key).first<{valor:string}>();
+      if (!saved || saved.valor !== value) return jsonResponse({ error: "Cloudflare no ha confirmado el guardado del mapa." }, 503);
+      return jsonResponse({ ok: true, verified: true, count: collection.features.length });
+    } catch (error) {
+      console.error("[map features write]", error);
+      return jsonResponse({ error: "No se han podido guardar las capas del mapa." }, 500);
+    }
+  }
   if (url.pathname === "/api/events/proposals") {
     if (request.method !== "POST") return jsonResponse({ error: "Método no permitido." }, 405);
     if (request.headers.get("origin") !== url.origin) return jsonResponse({ error: "Solicitud no permitida." }, 403);
