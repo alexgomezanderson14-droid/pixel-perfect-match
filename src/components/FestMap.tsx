@@ -68,6 +68,7 @@ function addOfficialCv05Layers(map: any) {
   add("penyera-cv05-sports", "sports-facilities.geojson");
   add("penyera-cv05-parking", "parking.geojson");
   add("penyera-manual-trees", "trees-manual.geojson");
+  add("penyera-cv05-tree-canopies", "trees.geojson");
   if (!map.getSource("penyera-admin-map-features")) {
     map.addSource("penyera-admin-map-features", { type: "geojson", data: "/api/map-features", tolerance: 0.1, buffer: 64 });
   }
@@ -84,6 +85,13 @@ function addOfficialCv05Layers(map: any) {
     paint: { "fill-color": "#607e5d", "fill-translate": [0, 2], "fill-translate-anchor": "viewport", "fill-opacity": 0.16 } }, beforeBuildings);
   addLayer({ id: "penyera-cv05-green-fill", type: "fill", source: "penyera-cv05-green",
     paint: { "fill-color": "#a9c99c", "fill-opacity": 0.88, "fill-outline-color": "#91b887" } }, beforeBuildings);
+
+  // Copas de árboles procedentes de la capa QGIS trees.geojson (polígonos).
+  // Son cartografía decorativa: no tienen eventos de clic ni fichas emergentes.
+  addLayer({ id: "penyera-cv05-tree-canopies-fill", type: "fill", source: "penyera-cv05-tree-canopies", minzoom: 15.2,
+    paint: { "fill-color": "#4f8a4c", "fill-opacity": 0.76, "fill-outline-color": "#2f6d43" } }, beforeBuildings);
+  addLayer({ id: "penyera-cv05-tree-canopies-outline", type: "line", source: "penyera-cv05-tree-canopies", minzoom: 15.2,
+    paint: { "line-color": "#2f6d43", "line-width": 0.8, "line-opacity": 0.62, "line-join": "round" } }, beforeBuildings);
 
   // Falsa profundidad 2D: sombra desplazada, cuerpo cálido y contorno fino.
   // Se elimina por completo la extrusión; las alturas estimadas no se dibujan.
@@ -164,18 +172,19 @@ function addOfficialCv05Layers(map: any) {
     if (!map.hasImage(imageId)) map.addImage(imageId, drawTreeIcon(kind), { pixelRatio: 2 });
   });
   addLayer({ id: "penyera-admin-map-tree-backup", type: "circle", source: "penyera-admin-map-features",
-    filter: ["in", ["get","tipo"], ["literal", ["pino","palmera","frondoso","cipres"]]],
+    filter: ["in", ["get","tipo"], ["literal", ["pino","palmera","palmnera","frondoso","cipres","arbol"]]],
     paint: { "circle-radius": 11, "circle-color": "#286b48", "circle-stroke-color": "#fffdf7", "circle-stroke-width": 2.5, "circle-opacity": 0.98 } });
   addLayer({ id: "penyera-admin-map-trees", type: "symbol", source: "penyera-admin-map-features",
-    filter: ["in", ["get","tipo"], ["literal", ["pino","palmera","frondoso","cipres"]]],
-    layout: { "icon-image": ["match", ["get","tipo"], "pino","penyera-tree-pino", "palmera","penyera-tree-palmera", "cipres","penyera-tree-cipres", "penyera-tree-frondoso"], "icon-size": 0.72, "icon-allow-overlap": true, "icon-ignore-placement": true, "text-field": ["get","nombre"], "text-size": 10, "text-offset": [0,1.2], "text-anchor": "top", "text-optional": true },
+    filter: ["in", ["get","tipo"], ["literal", ["pino","palmera","palmnera","frondoso","cipres","arbol"]]],
+    layout: { "icon-image": ["match", ["get","tipo"], "pino","penyera-tree-pino", "palmera","penyera-tree-palmera", "palmnera","penyera-tree-palmera", "arbol","penyera-tree-frondoso", "cipres","penyera-tree-cipres", "penyera-tree-frondoso"], "icon-size": 0.72, "icon-allow-overlap": true, "icon-ignore-placement": true, "text-field": ["get","nombre"], "text-size": 10, "text-offset": [0,1.2], "text-anchor": "top", "text-optional": true },
     paint: { "text-color": "#244653", "text-halo-color": "#fffdf7", "text-halo-width": 1.5 } });
 
   addLayer({ id: "penyera-manual-tree-backup", type: "circle", source: "penyera-manual-trees",
+    filter: ["in", ["get","tipo"], ["literal", ["pino","palmera","palmnera","frondoso","cipres","arbol"]]],
     paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 15, 7, 18, 13], "circle-color": "#286b48", "circle-stroke-color": "#fffdf7", "circle-stroke-width": 2.5, "circle-opacity": 1 } });
   addLayer({ id: "penyera-trees-symbols", type: "symbol", source: "penyera-manual-trees",
     layout: {
-      "icon-image": ["match", ["get", "tipo"], "palmera", "penyera-tree-palmera", "pino", "penyera-tree-pino", "cipres", "penyera-tree-cipres", "penyera-tree-frondoso"],
+      "icon-image": ["match", ["get", "tipo"], "palmera", "penyera-tree-palmera", "palmnera", "penyera-tree-palmera", "pino", "penyera-tree-pino", "cipres", "penyera-tree-cipres", "arbol", "penyera-tree-frondoso", "penyera-tree-frondoso"],
       "icon-size": ["interpolate", ["linear"], ["zoom"], 15, 0.82, 18, 1.12],
       "icon-allow-overlap": true, "icon-ignore-placement": true, "icon-optional": true
     }
@@ -232,25 +241,25 @@ function applyFestAlfasCartography(map: any) {
 // edificios locales y etiquetas por encima. Se mueve cada grupo al final
 // explícitamente para que el orden no dependa de la posición original del estilo.
 function restoreCarpaLayerOrder(map: any) {
-  const ids = (map.getStyle().layers || []).map((layer: any) => layer.id);
+  const layers = map.getStyle().layers || [];
+  const ids = layers.map((layer: any) => layer.id);
   const haloIds = ids.filter((id: string) => /^penyera-carpa-(?:.*-)?halo-/.test(id));
   const bodyIds = ids.filter((id: string) => /^penyera-carpa-/.test(id) && !haloIds.includes(id));
-  // Orden visual: cartografía base < edificios < halo < estructura de carpa < etiquetas.
-  // El halo queda pegado por debajo de la cubierta, pero siempre sobre el mapa.
+  // Orden: copas y terreno < edificios < halo luminoso < carpa < símbolos.
+  // Antes los edificios se movían al final y podían tapar por completo el halo.
+  ["penyera-cv05-tree-canopies-fill", "penyera-cv05-tree-canopies-outline"].forEach((id) => {
+    if (map.getLayer(id)) map.moveLayer(id);
+  });
   ["penyera-cv05-buildings-shadow", "penyera-cv05-buildings-fill"].forEach((id) => {
     if (map.getLayer(id)) map.moveLayer(id);
   });
   haloIds.forEach((id: string) => { if (map.getLayer(id)) map.moveLayer(id); });
   bodyIds.forEach((id: string) => { if (map.getLayer(id)) map.moveLayer(id); });
-  map.getStyle().layers.filter((layer: any) => layer.type === "symbol").forEach((layer: any) => {
+  layers.filter((layer: any) => layer.type === "symbol").forEach((layer: any) => {
     if (map.getLayer(layer.id)) map.moveLayer(layer.id);
   });
-  // Los árboles deben quedar sobre todas las capas (calles, etiquetas,
-  // aparcamientos y carpas), pero debajo de las huellas de edificios.
+  // Árboles puntuales: decoración, sin interacción.
   ["penyera-admin-map-tree-backup", "penyera-admin-map-trees", "penyera-manual-tree-backup", "penyera-trees-symbols"].forEach((id) => {
-    if (map.getLayer(id)) map.moveLayer(id);
-  });
-  ["penyera-cv05-buildings-shadow", "penyera-cv05-buildings-fill"].forEach((id) => {
     if (map.getLayer(id)) map.moveLayer(id);
   });
 }
@@ -320,7 +329,6 @@ export default function FestMap({
   const pickMarker = useRef<any>(null);
   const carpaControlMarkers = useRef<any[]>([]);
   const carpaMurciaControlMarkers = useRef<any[]>([]);
-  const treeMarkers = useRef<any[]>([]);
   const pickRef = useRef(onPick);
   pickRef.current = onPick;
   // El mapa se crea una sola vez; mantener el modo de edición en un ref
@@ -419,46 +427,6 @@ export default function FestMap({
         instance.on("click", "penyera-parking-labels", (event: any) => { event.preventDefault?.(); showMapFeaturePopup(event, "parking"); });
         instance.on("mouseenter", "penyera-parking-fill", () => { instance.getCanvas().style.cursor = "pointer"; });
         instance.on("mouseleave", "penyera-parking-fill", () => { instance.getCanvas().style.cursor = ""; });
-        instance.on("click", "penyera-trees-symbols", (event: any) => { event.preventDefault?.(); showMapFeaturePopup(event, "tree"); });
-        instance.on("mouseenter", "penyera-trees-symbols", () => { instance.getCanvas().style.cursor = "pointer"; });
-        instance.on("mouseleave", "penyera-trees-symbols", () => { instance.getCanvas().style.cursor = ""; });
-
-        // Los árboles del editor se representan también como marcadores DOM
-        // independientes: no dependen de sprites ni de capas de símbolos.
-        fetch("/api/map-features", { cache: "no-store", credentials: "same-origin" })
-          .then((response) => { if (!response.ok) throw new Error("No se pudieron recuperar los árboles guardados."); return response.json(); })
-          .then((collection) => {
-            if (cancelled || !Array.isArray(collection?.features)) return;
-            treeMarkers.current.forEach((marker) => marker.remove());
-            treeMarkers.current = [];
-            const treeKinds: Record<string, { glyph: string; label: string }> = {
-              pino: { glyph: "🌲", label: "Pino" }, palmera: { glyph: "🌴", label: "Palmera" },
-              frondoso: { glyph: "🌳", label: "Árbol frondoso" }, cipres: { glyph: "🌲", label: "Ciprés" },
-              arbol: { glyph: "🌳", label: "Árbol" },
-            };
-            collection.features.forEach((feature: any) => {
-              const kind = String(feature?.properties?.tipo || "").toLowerCase();
-              const tree = treeKinds[kind], coordinates = feature?.geometry?.coordinates;
-              if (!tree || feature?.geometry?.type !== "Point" || !Array.isArray(coordinates) ||
-                  !Number.isFinite(Number(coordinates[0])) || !Number.isFinite(Number(coordinates[1]))) return;
-              const lng = Number(coordinates[0]), lat = Number(coordinates[1]);
-              if (lng < -0.12 || lng > -0.08 || lat < 38.56 || lat > 38.60) return;
-              const properties = feature.properties || {}, name = String(properties.nombre || tree.label);
-              const markerElement = document.createElement("button");
-              markerElement.type = "button"; markerElement.className = "fest-tree-map-marker";
-              markerElement.setAttribute("aria-label", name); markerElement.title = name; markerElement.textContent = tree.glyph;
-              markerElement.style.cssText = "width:38px;height:38px;display:flex;align-items:center;justify-content:center;border:2px solid #fffdf7;border-radius:50%;background:#286b48;box-shadow:0 3px 10px rgba(15,45,30,.38);font-size:23px;line-height:1;cursor:pointer;padding:0;";
-              markerElement.addEventListener("click", (event) => {
-                event.preventDefault(); event.stopPropagation();
-                const description = String(properties.descripcion || properties.especie || tree.label);
-                const html = '<article style="min-width:170px;padding:13px 15px;border-radius:17px;background:#fff;color:#173f52;font-family:inherit;"><div style="font-size:9px;font-weight:850;letter-spacing:.14em;text-transform:uppercase;color:#64806c;">Arbolado urbano</div><div style="margin-top:4px;font-size:17px;font-weight:900;">' + esc(name) + '</div><p style="margin:6px 0 0;color:#52666b;font-size:12px;line-height:1.45;">' + esc(description) + '</p></article>';
-                new api.Popup({ offset: 23, closeButton: true, maxWidth: "270px", className: "fest-carpa-popup" }).setLngLat([lng, lat]).setHTML(html).addTo(instance);
-              });
-              const marker = new api.Marker({ element: markerElement, anchor: "center" }).setLngLat([lng, lat]).addTo(instance);
-              treeMarkers.current.push(marker);
-            });
-          })
-          .catch((error) => console.warn("[map trees] No se pudieron representar los árboles guardados:", error));
       });
       instance.on("click", (event: any) => {
         // En modo edición, los clics sobre marcadores o cubiertas son
@@ -488,7 +456,6 @@ export default function FestMap({
           "penyera-carpa-murcia-roof",
           "penyera-carpa-murcia-ridge",
           "penyera-parking-fill",
-          "penyera-trees-symbols",
         ].filter((id) => instance.getLayer(id));
         if (overlayLayers.length) {
           const hits = instance.queryRenderedFeatures(event.point, { layers: overlayLayers });
