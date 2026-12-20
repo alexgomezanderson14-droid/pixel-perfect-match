@@ -246,34 +246,9 @@ function isSocialCrawler(userAgent: string): boolean {
   return /facebookexternalhit|facebot|whatsapp|telegrambot|twitterbot|linkedinbot|slackbot|discordbot|pinterest|vkshare|skypeuripreview/i.test(userAgent);
 }
 
+// Los registros originales ya se recuperan desde el catálogo histórico migrado a D1.
+// Se desactiva la antigua semilla vacía que recreaba 26 peñas sin coordenadas ni logos.
 const ORIGINAL_PENYES: ReadonlyArray<readonly [string, string]> = [
-  ["3a4c9043-a2d4-48a7-a646-8ee35eadecca", "L’Impacte"],
-  ["8ccddcf9-bff2-49f8-8974-d7f68723177c", "L’Anvisc"],
-  ["235a2744-72a6-4586-a354-345582a95e57", "Amnesia"],
-  ["f5f19ecd-e9f6-40c3-b4eb-43fed5802e2e", "La Tisca"],
-  ["96d59005-5450-4175-a96e-9f06d5f4c76e", "L’Os"],
-  ["7179b36d-2b16-409a-b6fc-e8b499527c05", "La Clau"],
-  ["df8c9ce7-be3f-4036-b124-a90847950f67", "El Sombrero"],
-  ["b7447f73-bcfb-4678-a24d-293e11a1522f", "L’Anxova"],
-  ["431efdc6-92f3-49c8-a1e3-54d2db6e2745", "La Llonganissa"],
-  ["126cbade-e9d4-451e-ae15-afe090aa61ed", "Sense Limits"],
-  ["04724026-04bc-404c-99f8-7771064d04cb", "Els Despenyats"],
-  ["d2b06377-0ff2-4497-927c-f95cf32f09cf", "88 Vallès"],
-  ["5cdf3dda-7837-418f-9d18-a90dddf67d0a", "Inducció"],
-  ["e1d7f02a-a017-488e-a4e8-8115597f2c4a", "Barraka Foska"],
-  ["e6073e9c-c4cd-4954-8772-f705ff26c685", "La Traka"],
-  ["b9c4d13d-dd34-4fd1-954f-bbb5240c2acf", "El Mussol Matiner"],
-  ["5795ac48-7ccd-49e8-b7b2-7207e10c3f5f", "Això ho pague Jo"],
-  ["fafa574b-c612-4ff5-ae5e-982a5e57ebe5", "Supressió"],
-  ["3c3601ca-b998-4274-b4c0-b7d4283465bb", "La Fusió"],
-  ["3666ecb5-d1a7-4504-bf49-d538822dcb9e", "Fins al Matí"],
-  ["e46ae17e-632e-41e9-9438-493dafa8f44f", "Guirigall"],
-  ["11bd7294-e478-4487-849b-17c358431f6f", "Las Valquirias"],
-  ["cd28415e-d4be-42fd-8bcf-e1bf2da6efb0", "Els Destronats"],
-  ["50fa1595-5a78-4e6c-b1dd-7de9f281f339", "Enredats"],
-  ["b1dae490-be3a-4351-8239-7ada31efe856", "L’Empelt"],
-  ["8932c381-7824-4e75-9bc2-92f50c75fa84", "Sotrak"],
-];
 
 let publicSeedPromise: Promise<void> | null = null;
 
