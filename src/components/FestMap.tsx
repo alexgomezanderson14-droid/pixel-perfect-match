@@ -139,18 +139,18 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
     filter: ["==", ["geometry-type"], "Point"],
     paint: { "circle-radius": 7, "circle-color": "#d49a55", "circle-stroke-color": "#fffdf7", "circle-stroke-width": 2 } });
 
-  // Iconos vectoriales originales de árboles, cargados como imágenes del mapa.
-  // Ciprés utiliza el icono frondoso porque solo hay tres diseños originales.
+  // Iconos PNG cenitales de árboles, con transparencia, para la cartografía.
+  // El ciprés conserva provisionalmente el icono frondoso hasta disponer de uno propio.
   const treeIconByKind: Record<string, string> = {
     palmera: "arbol-palmera",
-    pino: "arbol-pino",
+    pino: "arbol-pino-mediterraneo",
     cipres: "arbol-frondoso",
     frondoso: "arbol-frondoso",
   };
   const treeIconFiles: Record<string, string> = {
-    "arbol-palmera": "/map-icons/arbol-palmera.svg",
-    "arbol-pino": "/map-icons/arbol-pino.svg",
-    "arbol-frondoso": "/map-icons/arbol-frondoso.svg",
+    "arbol-palmera": "/map-icons/arbol-palmera.png",
+    "arbol-pino-mediterraneo": "/map-icons/arbol-pino-mediterraneo.png",
+    "arbol-frondoso": "/map-icons/arbol-frondoso.png",
   };
   const loadTreeIcons = async () => {
     await Promise.all(Object.entries(treeIconFiles).map(([id, url]) => new Promise<void>((resolve) => {
