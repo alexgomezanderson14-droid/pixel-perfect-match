@@ -210,8 +210,6 @@ export default function AdminPenyaEditor({ penya, onSaved, onCancel }: { penya: 
       try { const { data: sessionData } = await supabase.auth.getSession(); accessToken = sessionData.session?.access_token || ""; } catch { /* La cookie de administración de Cloudflare puede autorizar sin sesión de usuario. */ }
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (accessToken) headers.Authorization = "Bearer " + accessToken;
-      const headers: Record<string, string> = { "Content-Type": "application/json" };
-      if (sessionData.session?.access_token) headers.Authorization = "Bearer " + sessionData.session.access_token;
       const response = await fetch("/api/penya-profile", {
         method: "POST",
         headers,
