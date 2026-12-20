@@ -248,7 +248,7 @@ function isSocialCrawler(userAgent: string): boolean {
 
 // Los registros originales ya se recuperan desde el catálogo histórico migrado a D1.
 // Se desactiva la antigua semilla vacía que recreaba 26 peñas sin coordenadas ni logos.
-const ORIGINAL_PENYES: ReadonlyArray<readonly [string, string]> = [
+const ORIGINAL_PENYES: ReadonlyArray<readonly [string, string]> = [];
 
 let publicSeedPromise: Promise<void> | null = null;
 
