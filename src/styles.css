@@ -1560,11 +1560,17 @@ html, body, #root { min-width:0; max-width:100%; }
 
 /* Popups del mapa: superficie continua, redondeada y sin marco rectangular del motor. */
 .maplibregl-popup.fest-carpa-popup,
+.maplibregl-popup.fest-carpa-popup {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
 .maplibregl-popup.fest-carpa-popup .maplibregl-popup-content {
   border: 0 !important;
   outline: 0 !important;
   border-radius: 25px !important;
-  background: transparent !important;
+  background: #ffffff !important;
+  color: #173f52 !important;
 }
 .maplibregl-popup.fest-carpa-popup .maplibregl-popup-content {
   padding: 0 !important;
