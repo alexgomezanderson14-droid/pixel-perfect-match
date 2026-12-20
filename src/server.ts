@@ -513,7 +513,7 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
       const hasAdminCookie = Boolean(await getAdminSessionEmail(request, env));
       const authenticatedUser = hasAdminCookie ? null : await getAuthenticatedSupabaseUser(request, env);
       const isAdmin = hasAdminCookie || Boolean(authenticatedUser?.email && adminEmails(env).includes(authenticatedUser.email.toLowerCase()));
-      const body = await request.json() as { penya_id?: unknown; penya?: Record<string, unknown>; settings?: Record<string, unknown>; photos?: Array<Record<string, unknown>>; remove_photo_ids?: unknown; profile_logo_url?: unknown };
+      const body = await request.json() as { penya_id?: unknown; penya?: Record<string, unknown>; settings?: Record<string, unknown>; photos?: Array<Record<string, unknown>>; remove_photo_ids?: unknown; profile_logo_url?: unknown; event_status?: unknown };
       const penyaId = String(body.penya_id ?? "");
       const validUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(penyaId);
       if ((!isAdmin && !validUuid) || (isAdmin && !/^[a-zA-Z0-9_-]{1,120}$/.test(penyaId))) {
@@ -570,6 +570,10 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
         await env.DB.prepare("UPDATE penyes SET nombre=?,direccion=?,lat=?,lng=?,foto_url=?,tipo_musica=?,informacion=?,instagram=?,tiene_evento=?,miembros_actuales=? WHERE id=?")
           .bind(nombre, direccion || null, lat, lng, fotoUrl, tipoMusica || "Variada", informacion, instagram, tieneEvento, memberCount, penyaId).run();
       }
+      if (body.event_status !== undefined) {
+        if (typeof body.event_status !== "boolean") return jsonResponse({ error: "La respuesta sobre eventos no es válida." }, 400);
+        await env.DB.prepare("UPDATE penyes SET tiene_evento=? WHERE id=?").bind(body.event_status ? 1 : 0, penyaId).run();
+      }
       const settings = body.settings ?? {};
       const allowedSettings = ["penyes_visitas_json", "penyes_logos_ficha_json", "penyes_miembros_actuales_json", "penyes_perfiles_json"] as const;
       for (const key of allowedSettings) {
@@ -616,7 +620,7 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
         await env.DB.prepare("UPDATE penyes SET foto_url=? WHERE id=?").bind(profileLogoUrl, penyaId).run();
       }
       const savedPenya = await env.DB.prepare("SELECT id,nombre,lat,lng,foto_url,miembros_actuales FROM penyes WHERE id=? LIMIT 1").bind(penyaId).first<{ id: string; nombre: string; lat: number | null; lng: number | null; foto_url: string | null; miembros_actuales: number | null }>();
-      if (!savedPenya || (hasProfile && (savedPenya.nombre !== nombre || savedPenya.lat !== lat || savedPenya.lng !== lng || savedPenya.foto_url !== fotoUrl))) return jsonResponse({ error: "Cloudflare no ha confirmado todos los cambios de la ficha." }, 503);
+      if (!savedPenya || (hasProfile && (savedPenya.nombre !== nombre || savedPenya.lat !== lat || savedPenya.lng !== lng || savedPenya.foto_url !== fotoUrl)) || (body.event_status !== undefined && Number((savedPenya as any).tiene_evento) !== (body.event_status ? 1 : 0))) return jsonResponse({ error: "Cloudflare no ha confirmado todos los cambios de la ficha." }, 503);
       return jsonResponse({ ok: true, verified: true, penya: savedPenya });
     } catch (error) {
       console.error("[penya profile write]", error);
