@@ -66,6 +66,7 @@ function addOfficialCv05Layers(map: any) {
   add("penyera-cv05-green", "green-areas-classified.geojson");
   add("penyera-cv05-water", "water-areas-classified.geojson");
   add("penyera-cv05-sports", "sports-facilities.geojson");
+  add("penyera-cv05-parking", "parking.geojson");
 
   const addLayer = (layer: any, before?: string) => {
     if (!map.getLayer(layer.id)) map.addLayer(layer, before);
@@ -98,6 +99,20 @@ function addOfficialCv05Layers(map: any) {
   addLayer({ id: "penyera-sports-labels", type: "symbol", source: "penyera-cv05-sports",
     layout: { "text-field": ["get", "name"], "text-size": 11, "text-font": ["Open Sans Semibold"], "text-offset": [0, 0], "text-anchor": "center", "text-allow-overlap": true },
     paint: { "text-color": "#244653", "text-halo-color": "#fffdf7", "text-halo-width": 1.8 } });
+
+  // Aparcamientos municipales y públicos: solo se muestran al activar su filtro.
+  addLayer({ id: "penyera-parking-shadow", type: "fill", source: "penyera-cv05-parking",
+    layout: { visibility: "none" },
+    paint: { "fill-color": "#173f52", "fill-translate": [0, 2], "fill-translate-anchor": "viewport", "fill-opacity": 0.16 } });
+  addLayer({ id: "penyera-parking-fill", type: "fill", source: "penyera-cv05-parking",
+    layout: { visibility: "none" },
+    paint: { "fill-color": "#4d91a3", "fill-opacity": 0.30, "fill-outline-color": "#24576a" } });
+  addLayer({ id: "penyera-parking-outline", type: "line", source: "penyera-cv05-parking",
+    layout: { visibility: "none" },
+    paint: { "line-color": "#174e65", "line-width": 2.2, "line-opacity": 0.95, "line-dasharray": [2, 1.5], "line-join": "round" } });
+  addLayer({ id: "penyera-parking-labels", type: "symbol", source: "penyera-cv05-parking",
+    layout: { visibility: "none", "text-field": ["coalesce", ["get", "nombre"], "Aparcamiento"], "text-size": 10, "text-font": ["Open Sans Semibold"], "text-anchor": "center", "text-allow-overlap": false },
+    paint: { "text-color": "#173f52", "text-halo-color": "#fffdf7", "text-halo-width": 2 } });
 }
 
 function addOfficialStreetLabels(map: any) {
@@ -181,6 +196,7 @@ export default function FestMap({
   carpaUpcomingEvent,
   carpaMurciaEnabled = false,
   hideBuildings = false,
+  selectedCategory = null,
   focusPrimaryRecinto = false,
   primaryRecinto,
   carpaMurciaConfig,
@@ -204,6 +220,7 @@ export default function FestMap({
   carpaUpcomingEvent?: { title: string; dia?: string; hora?: string; lugar?: string; descripcion?: string; detalleId?: string } | null;
   carpaMurciaEnabled?: boolean;
   hideBuildings?: boolean;
+  selectedCategory?: string | null;
   focusPrimaryRecinto?: boolean;
   primaryRecinto?: { lat: number; lng: number };
   carpaMurciaConfig?: { lat?: number | null; lng?: number | null; rotation?: number; width?: number; length?: number };
@@ -350,6 +367,15 @@ export default function FestMap({
       if (instance.getLayer(id)) instance.setLayoutProperty(id, "visibility", visibility);
     });
   }, [hideBuildings, mapReady]);
+
+  useEffect(() => {
+    const instance = map.current;
+    if (!mapReady || !instance) return;
+    const visibility = selectedCategory === "parking" ? "visible" : "none";
+    ["penyera-parking-shadow", "penyera-parking-fill", "penyera-parking-outline", "penyera-parking-labels"].forEach((id) => {
+      if (instance.getLayer(id)) instance.setLayoutProperty(id, "visibility", visibility);
+    });
+  }, [selectedCategory, mapReady]);
 
   useEffect(() => {
     const instance = map.current;
