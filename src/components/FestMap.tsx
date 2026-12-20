@@ -165,15 +165,18 @@ function addOfficialCv05Layers(map: any) {
     const imageId = "penyera-tree-" + kind;
     if (!map.hasImage(imageId)) map.addImage(imageId, drawTreeIcon(kind), { pixelRatio: 2 });
   });
+  addLayer({ id: "penyera-admin-map-tree-backup", type: "circle", source: "penyera-admin-map-features",
+    filter: ["in", ["get","tipo"], ["literal", ["pino","palmera","frondoso","cipres"]]],
+    paint: { "circle-radius": 11, "circle-color": "#286b48", "circle-stroke-color": "#fffdf7", "circle-stroke-width": 2.5, "circle-opacity": 0.98 } });
   addLayer({ id: "penyera-admin-map-trees", type: "symbol", source: "penyera-admin-map-features",
     filter: ["in", ["get","tipo"], ["literal", ["pino","palmera","frondoso","cipres"]]],
-    layout: { "icon-image": ["match", ["get","tipo"], "pino","penyera-tree-pino", "palmera","penyera-tree-palmera", "cipres","penyera-tree-cipres", "penyera-tree-frondoso"], "icon-size": 0.52, "icon-allow-overlap": true, "text-field": ["get","nombre"], "text-size": 10, "text-offset": [0,1.2], "text-anchor": "top", "text-optional": true },
+    layout: { "icon-image": ["match", ["get","tipo"], "pino","penyera-tree-pino", "palmera","penyera-tree-palmera", "cipres","penyera-tree-cipres", "penyera-tree-frondoso"], "icon-size": 0.72, "icon-allow-overlap": true, "icon-ignore-placement": true, "text-field": ["get","nombre"], "text-size": 10, "text-offset": [0,1.2], "text-anchor": "top", "text-optional": true },
     paint: { "text-color": "#244653", "text-halo-color": "#fffdf7", "text-halo-width": 1.5 } });
 
   addLayer({ id: "penyera-trees-symbols", type: "symbol", source: "penyera-manual-trees",
     layout: {
       "icon-image": ["match", ["get", "tipo"], "palmera", "penyera-tree-palmera", "pino", "penyera-tree-pino", "cipres", "penyera-tree-cipres", "penyera-tree-frondoso"],
-      "icon-size": ["interpolate", ["linear"], ["zoom"], 15, 0.30, 18, 0.62],
+      "icon-size": ["interpolate", ["linear"], ["zoom"], 15, 0.52, 18, 0.78],
       "icon-allow-overlap": true, "icon-ignore-placement": true
     }
   });
