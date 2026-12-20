@@ -335,10 +335,6 @@ export default function FestMap({
   useEffect(() => {
     let cancelled = false;
     let resizeObserver: ResizeObserver | null = null;
-    let editCanvasPointerDown: ((event: PointerEvent) => void) | null = null;
-    let editCanvasPointerUp: ((event: PointerEvent) => void) | null = null;
-    let editCanvasContainer: HTMLElement | null = null;
-    let editPointerStart: { x: number; y: number; pointerId: number } | null = null;
     const resizeFrame = 0;
     const startMap = () => loadMapLibre().then((api) => {
       if (cancelled || !el.current || map.current) return;
@@ -363,26 +359,6 @@ export default function FestMap({
         canvasContextAttributes: { antialias: true },
       });
       map.current = instance;
-      // Captura la pulsación directamente sobre el canvas (ratón, lápiz o pantalla táctil).
-      // No depende del evento click delegado de MapLibre ni de las capas que haya debajo.
-      editCanvasContainer = instance.getCanvasContainer();
-      editCanvasPointerDown = (event: PointerEvent) => {
-        if (!mapEditingRef.current || event.target !== instance.getCanvas() || event.button !== 0) return;
-        editPointerStart = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
-      };
-      editCanvasPointerUp = (event: PointerEvent) => {
-        if (!mapEditingRef.current || !editCanvasContainer || !editPointerStart || event.pointerId !== editPointerStart.pointerId) return;
-        const start = editPointerStart;
-        editPointerStart = null;
-        if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) return;
-        const rect = instance.getCanvas().getBoundingClientRect();
-        const point = instance.unproject([event.clientX - rect.left, event.clientY - rect.top]);
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        pickRef.current?.(point.lat, point.lng);
-      };
-      editCanvasContainer.addEventListener("pointerdown", editCanvasPointerDown, true);
-      editCanvasContainer.addEventListener("pointerup", editCanvasPointerUp, true);
       // Actualiza los puntos solo cuando termina el movimiento de cámara.
       instance.on("moveend", () => setViewportVersion((version) => version + 1));
       instance.on("zoomend", () => setViewportVersion((version) => version + 1));
@@ -438,7 +414,10 @@ export default function FestMap({
         // interacciones con esos elementos, nunca una nueva orden de ubicación.
         const target = event.originalEvent?.target as HTMLElement | null;
         if (target?.closest(".maplibregl-marker")) return;
-        if (mapEditingRef.current) return;
+        if (mapEditingRef.current) {
+          pickRef.current?.(event.lngLat.lat, event.lngLat.lng);
+          return;
+        }
         const overlayLayers = [
           "penyera-carpa-halo-pink",
           "penyera-carpa-halo-violet",
@@ -486,12 +465,6 @@ export default function FestMap({
       cancelled = true;
       mapObserver.disconnect();
       resizeObserver?.disconnect();
-      if (editCanvasContainer && editCanvasPointerDown) editCanvasContainer.removeEventListener("pointerdown", editCanvasPointerDown, true);
-      if (editCanvasContainer && editCanvasPointerUp) editCanvasContainer.removeEventListener("pointerup", editCanvasPointerUp, true);
-      editCanvasContainer = null;
-      editCanvasPointerDown = null;
-      editCanvasPointerUp = null;
-      editPointerStart = null;
       if (resizeFrame) cancelAnimationFrame(resizeFrame);
       map.current?.remove();
       map.current = null;
