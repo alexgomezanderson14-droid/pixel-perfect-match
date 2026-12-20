@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
 import { uploadMediaFile } from "@/lib/media-upload";
 
 type Props = { penya:any; savedConfig:{color?:string;logo_url?:string;title?:string;description?:string;logo_scale?:number;logo_x?:number;logo_y?:number}; onSaved:()=>void };
 const field="w-full rounded-xl border border-input bg-background px-3 py-2 text-sm";
+const resolveMediaUrl=(value:unknown)=>{const raw=String(value??"").trim();if(!raw)return "";if(/^https?:\/\//i.test(raw)||raw.startsWith("/"))return raw;return /^(penyes|eventos|actuaciones|noticias|site)\//i.test(raw)?"/media/"+raw.split("/").map(encodeURIComponent).join("/"):raw;};
 
 export default function AdminPenyaCardStyleEditor({penya,savedConfig,onSaved}:Props) {
   const [open,setOpen]=useState(false);
   const [color,setColor]=useState(savedConfig.color||"#5968D8");
-  const [logoUrl,setLogoUrl]=useState(savedConfig.logo_url||"");
+  const [logoUrl,setLogoUrl]=useState(resolveMediaUrl(savedConfig.logo_url));
   const [logoFile,setLogoFile]=useState<File|null>(null);
   const [title,setTitle]=useState(savedConfig.title||penya.nombre||"");
   const [description,setDescription]=useState(savedConfig.description??penya.informacion??"");
@@ -21,7 +21,7 @@ export default function AdminPenyaCardStyleEditor({penya,savedConfig,onSaved}:Pr
   const [message,setMessage]=useState("");
   useEffect(()=>{
     setColor(savedConfig.color||"#5968D8");
-    setLogoUrl(savedConfig.logo_url||"");
+    setLogoUrl(resolveMediaUrl(savedConfig.logo_url));
     setTitle(savedConfig.title||penya.nombre||"");
     setDescription(savedConfig.description??penya.informacion??"");
     setLogoScale(savedConfig.logo_scale??100);setLogoX(savedConfig.logo_x??50);setLogoY(savedConfig.logo_y??50);
@@ -33,14 +33,17 @@ export default function AdminPenyaCardStyleEditor({penya,savedConfig,onSaved}:Pr
     if(logoFile&&(!["image/jpeg","image/png","image/webp"].includes(logoFile.type)||logoFile.size>5*1024*1024)){setMessage("El logo debe ser JPG, PNG o WEBP y no superar 5 MB.");return;}
     setBusy(true);setMessage("");
     try{
-      const {data,error:readError}=await supabase.from("site_content").select("valor").eq("clave","penyas_cards_json").maybeSingle();
-      if(readError)throw readError;
-      let all:any={};try{const parsed=JSON.parse(data?.valor||"{}");all=parsed&&typeof parsed==="object"&&!Array.isArray(parsed)?parsed:{};}catch{all={};}
+      const response=await fetch("/api/penya-settings?penya_id="+encodeURIComponent(penya.id),{cache:"no-store"});
+      if(!response.ok)throw new Error("No se pudo leer la configuración actual de las tarjetas.");
+      const payload=await response.json() as {site_content?:Array<{clave:string;valor:string}>};
+      const row=(payload.site_content??[]).find(item=>item.clave==="penyas_cards_json");
+      let all:any={};try{const parsed=JSON.parse(row?.valor||"{}");all=parsed&&typeof parsed==="object"&&!Array.isArray(parsed)?parsed:{};}catch{all={};}
       let nextLogo=logoUrl;
-      if(logoFile)nextLogo=(await uploadMediaFile(logoFile,"penyes/tarjetas/"+penya.id)).url;
+      if(logoFile)nextLogo=(await uploadMediaFile(logoFile,"penyes/tarjetas/"+penya.id,false)).url;
       all[penya.id]={...all[penya.id],color,logo_url:nextLogo,title:title.trim().slice(0,80),description:description.trim().slice(0,160),logo_scale:logoScale,logo_x:logoX,logo_y:logoY};
-      const {error}=await supabase.from("site_content").upsert({clave:"penyas_cards_json",valor:JSON.stringify(all)});
-      if(error)throw error;
+      const saveResponse=await fetch("/api/admin-data",{method:"POST",headers:{"content-type":"application/json"},credentials:"same-origin",body:JSON.stringify({action:"save-content",values:[{clave:"penyas_cards_json",valor:JSON.stringify(all)}]})});
+      const result=await saveResponse.json().catch(()=>null) as {error?:string}|null;
+      if(!saveResponse.ok)throw new Error(result?.error||"Cloudflare no ha confirmado el diseño de la tarjeta.");
       setLogoUrl(nextLogo);setLogoFile(null);setMessage("Diseño de tarjeta guardado.");onSaved();
     }catch(error){setMessage("No se pudo guardar: "+(error instanceof Error?error.message:String(error)));}
     finally{setBusy(false);}
