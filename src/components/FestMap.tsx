@@ -104,19 +104,17 @@ function addOfficialCv05Layers(map: any) {
     layout: { "text-field": ["get", "name"], "text-size": 11, "text-font": ["Open Sans Semibold"], "text-offset": [0, 0], "text-anchor": "center", "text-allow-overlap": true },
     paint: { "text-color": "#244653", "text-halo-color": "#fffdf7", "text-halo-width": 1.8 } });
 
-  // Aparcamientos con relleno visible y etiqueta P para reconocerlos en el mapa.
+  // Aparcamientos: polígono azul translúcido, contorno marcado y una P centrada.
+  // Se mantienen visibles por defecto; el filtro de categorías puede ocultarlos.
   addLayer({ id: "penyera-parking-shadow", type: "fill", source: "penyera-cv05-parking",
-    layout: { visibility: "none" },
     paint: { "fill-color": "#173f52", "fill-translate": [0, 2], "fill-translate-anchor": "viewport", "fill-opacity": 0.22 } });
   addLayer({ id: "penyera-parking-fill", type: "fill", source: "penyera-cv05-parking",
-    layout: { visibility: "none" },
-    paint: { "fill-color": "#55a8bd", "fill-opacity": 0.58, "fill-outline-color": "#174e65" } });
+    paint: { "fill-color": "#55a8bd", "fill-opacity": 0.38 } });
   addLayer({ id: "penyera-parking-outline", type: "line", source: "penyera-cv05-parking",
-    layout: { visibility: "none" },
-    paint: { "line-color": "#123f55", "line-width": 3.2, "line-opacity": 1, "line-join": "round" } });
+    paint: { "line-color": "#174e65", "line-width": ["interpolate", ["linear"], ["zoom"], 15, 2.2, 18, 4], "line-opacity": 1, "line-join": "round" } });
   addLayer({ id: "penyera-parking-labels", type: "symbol", source: "penyera-cv05-parking",
-    layout: { visibility: "none", "text-field": "P", "text-size": 14, "text-font": ["Open Sans Semibold"], "text-anchor": "center", "text-allow-overlap": true },
-    paint: { "text-color": "#ffffff", "text-halo-color": "#174e65", "text-halo-width": 2.5 } });
+    layout: { "text-field": "P", "text-size": ["interpolate", ["linear"], ["zoom"], 15, 15, 18, 19], "text-font": ["Open Sans Semibold"], "text-anchor": "center", "text-allow-overlap": true, "text-ignore-placement": true },
+    paint: { "text-color": "#ffffff", "text-halo-color": "#174e65", "text-halo-width": 3.2 } });
 
   // Capas cartográficas creadas desde el editor integrado de administración.
   addLayer({ id: "penyera-admin-polygons-shadow", type: "fill", source: "penyera-admin-map-features",
@@ -173,11 +171,13 @@ function addOfficialCv05Layers(map: any) {
     layout: { "icon-image": ["match", ["get","tipo"], "pino","penyera-tree-pino", "palmera","penyera-tree-palmera", "cipres","penyera-tree-cipres", "penyera-tree-frondoso"], "icon-size": 0.72, "icon-allow-overlap": true, "icon-ignore-placement": true, "text-field": ["get","nombre"], "text-size": 10, "text-offset": [0,1.2], "text-anchor": "top", "text-optional": true },
     paint: { "text-color": "#244653", "text-halo-color": "#fffdf7", "text-halo-width": 1.5 } });
 
+  addLayer({ id: "penyera-manual-tree-backup", type: "circle", source: "penyera-manual-trees",
+    paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 15, 7, 18, 13], "circle-color": "#286b48", "circle-stroke-color": "#fffdf7", "circle-stroke-width": 2.5, "circle-opacity": 1 } });
   addLayer({ id: "penyera-trees-symbols", type: "symbol", source: "penyera-manual-trees",
     layout: {
       "icon-image": ["match", ["get", "tipo"], "palmera", "penyera-tree-palmera", "pino", "penyera-tree-pino", "cipres", "penyera-tree-cipres", "penyera-tree-frondoso"],
-      "icon-size": ["interpolate", ["linear"], ["zoom"], 15, 0.52, 18, 0.78],
-      "icon-allow-overlap": true, "icon-ignore-placement": true
+      "icon-size": ["interpolate", ["linear"], ["zoom"], 15, 0.82, 18, 1.12],
+      "icon-allow-overlap": true, "icon-ignore-placement": true, "icon-optional": true
     }
   });
 }
@@ -247,7 +247,7 @@ function restoreCarpaLayerOrder(map: any) {
   });
   // Los árboles deben quedar sobre todas las capas (calles, etiquetas,
   // aparcamientos y carpas), pero debajo de las huellas de edificios.
-  ["penyera-admin-map-tree-backup", "penyera-admin-map-trees", "penyera-trees-symbols"].forEach((id) => {
+  ["penyera-admin-map-tree-backup", "penyera-admin-map-trees", "penyera-manual-tree-backup", "penyera-trees-symbols"].forEach((id) => {
     if (map.getLayer(id)) map.moveLayer(id);
   });
   ["penyera-cv05-buildings-shadow", "penyera-cv05-buildings-fill"].forEach((id) => {
@@ -380,7 +380,7 @@ export default function FestMap({
         catch (error) { console.warn("No se pudieron aplicar algunos estilos del mapa; se mantienen los marcadores.", error); }
         fetch("/api/map-features", { cache: "no-store" }).then((response) => response.ok ? response.json() : null).then((collection) => {
           if (!collection?.managed) return;
-          ["penyera-cv05-cultivated-fill","penyera-cv05-water-fill","penyera-cv05-green-shadow","penyera-cv05-green-fill","penyera-cv05-buildings-shadow","penyera-cv05-buildings-fill","penyera-sports-fill","penyera-sports-outline","penyera-sports-labels","penyera-parking-shadow","penyera-parking-fill","penyera-parking-outline","penyera-parking-labels"].forEach((id) => {
+          ["penyera-cv05-cultivated-fill","penyera-cv05-water-fill","penyera-cv05-green-shadow","penyera-cv05-green-fill","penyera-cv05-buildings-shadow","penyera-cv05-buildings-fill","penyera-sports-fill","penyera-sports-outline","penyera-sports-labels"].forEach((id) => {
             if (instance.getLayer(id)) instance.setLayoutProperty(id, "visibility", "none");
           });
         }).catch(() => undefined);
@@ -398,8 +398,9 @@ export default function FestMap({
           const title = String(p.nombre || p.name || (kind === "parking" ? "Aparcamiento" : "Árbol"));
           const subtitle = kind === "parking" ? "Aparcamiento" : String(p.especie || p.tipo || "Árbol urbano");
           const description = String(p.descripcion || p.detalle || (kind === "parking" ? "Zona destinada al estacionamiento." : "Elemento de arbolado urbano."));
+          const parkingLocation = kind === "parking" ? `<div style="margin-top:8px;padding:8px 10px;border-radius:11px;background:#f2f6f3;font-size:11px;color:#40575e;"><strong>Ubicación:</strong> ${Number(event.lngLat.lat).toFixed(5)}, ${Number(event.lngLat.lng).toFixed(5)}</div>` : "";
           const extra = kind === "parking"
-            ? [p.plazas ? `<div style="margin-top:8px;padding:8px 10px;border-radius:11px;background:#f2f6f3;font-size:11px;color:#40575e;"><strong>Plazas:</strong> ${esc(String(p.plazas))}</div>` : "", p.tipo ? `<div style="margin-top:6px;font-size:11px;color:#52666b;"><strong>Tipo:</strong> ${esc(String(p.tipo))}</div>` : ""].join("")
+            ? `<div style="margin-top:8px;padding:8px 10px;border-radius:11px;background:#f2f6f3;font-size:11px;color:#40575e;"><strong>Plazas:</strong> ${p.plazas !== null && p.plazas !== undefined && p.plazas !== "" ? esc(String(p.plazas)) : "Dato pendiente de completar"}</div>${p.tipo ? `<div style="margin-top:6px;font-size:11px;color:#52666b;"><strong>Tipo:</strong> ${esc(String(p.tipo))}</div>` : ""}${parkingLocation}`
             : (p.tipo ? `<div style="margin-top:6px;font-size:11px;color:#52666b;"><strong>Tipo:</strong> ${esc(String(p.tipo))}</div>` : "");
           const html = `<article style="width:100%;overflow:hidden;border-radius:21px;background:#fff;color:#173f52;font-family:inherit;"><header style="padding:16px 48px 14px 16px;background:linear-gradient(125deg,#173f52 0%,#285d68 72%,#527b72 140%);color:#fff;"><div style="font-size:9px;font-weight:850;letter-spacing:.16em;text-transform:uppercase;color:#ffffffb8;">${esc(subtitle)}</div><div style="margin-top:5px;font-size:19px;font-weight:900;line-height:1.12;">${esc(title)}</div></header><div style="padding:13px 14px 14px;"><p style="margin:0;color:#52666b;font-size:12px;line-height:1.5;">${esc(description)}</p>${extra}</div></article>`;
           const popup = new api.Popup({ offset: 16, closeButton: true, maxWidth: "310px", className: "fest-carpa-popup" }).setLngLat(event.lngLat).setHTML(html).addTo(instance);
@@ -413,6 +414,8 @@ export default function FestMap({
           });
         };
         instance.on("click", "penyera-parking-fill", (event: any) => { event.preventDefault?.(); showMapFeaturePopup(event, "parking"); });
+        instance.on("click", "penyera-parking-outline", (event: any) => { event.preventDefault?.(); showMapFeaturePopup(event, "parking"); });
+        instance.on("click", "penyera-parking-labels", (event: any) => { event.preventDefault?.(); showMapFeaturePopup(event, "parking"); });
         instance.on("mouseenter", "penyera-parking-fill", () => { instance.getCanvas().style.cursor = "pointer"; });
         instance.on("mouseleave", "penyera-parking-fill", () => { instance.getCanvas().style.cursor = ""; });
         instance.on("click", "penyera-trees-symbols", (event: any) => { event.preventDefault?.(); showMapFeaturePopup(event, "tree"); });
