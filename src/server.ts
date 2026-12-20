@@ -444,7 +444,9 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
     if (!statements.length || statements.length > 300) return jsonResponse({ error: "Número de instrucciones no válido." }, 400);
     try {
       const prepared = statements.map((statement) => env.DB.prepare(statement));
-      await env.DB.batch(prepared);
+      for (let offset = 0; offset < prepared.length; offset += 50) {
+        await env.DB.batch(prepared.slice(offset, offset + 50));
+      }
       return jsonResponse({ ok: true, statements: statements.length }, 200);
     } catch (error) {
       console.error("[legacy data recovery]", error);
