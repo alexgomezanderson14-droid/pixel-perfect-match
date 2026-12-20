@@ -405,7 +405,7 @@ async function ensureContentTables(db: D1Database): Promise<void> {
 }
 async function handleContentApi(request: Request, env: CloudflareEnv): Promise<Response | null> {
   const url = new URL(request.url);
-  if (!["/api/admin-data", "/api/events/proposals", "/api/admin-login", "/api/admin-session", "/api/admin-logout", "/api/map-features", "/api/penya-profile", "/api/penya-settings", "/api/penya-proposals"].includes(url.pathname)) return null;
+  if (!["/api/admin-data", "/api/events/proposals", "/api/admin-login", "/api/admin-session", "/api/admin-logout", "/api/admin-restore-legacy-data", "/api/map-features", "/api/penya-profile", "/api/penya-settings", "/api/penya-proposals"].includes(url.pathname)) return null;
   if (url.pathname === "/api/admin-session") {
     const email = await getAdminSessionEmail(request, env);
     return jsonResponse(email ? { authenticated: true, email } : { authenticated: false }, 200);
@@ -426,6 +426,25 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
     } catch (error) {
       console.error("[admin login]", error);
       return jsonResponse({ error: "No se ha podido iniciar la sesión." }, 500);
+    }
+  }
+  if (url.pathname === "/api/admin-restore-legacy-data") {
+    if (request.method !== "POST") return jsonResponse({ error: "Método no permitido." }, 405);
+    if (request.headers.get("origin") !== url.origin) return jsonResponse({ error: "Solicitud no permitida." }, 403);
+    if (!(await getAdminSessionEmail(request, env))) return jsonResponse({ error: "Se requiere una sesión de administrador." }, 401);
+    if (!env.DB) return jsonResponse({ error: "La base de datos D1 no está disponible." }, 503);
+    const sql = await request.text();
+    if (sql.length > 200_000 || !sql.startsWith("-- One-time recovery of the original public peña catalogue")) {
+      return jsonResponse({ error: "El archivo de recuperación no es válido." }, 400);
+    }
+    const statements = sql.split(/\\r?\\n/).map((line) => line.trim()).filter((line) => line && !line.startsWith("--"));
+    if (!statements.length || statements.length > 300) return jsonResponse({ error: "Número de instrucciones no válido." }, 400);
+    try {
+      for (const statement of statements) await env.DB.prepare(statement).run();
+      return jsonResponse({ ok: true, statements: statements.length }, 200);
+    } catch (error) {
+      console.error("[legacy data recovery]", error);
+      return jsonResponse({ error: "No se ha podido completar la recuperación de datos." }, 500);
     }
   }
   if (url.pathname === "/api/admin-logout") {
