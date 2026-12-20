@@ -269,6 +269,7 @@ export default function FestMap({
   editPointId = null,
   onPointMove,
   mapEditingEnabled = false,
+  focusCoordinate,
 }: {
   lugares: Lugar[];
   focusId?: string | null;
@@ -294,6 +295,7 @@ export default function FestMap({
   editPointId?: string | null;
   onPointMove?: (id: string, lat: number, lng: number) => void;
   mapEditingEnabled?: boolean;
+  focusCoordinate?: { lat: number; lng: number } | null;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const [mapReady, setMapReady] = useState(false);
@@ -317,6 +319,11 @@ export default function FestMap({
   carpaEventRef.current = carpaUpcomingEvent;
   const pointMoveRef = useRef(onPointMove);
   pointMoveRef.current = onPointMove;
+
+  useEffect(() => {
+    if (!focusCoordinate || !map.current || !mapReady) return;
+    map.current.flyTo({ center: [focusCoordinate.lng, focusCoordinate.lat], zoom: 18.3, duration: 750, essential: true });
+  }, [focusCoordinate, mapReady]);
 
   useEffect(() => {
     let cancelled = false;
