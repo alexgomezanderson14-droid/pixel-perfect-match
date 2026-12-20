@@ -437,7 +437,7 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
     if (sql.length > 200_000 || !sql.startsWith("-- One-time recovery of the original public peña catalogue")) {
       return jsonResponse({ error: "El archivo de recuperación no es válido." }, 400);
     }
-    const statements = sql.split(/\\r?\\n/).map((line) => line.trim()).filter((line) => line && !line.startsWith("--"));
+    const statements = sql.split(/\r?\n/).map((line) => line.trim()).filter((line) => line && !line.startsWith("--"));
     if (!statements.length || statements.length > 300) return jsonResponse({ error: "Número de instrucciones no válido." }, 400);
     try {
       for (const statement of statements) await env.DB.prepare(statement).run();
