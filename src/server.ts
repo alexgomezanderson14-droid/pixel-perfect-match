@@ -458,7 +458,6 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
   if (!env.DB) return jsonResponse({ error: "La base de datos no está disponible." }, 503);
   await ensureContentTables(env.DB);
   if (url.pathname === "/api/map-features") {
-    const key = "mapa_capas_json";
     if (request.method === "GET") {
       try {
         const rows = await env.DB.prepare("SELECT clave,valor FROM site_content WHERE clave LIKE 'mapa_capa_%' ORDER BY clave").all<{clave:string;valor:string}>();
