@@ -1058,13 +1058,24 @@ function Home() {
       }
     } catch { /* Se conserva el respaldo legado si D1 no está disponible. */ }
 
-    const [penyaResult, actosResult, eventosResult, contentResult, photosResult] = await Promise.all([
-      supabase.from("penyes").select("id,nombre,direccion,lat,lng,foto_url,tipo_musica,tiene_evento,instagram,informacion,estado,miembros_actuales,acepta_visitas").eq("estado","aprobada").order("nombre"),
-      supabase.from("actos").select("*").eq("publicado",true).order("dia").order("hora"),
-      supabase.from("eventos").select("*").eq("publicado",true).order("dia").order("hora"),
-      supabase.from("site_content").select("clave,valor"),
-      supabase.from("penya_fotos").select("id,penya_id,url,destacada,visible"),
-    ]);
+    // Cuando D1 responde correctamente, es la fuente principal de la web.
+    // No se consulta Supabase en paralelo: la configuración antigua puede no existir
+    // en Cloudflare y una petición externa fallida no debe bloquear portada, peñas ni mapa.
+    let penyaResult: any = { data: null, error: null };
+    let actosResult: any = { data: null, error: null };
+    let eventosResult: any = { data: null, error: null };
+    let contentResult: any = { data: null, error: null };
+    let photosResult: any = { data: null, error: null };
+    const d1Disponible = data !== null && actosData !== null && eventosData !== null && contentData !== null && penyaPhotosData !== null;
+    if (!d1Disponible) {
+      [penyaResult, actosResult, eventosResult, contentResult, photosResult] = await Promise.all([
+        supabase.from("penyes").select("id,nombre,direccion,lat,lng,foto_url,tipo_musica,tiene_evento,instagram,informacion,estado,miembros_actuales,acepta_visitas").eq("estado","aprobada").order("nombre"),
+        supabase.from("actos").select("*").eq("publicado",true).order("dia").order("hora"),
+        supabase.from("eventos").select("*").eq("publicado",true).order("dia").order("hora"),
+        supabase.from("site_content").select("clave,valor"),
+        supabase.from("penya_fotos").select("id,penya_id,url,destacada,visible"),
+      ]);
+    }
     if (penyaResult.error) {
       const legacyPenyes = await supabase.from("penyes").select("id,nombre,direccion,lat,lng,foto_url,tipo_musica,tiene_evento,informacion,estado").eq("estado","aprobada").order("nombre");
       data = legacyPenyes.data?.map((p) => ({ ...p, instagram: "", acepta_visitas: 0 })) ?? data;
