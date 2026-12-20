@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-export default function InstagramEmbed({ url, title }: { url: string; title: string }) {
+export default function InstagramEmbed({ url }: { url: string }) {
   const root = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const node = root.current;
