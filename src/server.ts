@@ -443,7 +443,8 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
     const statements = sql.split(/\r?\n/).map((line) => line.trim()).filter((line) => line && !line.startsWith("--"));
     if (!statements.length || statements.length > 300) return jsonResponse({ error: "Número de instrucciones no válido." }, 400);
     try {
-      for (const statement of statements) await env.DB.prepare(statement).run();
+      const prepared = statements.map((statement) => env.DB.prepare(statement));
+      await env.DB.batch(prepared);
       return jsonResponse({ ok: true, statements: statements.length }, 200);
     } catch (error) {
       console.error("[legacy data recovery]", error);
