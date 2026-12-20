@@ -1482,7 +1482,7 @@ function Home() {
       const lat = hasPenyaCoordinates ? Number(p.lat) : point ? Number(point.lat) : Number.NaN;
       const lng = hasPenyaCoordinates ? Number(p.lng) : point ? Number(point.lng) : Number.NaN;
       if (!validCoordinates(lat, lng)) return [];
-      if (point?.id != null) usedPenyaPointIds.add(String(point.id));
+      if (point) usedPenyaPointIds.add(String(point.id ?? point.penya_id ?? normalizePenyaName(point.nombre)));
       return [{
         id: p.id, categoria: "penya" as const, nombre: p.nombre, descripcion: p.direccion ?? "",
         lat, lng, foto: p.foto || resolvePenyaMediaUrl(penyaCardSettings[String(p.id)]?.logo_url),
@@ -1491,7 +1491,7 @@ function Home() {
       }];
     });
     const extraMapPoints = mapPoints.filter((point:any) => point.activo !== false &&
-      !(point.categoria === "penya" && point.id != null && usedPenyaPointIds.has(String(point.id))));
+      !(point.categoria === "penya" && usedPenyaPointIds.has(String(point.id ?? point.penya_id ?? normalizePenyaName(point.nombre)))));
     return [
       ...lugaresFijos,
       ...extraMapPoints,
