@@ -35,7 +35,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       FESTALFAS_ADMIN_PASSWORD: ${{ secrets.FESTALFAS_ADMIN_PASSWORD }}
       FESTALFAS_SESSION_SECRET: ${{ secrets.FESTALFAS_SESSION_SECRET }}
       VITE_SUPABASE_URL: https://example.supabase.co
@@ -68,15 +67,11 @@ jobs:
       - name: Build the Cloudflare preview app
         run: bun run build
       - name: Deploy only the preview Worker
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy --config wrangler.jsonc
+        run: bunx wrangler@4.176.0 deploy --config wrangler.jsonc
       - name: Configure preview Worker runtime secrets
         run: |
-          printf '%s' "$FESTALFAS_ADMIN_PASSWORD" | bunx wrangler secret put FESTALFAS_ADMIN_PASSWORD --config wrangler.jsonc
-          printf '%s' "$FESTALFAS_SESSION_SECRET" | bunx wrangler secret put FESTALFAS_SESSION_SECRET --config wrangler.jsonc
+          printf '%s' "$FESTALFAS_ADMIN_PASSWORD" | bunx wrangler@4.176.0 secret put FESTALFAS_ADMIN_PASSWORD --config wrangler.jsonc
+          printf '%s' "$FESTALFAS_SESSION_SECRET" | bunx wrangler@4.176.0 secret put FESTALFAS_SESSION_SECRET --config wrangler.jsonc
       - name: Verify deployed preview and D1 public API
         run: |
           curl --fail --silent --show-error "https://festalfas-preview.penyera.workers.dev/api/public-data" -o /tmp/festalfas-public.json
