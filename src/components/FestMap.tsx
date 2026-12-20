@@ -73,13 +73,17 @@ function addOfficialCv05Layers(map: any) {
   };
   // Terreno y vegetación en 2D, por debajo de las huellas de edificios.
   addLayer({ id: "penyera-cv05-cultivated-fill", type: "fill", source: "penyera-cv05-cultivated",
-    paint: { "fill-color": "#e6e5c9", "fill-opacity": 0.32, "fill-outline-color": "#d4d2b5" } }, beforeBuildings);
+    paint: { "fill-color": "#ddd9b8", "fill-opacity": 0.38, "fill-outline-color": "#c9c5a5" } }, beforeBuildings);
   addLayer({ id: "penyera-cv05-water-fill", type: "fill", source: "penyera-cv05-water",
-    paint: { "fill-color": "#83c7e5", "fill-opacity": 0.92, "fill-outline-color": "#63afd4" } }, beforeBuildings);
+    paint: { "fill-color": "#75bddd", "fill-opacity": 0.94, "fill-outline-color": "#5aa8cb" } }, beforeBuildings);
+  addLayer({ id: "penyera-cv05-green-shadow", type: "fill", source: "penyera-cv05-green",
+    paint: { "fill-color": "#607e5d", "fill-translate": [0, 2], "fill-translate-anchor": "viewport", "fill-opacity": 0.16 } }, beforeBuildings);
   addLayer({ id: "penyera-cv05-green-fill", type: "fill", source: "penyera-cv05-green",
-    paint: { "fill-color": "#b9dcb8", "fill-opacity": 0.94, "fill-outline-color": "#a4cda2" } }, beforeBuildings);
+    paint: { "fill-color": "#a9c99c", "fill-opacity": 0.88, "fill-outline-color": "#91b887" } }, beforeBuildings);
+  addLayer({ id: "penyera-cv05-trees-shadow", type: "fill", source: "penyera-cv05-trees",
+    paint: { "fill-color": "#66845f", "fill-translate": [1, 2], "fill-translate-anchor": "viewport", "fill-opacity": 0.18 } }, beforeBuildings);
   addLayer({ id: "penyera-cv05-trees-fill", type: "fill", source: "penyera-cv05-trees",
-    paint: { "fill-color": "#c8dfc0", "fill-outline-color": "#b3d1aa", "fill-opacity": 0.86 } }, beforeBuildings);
+    paint: { "fill-color": "#8fba82", "fill-outline-color": "#79a96e", "fill-opacity": 0.92 } }, beforeBuildings);
 
   // Falsa profundidad 2D: sombra desplazada, cuerpo cálido y contorno fino.
   // Se elimina por completo la extrusión; las alturas estimadas no se dibujan.
