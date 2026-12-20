@@ -172,7 +172,7 @@ function addOfficialCv05Layers(map: any) {
       minzoom: 13.5,
       layout: {
         "icon-image": "penyera-tree-" + kind,
-        "icon-size": ["interpolate", ["linear"], ["zoom"], 13.5, 0.72, 16, 1.05, 19, 1.3],
+        "icon-size": ["interpolate", ["linear"], ["zoom"], 13.5, 0.30, 16, 0.60, 19, 1.00],
         "icon-allow-overlap": true,
         "icon-ignore-placement": true,
         "icon-optional": false,
