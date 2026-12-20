@@ -468,7 +468,7 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
       const hasAdminCookie = Boolean(await getAdminSessionEmail(request, env));
       const authenticatedUser = hasAdminCookie ? null : await getAuthenticatedSupabaseUser(request, env);
       const isAdmin = hasAdminCookie || Boolean(authenticatedUser?.email && adminEmails(env).includes(authenticatedUser.email.toLowerCase()));
-      const body = await request.json() as { penya_id?: unknown; penya?: Record<string, unknown>; settings?: Record<string, unknown> };
+      const body = await request.json() as { penya_id?: unknown; penya?: Record<string, unknown>; settings?: Record<string, unknown>; photos?: Array<Record<string, unknown>>; remove_photo_ids?: unknown; profile_logo_url?: unknown };
       const penyaId = String(body.penya_id ?? "");
       const validUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(penyaId);
       if ((!isAdmin && !validUuid) || (isAdmin && !/^[a-zA-Z0-9_-]{1,120}$/.test(penyaId))) {
@@ -490,6 +490,7 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
         const memberships = await membershipResponse.json() as Array<{ id: string }>;
         if (!Array.isArray(memberships) || memberships.length === 0) return jsonResponse({ error: "Solo los miembros aprobados de esta peña pueden editar su ficha." }, 403);
       }
+      const hasProfile = Boolean(body.penya);
       const penya = body.penya ?? {};
       const nombre = String(penya.nombre ?? "").trim();
       const direccion = String(penya.direccion ?? "").trim();
@@ -501,17 +502,17 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
       const lng = penya.lng == null ? null : Number(penya.lng);
       const memberCount = penya.miembros_actuales == null ? null : Number(penya.miembros_actuales);
       const tieneEvento = penya.tiene_evento === true || penya.tiene_evento === 1 ? 1 : 0;
-      if (nombre.length < 2 || nombre.length > 100 || direccion.length > 200 || tipoMusica.length > 80 || instagram.length > 100 || informacion.length > 1500) {
+      if (hasProfile && (nombre.length < 2 || nombre.length > 100 || direccion.length > 200 || tipoMusica.length > 80 || instagram.length > 100 || informacion.length > 1500)) {
         return jsonResponse({ error: "Revisa el nombre y los datos de la ficha; alguno supera la longitud permitida." }, 400);
       }
-      if ((lat === null) !== (lng === null) || (lat !== null && (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < 38.52 || lat > 38.62 || lng < -0.15 || lng > -0.02))) {
+      if (hasProfile && ((lat === null) !== (lng === null) || (lat !== null && (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < 38.52 || lat > 38.62 || lng < -0.15 || lng > -0.02))) {
         return jsonResponse({ error: "La ubicación debe estar dentro del área de l'Alfàs y l'Albir." }, 400);
       }
-      if (memberCount !== null && (!Number.isInteger(memberCount) || memberCount < 0 || memberCount > 999999)) return jsonResponse({ error: "El número de miembros no es válido." }, 400);
-      if (fotoUrl && (fotoUrl.length > 2048 || !(/^(https?:\/\/|\/media\/)/i.test(fotoUrl)))) return jsonResponse({ error: "La dirección de la fotografía no es válida." }, 400);
+      if (hasProfile && memberCount !== null && (!Number.isInteger(memberCount) || memberCount < 0 || memberCount > 999999)) return jsonResponse({ error: "El número de miembros no es válido." }, 400);
+      if (hasProfile && fotoUrl && (fotoUrl.length > 2048 || !(/^(https?:\/\/|\/media\/)/i.test(fotoUrl)))) return jsonResponse({ error: "La dirección de la fotografía no es válida." }, 400);
       const existing = await env.DB.prepare("SELECT id,estado FROM penyes WHERE id=? LIMIT 1").bind(penyaId).first<{ id: string; estado: string }>();
-      if (!existing && !isAdmin) return jsonResponse({ error: "No se ha encontrado la ficha de esta peña en Cloudflare." }, 404);
-      if (isAdmin) {
+      if (!existing) return jsonResponse({ error: "No se ha encontrado la ficha de esta peña en Cloudflare." }, 404);
+      if (hasProfile && isAdmin) {
         const estado = ["aprobada", "pendiente", "rechazada"].includes(String(penya.estado)) ? String(penya.estado) : "aprobada";
         if (!existing) {
           await env.DB.prepare("INSERT INTO penyes (id,nombre,direccion,lat,lng,foto_url,tipo_musica,informacion,estado,instagram,tiene_evento,miembros_actuales) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
@@ -520,7 +521,7 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
           await env.DB.prepare("UPDATE penyes SET nombre=?,direccion=?,lat=?,lng=?,foto_url=?,tipo_musica=?,informacion=?,estado=?,instagram=?,tiene_evento=?,miembros_actuales=? WHERE id=?")
             .bind(nombre, direccion || null, lat, lng, fotoUrl, tipoMusica || "Variada", informacion, estado, instagram, tieneEvento, memberCount, penyaId).run();
         }
-      } else {
+      } else if (hasProfile) {
         await env.DB.prepare("UPDATE penyes SET nombre=?,direccion=?,lat=?,lng=?,foto_url=?,tipo_musica=?,informacion=?,instagram=?,tiene_evento=?,miembros_actuales=? WHERE id=?")
           .bind(nombre, direccion || null, lat, lng, fotoUrl, tipoMusica || "Variada", informacion, instagram, tieneEvento, memberCount, penyaId).run();
       }
@@ -546,8 +547,31 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
         const saved = await env.DB.prepare("SELECT valor FROM site_content WHERE clave=? LIMIT 1").bind(key).first<{ valor: string }>();
         if (!saved || saved.valor !== serialized) return jsonResponse({ error: "Cloudflare no ha confirmado el guardado de " + key + "." }, 503);
       }
+      if (Array.isArray(body.photos)) {
+        if (body.photos.length > 500) return jsonResponse({ error: "La galería supera el máximo de 500 imágenes." }, 413);
+        const featured = body.photos.filter(photo => photo.visible !== false && photo.destacada === true).length;
+        if (featured > 3) return jsonResponse({ error: "Solo se pueden destacar tres fotografías." }, 400);
+        for (const photo of body.photos) {
+          const photoId = String(photo.id ?? "");
+          const photoUrl = String(photo.url ?? "");
+          if (!/^[a-zA-Z0-9_-]{1,120}$/.test(photoId) || photoUrl.length > 2048 || !(/^(https?:\/\/|\/media\/)/i.test(photoUrl))) return jsonResponse({ error: "Hay una fotografía con datos no válidos." }, 400);
+          await env.DB.prepare("INSERT INTO penya_fotos (id,penya_id,url,descripcion,destacada,visible) VALUES (?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET url=excluded.url,descripcion=excluded.descripcion,destacada=excluded.destacada,visible=excluded.visible WHERE penya_fotos.penya_id=excluded.penya_id")
+            .bind(photoId, penyaId, photoUrl, String(photo.descripcion ?? "").slice(0, 200), photo.destacada === true ? 1 : 0, photo.visible === false ? 0 : 1).run();
+        }
+      }
+      if (Array.isArray(body.remove_photo_ids)) {
+        for (const value of body.remove_photo_ids.slice(0, 500)) {
+          const photoId = String(value ?? "");
+          if (/^[a-zA-Z0-9_-]{1,120}$/.test(photoId)) await env.DB.prepare("DELETE FROM penya_fotos WHERE id=? AND penya_id=?").bind(photoId, penyaId).run();
+        }
+      }
+      if (body.profile_logo_url !== undefined) {
+        const profileLogoUrl = body.profile_logo_url === null ? null : String(body.profile_logo_url);
+        if (profileLogoUrl && (profileLogoUrl.length > 2048 || !(/^(https?:\/\/|\/media\/)/i.test(profileLogoUrl)))) return jsonResponse({ error: "El logo de perfil no tiene una dirección válida." }, 400);
+        await env.DB.prepare("UPDATE penyes SET foto_url=? WHERE id=?").bind(profileLogoUrl, penyaId).run();
+      }
       const savedPenya = await env.DB.prepare("SELECT id,nombre,lat,lng,foto_url,miembros_actuales FROM penyes WHERE id=? LIMIT 1").bind(penyaId).first<{ id: string; nombre: string; lat: number | null; lng: number | null; foto_url: string | null; miembros_actuales: number | null }>();
-      if (!savedPenya || savedPenya.nombre !== nombre || savedPenya.lat !== lat || savedPenya.lng !== lng || savedPenya.foto_url !== fotoUrl) return jsonResponse({ error: "Cloudflare no ha confirmado todos los cambios de la ficha." }, 503);
+      if (!savedPenya || (hasProfile && (savedPenya.nombre !== nombre || savedPenya.lat !== lat || savedPenya.lng !== lng || savedPenya.foto_url !== fotoUrl))) return jsonResponse({ error: "Cloudflare no ha confirmado todos los cambios de la ficha." }, 503);
       return jsonResponse({ ok: true, verified: true, penya: savedPenya });
     } catch (error) {
       console.error("[penya profile write]", error);
