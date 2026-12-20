@@ -48,7 +48,7 @@ const icons: Record<string, string> = { penya: "★", actuacion: "♪", evento: 
 const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 
-function addOfficialCv05Layers(map: any) {
+function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
   const base = "/map-data/";
   const styleLayers = map.getStyle().layers;
   const buildingLayer = styleLayers.find((layer: any) => layer.type === "fill" &&
@@ -61,48 +61,56 @@ function addOfficialCv05Layers(map: any) {
       type: "geojson", data: base + file, tolerance: 0.15, buffer: 64, maxzoom: 18,
     });
   };
-  add("penyera-cv05-buildings", "alfas-buildings.geojson");
-  add("penyera-cv05-cultivated", "cultivated.geojson");
-  add("penyera-cv05-green", "green-areas-classified.geojson");
-  add("penyera-cv05-water", "water-areas-classified.geojson");
-  add("penyera-cv05-sports", "sports-facilities.geojson");
+  // Cuando hay una cartografía administrada activa, sus polígonos sustituyen
+  // a las capas base equivalentes. No descargamos entonces varios GeoJSON
+  // pesados que iban a ocultarse inmediatamente después.
+  if (!managed) {
+    add("penyera-cv05-buildings", "alfas-buildings.geojson");
+    add("penyera-cv05-cultivated", "cultivated.geojson");
+    add("penyera-cv05-green", "green-areas-classified.geojson");
+    add("penyera-cv05-water", "water-areas-classified.geojson");
+    add("penyera-cv05-sports", "sports-facilities.geojson");
+  }
   add("penyera-cv05-parking", "parking.geojson");
   add("penyera-manual-trees", "trees-manual.geojson");
   if (!map.getSource("penyera-admin-map-features")) {
-    map.addSource("penyera-admin-map-features", { type: "geojson", data: "/api/map-features", tolerance: 0.1, buffer: 64 });
+    map.addSource("penyera-admin-map-features", { type: "geojson", data: adminData || "/api/map-features", tolerance: 0.1, buffer: 64 });
+  } else if (adminData) {
+    map.getSource("penyera-admin-map-features").setData(adminData);
   }
 
   const addLayer = (layer: any, before?: string) => {
     if (!map.getLayer(layer.id)) map.addLayer(layer, before);
   };
-  // Terreno y vegetación en 2D, por debajo de las huellas de edificios.
-  addLayer({ id: "penyera-cv05-cultivated-fill", type: "fill", source: "penyera-cv05-cultivated",
-    paint: { "fill-color": "#ddd9b8", "fill-opacity": 0.38, "fill-outline-color": "#c9c5a5" } }, beforeBuildings);
-  addLayer({ id: "penyera-cv05-water-fill", type: "fill", source: "penyera-cv05-water",
-    paint: { "fill-color": "#75bddd", "fill-opacity": 0.94, "fill-outline-color": "#5aa8cb" } }, beforeBuildings);
-  addLayer({ id: "penyera-cv05-green-shadow", type: "fill", source: "penyera-cv05-green",
-    paint: { "fill-color": "#607e5d", "fill-translate": [0, 2], "fill-translate-anchor": "viewport", "fill-opacity": 0.16 } }, beforeBuildings);
-  addLayer({ id: "penyera-cv05-green-fill", type: "fill", source: "penyera-cv05-green",
-    paint: { "fill-color": "#a9c99c", "fill-opacity": 0.88, "fill-outline-color": "#91b887" } }, beforeBuildings);
+  if (!managed) {
+    // Terreno y vegetación en 2D, por debajo de las huellas de edificios.
+    addLayer({ id: "penyera-cv05-cultivated-fill", type: "fill", source: "penyera-cv05-cultivated",
+      paint: { "fill-color": "#ddd9b8", "fill-opacity": 0.38, "fill-outline-color": "#c9c5a5" } }, beforeBuildings);
+    addLayer({ id: "penyera-cv05-water-fill", type: "fill", source: "penyera-cv05-water",
+      paint: { "fill-color": "#75bddd", "fill-opacity": 0.94, "fill-outline-color": "#5aa8cb" } }, beforeBuildings);
+    addLayer({ id: "penyera-cv05-green-shadow", type: "fill", source: "penyera-cv05-green",
+      paint: { "fill-color": "#607e5d", "fill-translate": [0, 2], "fill-translate-anchor": "viewport", "fill-opacity": 0.16 } }, beforeBuildings);
+    addLayer({ id: "penyera-cv05-green-fill", type: "fill", source: "penyera-cv05-green",
+      paint: { "fill-color": "#a9c99c", "fill-opacity": 0.88, "fill-outline-color": "#91b887" } }, beforeBuildings);
 
-  // Falsa profundidad 2D: sombra desplazada, cuerpo cálido y contorno fino.
-  // Se elimina por completo la extrusión; las alturas estimadas no se dibujan.
-  addLayer({ id: "penyera-cv05-buildings-shadow", type: "fill", source: "penyera-cv05-buildings",
-    minzoom: 14.2,
-    paint: { "fill-color": "#8f8172", "fill-translate": [2, 2], "fill-translate-anchor": "viewport", "fill-opacity": 0.24 } }, firstSymbol?.id);
-  addLayer({ id: "penyera-cv05-buildings-fill", type: "fill", source: "penyera-cv05-buildings",
-    minzoom: 14.2,
-    paint: { "fill-color": "#f0e5d5", "fill-outline-color": "#ddcdb9", "fill-opacity": 1 } }, firstSymbol?.id);
+    // Falsa profundidad 2D: sombra desplazada, cuerpo cálido y contorno fino.
+    addLayer({ id: "penyera-cv05-buildings-shadow", type: "fill", source: "penyera-cv05-buildings",
+      minzoom: 14.2,
+      paint: { "fill-color": "#8f8172", "fill-translate": [2, 2], "fill-translate-anchor": "viewport", "fill-opacity": 0.24 } }, firstSymbol?.id);
+    addLayer({ id: "penyera-cv05-buildings-fill", type: "fill", source: "penyera-cv05-buildings",
+      minzoom: 14.2,
+      paint: { "fill-color": "#f0e5d5", "fill-outline-color": "#ddcdb9", "fill-opacity": 1 } }, firstSymbol?.id);
 
-  // Instalaciones deportivas municipales digitalizadas sobre la referencia satélite.
-  addLayer({ id: "penyera-sports-fill", type: "fill", source: "penyera-cv05-sports",
-    minzoom: 14.8,
-    paint: { "fill-color": ["match", ["get", "kind"], "track", "#c7a18e", "field", "#78aa76", "court", "#78b8c8", "pool", "#58add5", "building", "#e7d8c5", "#b8c9bd"], "fill-opacity": 0.96 } });
-  addLayer({ id: "penyera-sports-outline", type: "line", source: "penyera-cv05-sports",
-    paint: { "line-color": "#f8f5ed", "line-width": 2.2, "line-opacity": 1, "line-join": "round" } });
-  addLayer({ id: "penyera-sports-labels", type: "symbol", source: "penyera-cv05-sports",
-    layout: { "text-field": ["get", "name"], "text-size": 11, "text-font": ["Open Sans Semibold"], "text-offset": [0, 0], "text-anchor": "center", "text-allow-overlap": true },
-    paint: { "text-color": "#244653", "text-halo-color": "#fffdf7", "text-halo-width": 1.8 } });
+    // Instalaciones deportivas municipales digitalizadas sobre la referencia satélite.
+    addLayer({ id: "penyera-sports-fill", type: "fill", source: "penyera-cv05-sports",
+      minzoom: 14.8,
+      paint: { "fill-color": ["match", ["get", "kind"], "track", "#c7a18e", "field", "#78aa76", "court", "#78b8c8", "pool", "#58add5", "building", "#e7d8c5", "#b8c9bd"], "fill-opacity": 0.96 } });
+    addLayer({ id: "penyera-sports-outline", type: "line", source: "penyera-cv05-sports",
+      paint: { "line-color": "#f8f5ed", "line-width": 2.2, "line-opacity": 1, "line-join": "round" } });
+    addLayer({ id: "penyera-sports-labels", type: "symbol", source: "penyera-cv05-sports",
+      layout: { "text-field": ["get", "name"], "text-size": 11, "text-font": ["Open Sans Semibold"], "text-offset": [0, 0], "text-anchor": "center", "text-allow-overlap": true },
+      paint: { "text-color": "#244653", "text-halo-color": "#fffdf7", "text-halo-width": 1.8 } });
+  }
 
   // Aparcamientos: polígono azul translúcido, contorno marcado y una P centrada.
   // Se mantienen visibles por defecto; el filtro de categorías puede ocultarlos.
@@ -368,25 +376,24 @@ export default function FestMap({
       // moveend también cubre los zooms; un solo listener evita recalcular dos veces.
       instance.on("moveend", () => setViewportVersion((version) => version + 1));
       instance.addControl(new api.NavigationControl({ visualizePitch: false }), "top-right");
-      instance.on("load", () => {
+      instance.on("load", async () => {
         if (cancelled || !map.current) return;
-        // Cartografía 2D con profundidad gráfica mediante sombras y tonos suaves.
-        // Los marcadores se inicializan aunque falle alguna capa decorativa.
-        setMapReady(true);
         try { applyFestAlfasCartography(instance); }
         catch (error) { console.warn("No se pudieron aplicar algunos estilos del mapa; se mantienen los marcadores.", error); }
-        fetch("/api/map-features", { cache: "no-store" }).then((response) => response.ok ? response.json() : null).then((collection) => {
-          if (!collection?.managed) return;
-          ["penyera-cv05-cultivated-fill","penyera-cv05-water-fill","penyera-cv05-green-shadow","penyera-cv05-green-fill","penyera-cv05-buildings-shadow","penyera-cv05-buildings-fill","penyera-sports-fill","penyera-sports-outline","penyera-sports-labels"].forEach((id) => {
-            if (instance.getLayer(id)) instance.setLayoutProperty(id, "visibility", "none");
-          });
-        }).catch(() => undefined);
-        try { addOfficialCv05Layers(instance); }
+        let collection: any = null;
+        try {
+          const response = await fetch("/api/map-features", { cache: "no-store" });
+          if (response.ok) collection = await response.json();
+        } catch { /* Si la capa editable no responde, se conserva la cartografía local. */ }
+        if (cancelled || !map.current) return;
+        try { addOfficialCv05Layers(instance, Boolean(collection?.managed), collection); }
         catch (error) { console.warn("No se pudieron cargar algunas capas cartográficas locales.", error); }
         try { addOfficialStreetLabels(instance); }
         catch (error) { console.warn("No se pudieron cargar las etiquetas de calles.", error); }
         try { restoreCarpaLayerOrder(instance); }
         catch (error) { console.warn("No se pudo aplicar el orden visual de árboles y edificios.", error); }
+        // El mapa queda listo cuando las capas activas ya están preparadas.
+        setMapReady(true);
         // Las zonas de aparcamiento admiten ficha; los árboles son decorativos y no interactivos.
         const showMapFeaturePopup = (event: any, kind: "parking" | "tree") => {
           const feature = event.features?.[0];
