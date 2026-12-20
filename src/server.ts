@@ -431,7 +431,8 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
   if (url.pathname === "/api/admin-restore-legacy-data") {
     if (request.method !== "POST") return jsonResponse({ error: "Método no permitido." }, 405);
     if (request.headers.get("origin") !== url.origin) return jsonResponse({ error: "Solicitud no permitida." }, 403);
-    if (!(await getAdminSessionEmail(request, env))) return jsonResponse({ error: "Se requiere una sesión de administrador." }, 401);
+    const restoreKey = request.headers.get("x-festalfas-restore-key") || "";
+    if (!env.FESTALFAS_ADMIN_PASSWORD || !restoreKey || !(await equalSecret(restoreKey, env.FESTALFAS_ADMIN_PASSWORD))) return jsonResponse({ error: "Se requiere autorización de administrador." }, 401);
     if (!env.DB) return jsonResponse({ error: "La base de datos D1 no está disponible." }, 503);
     const sql = await request.text();
     if (sql.length > 200_000 || !sql.startsWith("-- One-time recovery of the original public peña catalogue")) {
