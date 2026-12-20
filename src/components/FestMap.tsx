@@ -163,24 +163,22 @@ function addOfficialCv05Layers(map: any) {
     const imageId = "penyera-tree-" + kind;
     if (!map.hasImage(imageId)) map.addImage(imageId, drawTreeIcon(kind), { pixelRatio: 2 });
   });
-  // Solo los puntos de trees-manual.geojson: el campo "tipo" decide qué icono usar.
-  // Los puntos son decorativos; no se añaden capas circulares ni manejadores de clic.
-  addLayer({ id: "penyera-trees-symbols", type: "symbol", source: "penyera-manual-trees",
-    filter: ["has", "tipo"],
-    minzoom: 13.5,
-    layout: {
-      "icon-image": ["match", ["get", "tipo"],
-        "palmera", "penyera-tree-palmera",
-        "pino", "penyera-tree-pino",
-        "cipres", "penyera-tree-cipres",
-        "frondoso", "penyera-tree-frondoso",
-        "penyera-tree-frondoso"],
-      "icon-size": ["interpolate", ["linear"], ["zoom"], 13.5, 0.55, 16, 0.9, 19, 1.15],
-      "icon-allow-overlap": true,
-      "icon-ignore-placement": true,
-      "icon-optional": false,
-      "symbol-sort-key": 1
-    }
+  // Solo los puntos de trees-manual.geojson. Una capa por tipo usa un icono
+  // literal para evitar que una expresión dinámica impida resolver los símbolos.
+  // Son elementos decorativos: no tienen eventos ni ventanas emergentes.
+  (["palmera", "pino", "cipres", "frondoso"] as const).forEach((kind) => {
+    addLayer({ id: "penyera-trees-" + kind, type: "symbol", source: "penyera-manual-trees",
+      filter: ["==", ["get", "tipo"], kind],
+      minzoom: 13.5,
+      layout: {
+        "icon-image": "penyera-tree-" + kind,
+        "icon-size": ["interpolate", ["linear"], ["zoom"], 13.5, 0.72, 16, 1.05, 19, 1.3],
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": true,
+        "icon-optional": false,
+        "symbol-sort-key": 1
+      }
+    });
   });
 }
 
@@ -247,8 +245,11 @@ function restoreCarpaLayerOrder(map: any) {
   layers.filter((layer: any) => layer.type === "symbol").forEach((layer: any) => {
     if (map.getLayer(layer.id)) map.moveLayer(layer.id);
   });
-  // Los puntos de trees-manual son solo símbolos decorativos, sin interacción.
-  if (map.getLayer("penyera-trees-symbols")) map.moveLayer("penyera-trees-symbols");
+  // Todos los tipos de árboles manuales quedan sobre la cartografía como símbolos decorativos.
+  ["palmera", "pino", "cipres", "frondoso"].forEach((kind) => {
+    const id = "penyera-trees-" + kind;
+    if (map.getLayer(id)) map.moveLayer(id);
+  });
 }
 
 export default function FestMap({
@@ -386,7 +387,7 @@ export default function FestMap({
         catch (error) { console.warn("No se pudieron cargar las etiquetas de calles.", error); }
         try { restoreCarpaLayerOrder(instance); }
         catch (error) { console.warn("No se pudo aplicar el orden visual de árboles y edificios.", error); }
-        // Los polígonos de aparcamiento y los árboles son objetos interactivos del mapa.
+        // Las zonas de aparcamiento admiten ficha; los árboles son decorativos y no interactivos.
         const showMapFeaturePopup = (event: any, kind: "parking" | "tree") => {
           const feature = event.features?.[0];
           if (!feature) return;
@@ -496,15 +497,11 @@ export default function FestMap({
   useEffect(() => {
     const instance = map.current;
     if (!mapReady || !instance) return;
-    const visibility = selectedCategory === "parking" ? "visible" : "none";
+    // Las zonas de parking forman parte de la cartografía permanente,
+    // no dependen de que el usuario active un filtro de categoría.
     ["penyera-parking-shadow", "penyera-parking-fill", "penyera-parking-outline", "penyera-parking-labels"].forEach((id) => {
-      if (instance.getLayer(id)) instance.setLayoutProperty(id, "visibility", visibility);
+      if (instance.getLayer(id)) instance.setLayoutProperty(id, "visibility", "visible");
     });
-    if (selectedCategory === "parking" && instance.getSource("penyera-cv05-parking")) {
-      ["penyera-parking-fill", "penyera-parking-outline", "penyera-parking-labels"].forEach((id) => {
-        if (instance.getLayer(id)) instance.setLayoutProperty(id, "visibility", "visible");
-      });
-    }
   }, [selectedCategory, mapReady]);
 
   useEffect(() => {
