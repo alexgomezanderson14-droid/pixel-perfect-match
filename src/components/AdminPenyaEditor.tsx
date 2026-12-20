@@ -119,7 +119,7 @@ export default function AdminPenyaEditor({ penya, onSaved, onCancel }: { penya: 
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) { setBlocksMessage("La imagen debe ser JPG, PNG o WEBP y no superar 5 MB."); return; }
     setUploadingBlockId(blockId); setBlocksMessage("");
     try {
-      const uploaded = await uploadMediaFile(file, "penyes/perfiles/" + penya.id);
+      const uploaded = await uploadMediaFile(file, "penyes");
       setBlocks(old => old.map(block => block.id === blockId ? { ...block, url: uploaded.url, bannerMode: "image", zoom: block.zoom ?? 100, positionX: block.positionX ?? 50, positionY: block.positionY ?? 50 } : block));
       setBlocksMessage("Imagen de cabecera subida. Guarda los apartados para publicarla en la ficha.");
     } catch (err) { setBlocksMessage("No se ha podido subir la imagen: " + (err instanceof Error ? err.message : String(err))); }
