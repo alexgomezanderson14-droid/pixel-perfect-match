@@ -619,8 +619,8 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
         if (profileLogoUrl && (profileLogoUrl.length > 2048 || !(/^(https?:\/\/|\/media\/)/i.test(profileLogoUrl)))) return jsonResponse({ error: "El logo de perfil no tiene una dirección válida." }, 400);
         await env.DB.prepare("UPDATE penyes SET foto_url=? WHERE id=?").bind(profileLogoUrl, penyaId).run();
       }
-      const savedPenya = await env.DB.prepare("SELECT id,nombre,lat,lng,foto_url,miembros_actuales FROM penyes WHERE id=? LIMIT 1").bind(penyaId).first<{ id: string; nombre: string; lat: number | null; lng: number | null; foto_url: string | null; miembros_actuales: number | null }>();
-      if (!savedPenya || (hasProfile && (savedPenya.nombre !== nombre || savedPenya.lat !== lat || savedPenya.lng !== lng || savedPenya.foto_url !== fotoUrl)) || (body.event_status !== undefined && Number((savedPenya as any).tiene_evento) !== (body.event_status ? 1 : 0))) return jsonResponse({ error: "Cloudflare no ha confirmado todos los cambios de la ficha." }, 503);
+      const savedPenya = await env.DB.prepare("SELECT id,nombre,lat,lng,foto_url,miembros_actuales,tiene_evento FROM penyes WHERE id=? LIMIT 1").bind(penyaId).first<{ id: string; nombre: string; lat: number | null; lng: number | null; foto_url: string | null; miembros_actuales: number | null; tiene_evento: number }>();
+      if (!savedPenya || (hasProfile && (savedPenya.nombre !== nombre || savedPenya.lat !== lat || savedPenya.lng !== lng || savedPenya.foto_url !== fotoUrl)) || (body.event_status !== undefined && Number(savedPenya.tiene_evento) !== (body.event_status ? 1 : 0))) return jsonResponse({ error: "Cloudflare no ha confirmado todos los cambios de la ficha." }, 503);
       return jsonResponse({ ok: true, verified: true, penya: savedPenya });
     } catch (error) {
       console.error("[penya profile write]", error);
