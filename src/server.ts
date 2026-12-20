@@ -496,7 +496,7 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
       const penyaId = String(url.searchParams.get("penya_id") || "");
       if (!/^[a-zA-Z0-9_-]{1,120}$/.test(penyaId)) return jsonResponse({ error: "La peña seleccionada no es válida." }, 400);
       const [settings, photos] = await Promise.all([
-        env.DB.prepare("SELECT clave,valor FROM site_content WHERE clave IN ('penyes_perfiles_json','penyes_visitas_json','penyes_logos_ficha_json','penyes_miembros_actuales_json')").all<{ clave: string; valor: string }>(),
+        env.DB.prepare("SELECT clave,valor FROM site_content WHERE clave IN ('penyes_perfiles_json','penyes_visitas_json','penyes_logos_ficha_json','penyes_miembros_actuales_json','penyas_cards_json')").all<{ clave: string; valor: string }>(),
         env.DB.prepare("SELECT id,penya_id,url,destacada,visible FROM penya_fotos WHERE penya_id=? AND visible=1").bind(penyaId).all<Record<string, unknown>>(),
       ]);
       return jsonResponse({ site_content: settings.results ?? [], penya_fotos: photos.results ?? [] });
