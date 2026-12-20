@@ -139,54 +139,36 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
     filter: ["==", ["geometry-type"], "Point"],
     paint: { "circle-radius": 7, "circle-color": "#d49a55", "circle-stroke-color": "#fffdf7", "circle-stroke-width": 2 } });
 
-  // Modelos cenitales ilustrados: una sola capa GeoJSON y el campo "tipo"
-  // selecciona la copa correspondiente a cada árbol.
-  const drawTreeIcon = (kind: string) => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 96; canvas.height = 96;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return canvas;
-    ctx.translate(48, 48);
-    ctx.shadowColor = "rgba(25,55,42,.28)"; ctx.shadowBlur = 7; ctx.shadowOffsetY = 4;
-    ctx.fillStyle = "#244d35"; ctx.beginPath(); ctx.ellipse(0, 0, 34, 34, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-    ctx.strokeStyle = "#f4f3df"; ctx.lineWidth = 3;
-    ctx.fillStyle = kind === "palmera" ? "#579b70" : kind === "pino" ? "#286b48" : kind === "cipres" ? "#397b58" : "#78a96c";
-    if (kind === "palmera") {
-      for (let i=0;i<8;i++) { ctx.save(); ctx.rotate(i*Math.PI/4); ctx.beginPath(); ctx.moveTo(0,0); ctx.quadraticCurveTo(8,-18,0,-36); ctx.quadraticCurveTo(-5,-17,0,0); ctx.fill(); ctx.stroke(); ctx.restore(); }
-      ctx.fillStyle="#8a6847"; ctx.beginPath(); ctx.arc(0,0,7,0,Math.PI*2); ctx.fill();
-    } else if (kind === "pino") {
-      for (let r=27;r>=9;r-=9) { ctx.beginPath(); for(let i=0;i<12;i++){const a=i*Math.PI/6, rr=r+(i%2?-3:3); const x=Math.cos(a)*rr,y=Math.sin(a)*rr; if (i > 0) ctx.lineTo(x,y); else ctx.moveTo(x,y);} ctx.closePath(); ctx.fill(); ctx.stroke(); }
-      ctx.fillStyle="#7d6245"; ctx.beginPath(); ctx.arc(0,0,4,0,Math.PI*2); ctx.fill();
-    } else if (kind === "cipres") {
-      ctx.beginPath(); ctx.ellipse(0,0,15,32,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle="#b6d59a"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(0,-25); ctx.lineTo(0,24); ctx.stroke();
-    } else {
-      for (let i=0;i<7;i++) { const a=i*Math.PI*2/7; ctx.beginPath(); ctx.arc(Math.cos(a)*12,Math.sin(a)*12,16,0,Math.PI*2); ctx.fill(); ctx.stroke(); }
-      ctx.fillStyle="#8a6847"; ctx.beginPath(); ctx.arc(0,0,6,0,Math.PI*2); ctx.fill();
-    }
-    ctx.strokeStyle="rgba(255,255,255,.32)"; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(-5,-6,23,Math.PI*1.05,Math.PI*1.65); ctx.stroke();
-    return canvas;
+  // Árboles procedentes exclusivamente de los puntos de trees-manual.geojson.
+  // Se dibujan como círculos nativos de MapLibre (sin imágenes canvas externas),
+  // para evitar fallos de carga de iconos en distintos navegadores/dispositivos.
+  const treeStyles: Record<string, { color: string; radius: number }> = {
+    palmera: { color: "#63a879", radius: 8.5 },
+    pino: { color: "#286b48", radius: 8 },
+    cipres: { color: "#397b58", radius: 6.5 },
+    frondoso: { color: "#78a96c", radius: 9.5 },
   };
-  (["pino","palmera","frondoso","cipres"] as const).forEach((kind) => {
-    const imageId = "penyera-tree-" + kind;
-    if (!map.hasImage(imageId)) map.addImage(imageId, drawTreeIcon(kind), { pixelRatio: 2 });
-  });
-  // Solo los puntos de trees-manual.geojson. Una capa por tipo usa un icono
-  // literal para evitar que una expresión dinámica impida resolver los símbolos.
-  // Son elementos decorativos: no tienen eventos ni ventanas emergentes.
-  (["palmera", "pino", "cipres", "frondoso"] as const).forEach((kind) => {
-    addLayer({ id: "penyera-trees-" + kind, type: "symbol", source: "penyera-manual-trees",
-      filter: ["==", ["get", "tipo"], kind],
-      minzoom: 13.5,
-      layout: {
-        "icon-image": "penyera-tree-" + kind,
-        "icon-size": ["interpolate", ["linear"], ["zoom"], 13.5, 0.30, 16, 0.60, 19, 1.00],
-        "icon-allow-overlap": true,
-        "icon-ignore-placement": true,
-        "icon-optional": false,
-        "symbol-sort-key": 1
-      }
+  Object.entries(treeStyles).forEach(([kind, style]) => {
+    const shadowId = "penyera-trees-shadow-" + kind;
+    const layerId = "penyera-trees-" + kind;
+    const filter = ["==", ["get", "tipo"], kind];
+    addLayer({
+      id: shadowId, type: "circle", source: "penyera-manual-trees", filter,
+      minzoom: 14.5,
+      paint: {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 14.5, style.radius * 0.62, 16, style.radius, 19, style.radius * 1.65],
+        "circle-color": "#244d35", "circle-opacity": 0.25,
+        "circle-translate": [1.5, 2], "circle-blur": 0.25,
+      },
+    });
+    addLayer({
+      id: layerId, type: "circle", source: "penyera-manual-trees", filter,
+      minzoom: 14.5,
+      paint: {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 14.5, style.radius * 0.62, 16, style.radius, 19, style.radius * 1.65],
+        "circle-color": style.color, "circle-opacity": 0.98,
+        "circle-stroke-color": "#f4f3df", "circle-stroke-width": 1.6,
+      },
     });
   });
 }
@@ -359,9 +341,9 @@ export default function FestMap({
         // Cartografía plana 2D, manteniendo el encuadre urbano acotado aprobado.
         center: initialCenter || [Number("-0.10229998737249646"), Number("38.57998426262741")],
         zoom: initialZoom ?? (window.matchMedia("(max-width: 639px)").matches ? 15.8 : 16.0),
-        minZoom: 14.5,
+        minZoom: 15.5,
         maxZoom: 19,
-        // Encuadre acotado al núcleo de l'Alfàs y l'Albir, sin perder sus peñas.
+        // Encuadre acotado al núcleo urbano de l'Alfàs del Pi.
         // Límite geográfico recuperado: permite recorrer todo l'Alfàs y l'Albir,
         // pero impide desplazar la cámara fuera del área útil del mapa.
         maxBounds: [[-0.125, 38.558], [-0.074, 38.600]],
@@ -379,7 +361,7 @@ export default function FestMap({
       // Reaplicar los límites tras crear el mapa evita que un estilo o una
       // inicialización posterior deje la cámara sin el área geográfica acotada.
       instance.setMaxBounds([[-0.125, 38.558], [-0.074, 38.600]]);
-      instance.setMinZoom(14.5);
+      instance.setMinZoom(15.5);
       // moveend también cubre los zooms; un solo listener evita recalcular dos veces.
       instance.on("moveend", () => setViewportVersion((version) => version + 1));
       instance.addControl(new api.NavigationControl({ visualizePitch: false }), "top-right");
