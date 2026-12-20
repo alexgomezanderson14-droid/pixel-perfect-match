@@ -62,7 +62,6 @@ function addOfficialCv05Layers(map: any) {
     });
   };
   add("penyera-cv05-buildings", "alfas-buildings.geojson");
-  add("penyera-cv05-trees", "trees.geojson");
   add("penyera-cv05-cultivated", "cultivated.geojson");
   add("penyera-cv05-green", "green-areas-classified.geojson");
   add("penyera-cv05-water", "water-areas-classified.geojson");
@@ -80,10 +79,6 @@ function addOfficialCv05Layers(map: any) {
     paint: { "fill-color": "#607e5d", "fill-translate": [0, 2], "fill-translate-anchor": "viewport", "fill-opacity": 0.16 } }, beforeBuildings);
   addLayer({ id: "penyera-cv05-green-fill", type: "fill", source: "penyera-cv05-green",
     paint: { "fill-color": "#a9c99c", "fill-opacity": 0.88, "fill-outline-color": "#91b887" } }, beforeBuildings);
-  addLayer({ id: "penyera-cv05-trees-shadow", type: "fill", source: "penyera-cv05-trees",
-    paint: { "fill-color": "#66845f", "fill-translate": [1, 2], "fill-translate-anchor": "viewport", "fill-opacity": 0.18 } }, beforeBuildings);
-  addLayer({ id: "penyera-cv05-trees-fill", type: "fill", source: "penyera-cv05-trees",
-    paint: { "fill-color": "#8fba82", "fill-outline-color": "#79a96e", "fill-opacity": 0.92 } }, beforeBuildings);
 
   // Falsa profundidad 2D: sombra desplazada, cuerpo cálido y contorno fino.
   // Se elimina por completo la extrusión; las alturas estimadas no se dibujan.
@@ -96,11 +91,12 @@ function addOfficialCv05Layers(map: any) {
 
   // Instalaciones deportivas municipales digitalizadas sobre la referencia satélite.
   addLayer({ id: "penyera-sports-fill", type: "fill", source: "penyera-cv05-sports",
-    paint: { "fill-color": ["match", ["get", "kind"], "track", "#d9b7a5", "field", "#83b987", "court", "#7bb9c8", "pool", "#65bde2", "building", "#e7d8c5", "#b8c9bd"], "fill-opacity": 0.88 } });
+    minzoom: 14.8,
+    paint: { "fill-color": ["match", ["get", "kind"], "track", "#c7a18e", "field", "#78aa76", "court", "#78b8c8", "pool", "#58add5", "building", "#e7d8c5", "#b8c9bd"], "fill-opacity": 0.96 } });
   addLayer({ id: "penyera-sports-outline", type: "line", source: "penyera-cv05-sports",
-    paint: { "line-color": "#fffdf7", "line-width": 1.6, "line-opacity": 0.9, "line-join": "round" } });
+    paint: { "line-color": "#f8f5ed", "line-width": 2.2, "line-opacity": 1, "line-join": "round" } });
   addLayer({ id: "penyera-sports-labels", type: "symbol", source: "penyera-cv05-sports",
-    layout: { "text-field": ["get", "name"], "text-size": 10, "text-font": ["Open Sans Semibold"], "text-offset": [0, 0], "text-anchor": "center", "text-allow-overlap": false },
+    layout: { "text-field": ["get", "name"], "text-size": 11, "text-font": ["Open Sans Semibold"], "text-offset": [0, 0], "text-anchor": "center", "text-allow-overlap": true },
     paint: { "text-color": "#244653", "text-halo-color": "#fffdf7", "text-halo-width": 1.8 } });
 }
 
@@ -629,10 +625,10 @@ export default function FestMap({
     // La carpa queda sobre la cartografía de calles, pero por debajo de las
     // huellas y sombras de los edificios para que estos siempre la tapen.
     const add=(layer:any)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer);};
-    add({id:layerIds[0],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#ff4fa3","line-width":58,"line-blur":30,"line-opacity":0.58,"line-join":"round","line-cap":"round"}});
-    add({id:layerIds[1],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#865bff","line-width":40,"line-blur":21,"line-opacity":0.52,"line-join":"round","line-cap":"round"}});
-    add({id:layerIds[2],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#35d9e8","line-width":24,"line-blur":14,"line-opacity":0.46,"line-join":"round","line-cap":"round"}});
-    add({id:layerIds[3],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#fff0a8","line-width":0.8,"line-blur":8,"line-opacity":0.10,"line-join":"round","line-cap":"round"}});
+    add({id:layerIds[0],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#ff4fa3","line-width":76,"line-blur":42,"line-opacity":0.72,"line-join":"round","line-cap":"round"}});
+    add({id:layerIds[1],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#865bff","line-width":54,"line-blur":30,"line-opacity":0.64,"line-join":"round","line-cap":"round"}});
+    add({id:layerIds[2],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#35d9e8","line-width":34,"line-blur":20,"line-opacity":0.56,"line-join":"round","line-cap":"round"}});
+    add({id:layerIds[3],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#fff0a8","line-width":1.2,"line-blur":5,"line-opacity":0.22,"line-join":"round","line-cap":"round"}});
     add({id:layerIds[4],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow-soft"],paint:{"fill-color":"#655b50","fill-opacity":0.18}});
     add({id:layerIds[5],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.30}});
     add({id:layerIds[6],type:"fill",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-color":"#d0c4b5","fill-outline-color":"#b9aa98","fill-opacity":1}});
