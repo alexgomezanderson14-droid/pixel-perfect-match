@@ -470,7 +470,7 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
             if (parsed?.type === "FeatureCollection" && Array.isArray(parsed.features)) features.push(...parsed.features);
           } catch { /* Una capa dañada no debe impedir cargar las demás. */ }
         }
-        return jsonResponse({ type: "FeatureCollection", features });
+        return jsonResponse({ type: "FeatureCollection", features, managed: Boolean(active?.valor) });
       } catch (error) {
         console.error("[map features read]", error);
         return jsonResponse({ error: "No se han podido cargar las capas editables." }, 500);
