@@ -74,7 +74,7 @@ export default function AdminPenyaEditor({ penya, onSaved, onCancel }: { penya: 
     let active = true;
     const loadProfileSettings = async () => {
       try {
-        const response = await fetch("/api/public-data", { cache: "no-store" });
+        const response = await fetch("/api/penya-settings?penya_id=" + encodeURIComponent(penya.id), { cache: "no-store" });
         if (!response.ok) throw new Error("No se pudo consultar la ficha en Cloudflare.");
         const payload = await response.json() as { site_content?: Array<{ clave: string; valor: string }> };
         const content = Object.fromEntries((payload.site_content ?? []).map(row => [row.clave, row.valor]));
