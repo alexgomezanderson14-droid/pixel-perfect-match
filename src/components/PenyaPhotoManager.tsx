@@ -46,7 +46,7 @@ export default function PenyaPhotoManager({ penya, onSaved, onCancel }: { penya:
     let active = true;
     const loadGallery = async () => {
       try {
-        const response = await fetch("/api/public-data", { cache: "no-store" });
+        const response = await fetch("/api/penya-settings?penya_id=" + encodeURIComponent(penya.id), { cache: "no-store" });
         if (!response.ok) throw new Error("No se pudo consultar la galería en Cloudflare.");
         const payload = await response.json() as {
           penya_fotos?: Array<{ id: string; penya_id: string; url: string; destacada: boolean | number; visible: boolean | number }>;
@@ -164,7 +164,7 @@ export default function PenyaPhotoManager({ penya, onSaved, onCancel }: { penya:
     setSaving(true); setMessage("");
     try {
       const rows = blocks.map(block => ({ id: block.id, penya_id: penya.id, url: block.url, descripcion: block.title, destacada: block.visible && block.featured, visible: block.visible }));
-      const response = await fetch("/api/public-data", { cache: "no-store" });
+      const response = await fetch("/api/penya-settings?penya_id=" + encodeURIComponent(penya.id), { cache: "no-store" });
       if (!response.ok) throw new Error("No se pudo leer la ficha actual antes de guardar la galería.");
       const payload = await response.json() as { site_content?: Array<{ clave: string; valor: string }> };
       const content = Object.fromEntries((payload.site_content ?? []).map(row => [row.clave, row.valor]));
