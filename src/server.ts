@@ -508,6 +508,7 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
         byType.set(type, group);
       }
       const types = ["pino","palmera","frondoso","cipres","servicio","parking","zona_verde","edificio","deportivo","agua","cultivo","arbol"];
+      const previousVersion = await env.DB.prepare("SELECT valor FROM site_content WHERE clave='mapa_capas_active' LIMIT 1").first<{valor:string}>();
       const version = crypto.randomUUID().replace(/-/g, "");
       for (const type of types) {
         const sourceFeatures = byType.get(type) ?? [];
@@ -538,6 +539,14 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
       await env.DB.prepare("INSERT INTO site_content (clave,valor,updated_at) VALUES ('mapa_capas_active',?,CURRENT_TIMESTAMP) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor,updated_at=CURRENT_TIMESTAMP").bind(version).run();
       const activeCheck = await env.DB.prepare("SELECT valor FROM site_content WHERE clave='mapa_capas_active' LIMIT 1").first<{valor:string}>();
       if (!activeCheck || activeCheck.valor !== version) return jsonResponse({ error: "Cloudflare no ha confirmado la publicación de las capas del mapa." }, 503);
+      if (previousVersion?.valor && previousVersion.valor !== version) {
+        const oldPrefix = "mapa_capa_" + previousVersion.valor + "_";
+        try {
+          await env.DB.prepare("DELETE FROM site_content WHERE substr(clave,1,?)=?").bind(oldPrefix.length,oldPrefix).run();
+        } catch (cleanupError) {
+          console.warn("[map features cleanup] No se pudieron retirar versiones antiguas", cleanupError);
+        }
+      }
       return jsonResponse({ ok: true, verified: true, count: collection.features.length });
     } catch (error) {
       console.error("[map features write]", error);
