@@ -68,6 +68,9 @@ function addOfficialCv05Layers(map: any) {
   add("penyera-cv05-sports", "sports-facilities.geojson");
   add("penyera-cv05-parking", "parking.geojson");
   add("penyera-manual-trees", "trees-manual.geojson");
+  if (!map.getSource("penyera-admin-map-features")) {
+    map.addSource("penyera-admin-map-features", { type: "geojson", data: "/api/map-features", tolerance: 0.1, buffer: 64 });
+  }
 
   const addLayer = (layer: any, before?: string) => {
     if (!map.getLayer(layer.id)) map.addLayer(layer, before);
@@ -114,6 +117,21 @@ function addOfficialCv05Layers(map: any) {
   addLayer({ id: "penyera-parking-labels", type: "symbol", source: "penyera-cv05-parking",
     layout: { visibility: "none", "text-field": "P", "text-size": 14, "text-font": ["Open Sans Semibold"], "text-anchor": "center", "text-allow-overlap": true },
     paint: { "text-color": "#ffffff", "text-halo-color": "#174e65", "text-halo-width": 2.5 } });
+
+  // Capas cartográficas creadas desde el editor integrado de administración.
+  addLayer({ id: "penyera-admin-polygons-shadow", type: "fill", source: "penyera-admin-map-features",
+    filter: ["in", ["get", "tipo"], ["literal", ["parking","zona_verde","edificio","deportivo","agua","cultivo"]]],
+    paint: { "fill-color": "#536b70", "fill-translate": [1,2], "fill-opacity": 0.18 } });
+  addLayer({ id: "penyera-admin-polygons-fill", type: "fill", source: "penyera-admin-map-features",
+    filter: ["in", ["get", "tipo"], ["literal", ["parking","zona_verde","edificio","deportivo","agua","cultivo"]]],
+    paint: { "fill-color": ["match", ["get","tipo"], "parking","#55a8bd", "zona_verde","#a9c99c", "edificio","#f0e5d5", "deportivo","#78b8c8", "agua","#75bddd", "cultivo","#ddd9b8", "#b8c9bd"], "fill-opacity": 0.86, "fill-outline-color": "#45636a" } });
+  addLayer({ id: "penyera-admin-polygons-outline", type: "line", source: "penyera-admin-map-features",
+    filter: ["in", ["get", "tipo"], ["literal", ["parking","zona_verde","edificio","deportivo","agua","cultivo"]]],
+    paint: { "line-color": "#fffdf7", "line-width": 2, "line-join": "round" } });
+  addLayer({ id: "penyera-admin-map-points", type: "symbol", source: "penyera-admin-map-features",
+    filter: ["==", ["geometry-type"], "Point"],
+    layout: { "icon-image": ["match", ["get","tipo"], "pino","penyera-tree-pino", "palmera","penyera-tree-palmera", "cipres","penyera-tree-cipres", "frondoso","penyera-tree-frondoso", ""], "icon-size": 0.52, "icon-allow-overlap": true, "text-field": ["get","nombre"], "text-size": 10, "text-offset": [0,1.2], "text-anchor": "top", "text-optional": true },
+    paint: { "text-color": "#244653", "text-halo-color": "#fffdf7", "text-halo-width": 1.5 } });
 
   // Modelos cenitales ilustrados: una sola capa GeoJSON y el campo "tipo"
   // selecciona la copa correspondiente a cada árbol.
