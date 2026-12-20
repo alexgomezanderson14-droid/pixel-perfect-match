@@ -357,6 +357,8 @@ export default function FestMap({
           "penyera-carpa-murcia-walls",
           "penyera-carpa-murcia-roof",
           "penyera-carpa-murcia-ridge",
+          "penyera-parking-fill",
+          "penyera-trees-canopy",
         ].filter((id) => instance.getLayer(id));
         if (overlayLayers.length) {
           const hits = instance.queryRenderedFeatures(event.point, { layers: overlayLayers });
