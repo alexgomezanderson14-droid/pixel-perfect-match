@@ -179,7 +179,7 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
             "cipres", treeIconByKind.cipres,
             "frondoso", treeIconByKind.frondoso,
             "arbol-frondoso"],
-          "icon-size": ["interpolate", ["linear"], ["zoom"], 14.5, 0.105, 16, 0.14, 19, 0.23],
+          "icon-size": 0.28,
           "icon-anchor": "center",
           "icon-allow-overlap": true,
           "icon-ignore-placement": true,
