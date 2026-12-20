@@ -157,7 +157,20 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
       if (map.hasImage(id)) { resolve(); return; }
       const image = new Image();
       image.onload = () => {
-        try { if (!map.hasImage(id)) map.addImage(id, image, { pixelRatio: 2 }); } catch (error) {
+        try {
+          if (!map.hasImage(id)) {
+            // Los PNG originales son de alta resolución; se reduce su escala
+            // visual y se suaviza la saturación para integrarlos en la paleta pastel.
+            const canvas = document.createElement("canvas");
+            canvas.width = image.naturalWidth;
+            canvas.height = image.naturalHeight;
+            const context = canvas.getContext("2d");
+            if (!context) throw new Error("No se pudo preparar el icono de árbol");
+            context.filter = "saturate(0.58) brightness(1.06)";
+            context.drawImage(image, 0, 0);
+            map.addImage(id, context.getImageData(0, 0, canvas.width, canvas.height), { pixelRatio: 2 });
+          }
+        } catch (error) {
           console.warn("No se pudo registrar el icono de árbol", id, error);
         }
         resolve();
@@ -179,7 +192,8 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
             "cipres", treeIconByKind.cipres,
             "frondoso", treeIconByKind.frondoso,
             "arbol-frondoso"],
-          "icon-size": ["interpolate", ["exponential", 1.12], ["zoom"], 15.5, 0.12, 19, 0.95],
+          // Tamaño cartográfico discreto: aproximadamente 27–41 px en pantalla.
+          "icon-size": ["interpolate", ["linear"], ["zoom"], 15.5, 0.027, 19, 0.041],
           "icon-pitch-alignment": "viewport",
           "icon-anchor": "center",
           "icon-allow-overlap": true,
