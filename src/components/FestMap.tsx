@@ -267,6 +267,7 @@ export default function FestMap({
   onCarpaMurciaConfigChange,
   editPointId = null,
   onPointMove,
+  mapEditingEnabled = false,
 }: {
   lugares: Lugar[];
   focusId?: string | null;
@@ -291,6 +292,7 @@ export default function FestMap({
   onCarpaMurciaConfigChange?: (next: { lat: number; lng: number; rotation: number }) => void;
   editPointId?: string | null;
   onPointMove?: (id: string, lat: number, lng: number) => void;
+  mapEditingEnabled?: boolean;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const [mapReady, setMapReady] = useState(false);
@@ -397,6 +399,7 @@ export default function FestMap({
         // interacciones con esos elementos, nunca una nueva orden de ubicación.
         const target = event.originalEvent?.target as HTMLElement | null;
         if (target?.closest(".maplibregl-marker")) return;
+        if (mapEditingEnabled) { pickRef.current?.(event.lngLat.lat, event.lngLat.lng); return; }
         const overlayLayers = [
           "penyera-carpa-halo-pink",
           "penyera-carpa-halo-violet",
