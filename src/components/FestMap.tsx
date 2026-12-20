@@ -139,38 +139,56 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
     filter: ["==", ["geometry-type"], "Point"],
     paint: { "circle-radius": 7, "circle-color": "#d49a55", "circle-stroke-color": "#fffdf7", "circle-stroke-width": 2 } });
 
-  // Árboles procedentes exclusivamente de los puntos de trees-manual.geojson.
-  // Se dibujan como círculos nativos de MapLibre (sin imágenes canvas externas),
-  // para evitar fallos de carga de iconos en distintos navegadores/dispositivos.
-  const treeStyles: Record<string, { color: string; radius: number }> = {
-    palmera: { color: "#63a879", radius: 8.5 },
-    pino: { color: "#286b48", radius: 8 },
-    cipres: { color: "#397b58", radius: 6.5 },
-    frondoso: { color: "#78a96c", radius: 9.5 },
+  // Iconos vectoriales originales de árboles, cargados como imágenes del mapa.
+  // Ciprés utiliza el icono frondoso porque solo hay tres diseños originales.
+  const treeIconByKind: Record<string, string> = {
+    palmera: "arbol-palmera",
+    pino: "arbol-pino",
+    cipres: "arbol-frondoso",
+    frondoso: "arbol-frondoso",
   };
-  Object.entries(treeStyles).forEach(([kind, style]) => {
-    const shadowId = "penyera-trees-shadow-" + kind;
-    const layerId = "penyera-trees-" + kind;
-    const filter = ["==", ["get", "tipo"], kind];
-    addLayer({
-      id: shadowId, type: "circle", source: "penyera-manual-trees", filter,
-      minzoom: 14.5,
-      paint: {
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 14.5, style.radius * 0.62, 16, style.radius, 19, style.radius * 1.65],
-        "circle-color": "#244d35", "circle-opacity": 0.25,
-        "circle-translate": [1.5, 2], "circle-blur": 0.25,
-      },
-    });
-    addLayer({
-      id: layerId, type: "circle", source: "penyera-manual-trees", filter,
-      minzoom: 14.5,
-      paint: {
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 14.5, style.radius * 0.62, 16, style.radius, 19, style.radius * 1.65],
-        "circle-color": style.color, "circle-opacity": 0.98,
-        "circle-stroke-color": "#f4f3df", "circle-stroke-width": 1.6,
-      },
-    });
-  });
+  const treeIconFiles: Record<string, string> = {
+    "arbol-palmera": "/map-icons/arbol-palmera.svg",
+    "arbol-pino": "/map-icons/arbol-pino.svg",
+    "arbol-frondoso": "/map-icons/arbol-frondoso.svg",
+  };
+  const loadTreeIcons = async () => {
+    await Promise.all(Object.entries(treeIconFiles).map(([id, url]) => new Promise<void>((resolve) => {
+      if (map.hasImage(id)) { resolve(); return; }
+      const image = new Image();
+      image.onload = () => {
+        try { if (!map.hasImage(id)) map.addImage(id, image, { pixelRatio: 2 }); } catch (error) {
+          console.warn("No se pudo registrar el icono de árbol", id, error);
+        }
+        resolve();
+      };
+      image.onerror = () => { console.warn("No se pudo cargar el icono de árbol", url); resolve(); };
+      image.src = url;
+    })));
+    if (!map.getLayer("penyera-trees-icons") &&
+        Object.keys(treeIconFiles).every((id) => map.hasImage(id))) {
+      addLayer({
+        id: "penyera-trees-icons",
+        type: "symbol",
+        source: "penyera-manual-trees",
+        minzoom: 14.5,
+        layout: {
+          "icon-image": ["match", ["get", "tipo"],
+            "palmera", treeIconByKind.palmera,
+            "pino", treeIconByKind.pino,
+            "cipres", treeIconByKind.cipres,
+            "frondoso", treeIconByKind.frondoso,
+            "arbol-frondoso"],
+          "icon-size": ["interpolate", ["linear"], ["zoom"], 14.5, 0.105, 16, 0.14, 19, 0.23],
+          "icon-anchor": "center",
+          "icon-allow-overlap": true,
+          "icon-ignore-placement": true,
+        },
+      });
+      if (map.getLayer("penyera-trees-icons")) map.moveLayer("penyera-trees-icons");
+    }
+  };
+  void loadTreeIcons();
 }
 
 function addOfficialStreetLabels(map: any) {
