@@ -109,7 +109,7 @@ export default function PenyaPhotoManager({ penya, onSaved, onCancel }: { penya:
     try {
       const added: PhotoBlock[] = [];
       for (const file of selected) {
-        const uploaded = await uploadMediaFile(file, "penyes/galeria/" + penya.id);
+        const uploaded = await uploadMediaFile(file, "penyes/galeria/" + penya.id, false);
         added.push({ id: crypto.randomUUID(), url: uploaded.url, title: file.name.replace(/\.[^.]+$/, "").slice(0, 100) || "Fotografía", featured: false, visible: true, zoom: 100, positionX: 50, positionY: 50 });
       }
       setBlocks(current => [...current, ...added]);
@@ -130,7 +130,7 @@ export default function PenyaPhotoManager({ penya, onSaved, onCancel }: { penya:
     try {
       const added: LogoBlock[] = [];
       for (const file of selected) {
-        const uploaded = await uploadMediaFile(file, "penyes");
+        const uploaded = await uploadMediaFile(file, "penyes", false);
         added.push({ id: crypto.randomUUID(), url: uploaded.url, title: file.name.replace(/\.[^.]+$/, "").slice(0, 100) || "Logo oficial" });
       }
       setLogos(current => [...current, ...added]);
