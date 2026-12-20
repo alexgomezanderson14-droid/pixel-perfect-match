@@ -67,16 +67,12 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Build the Cloudflare preview app
         run: bun run build
-      - name: Deploy only the preview Worker
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy --config wrangler.jsonc
+      - name: Deploy only the preview Worker with Wrangler 4
+        run: bunx wrangler@4.176.0 deploy --config wrangler.jsonc
       - name: Configure preview Worker runtime secrets
         run: |
-          printf '%s' "$FESTALFAS_ADMIN_PASSWORD" | bunx wrangler secret put FESTALFAS_ADMIN_PASSWORD --config wrangler.jsonc
-          printf '%s' "$FESTALFAS_SESSION_SECRET" | bunx wrangler secret put FESTALFAS_SESSION_SECRET --config wrangler.jsonc
+          printf '%s' "$FESTALFAS_ADMIN_PASSWORD" | bunx wrangler@4.176.0 secret put FESTALFAS_ADMIN_PASSWORD --config wrangler.jsonc
+          printf '%s' "$FESTALFAS_SESSION_SECRET" | bunx wrangler@4.176.0 secret put FESTALFAS_SESSION_SECRET --config wrangler.jsonc
       - name: Verify deployed preview and D1 public API
         run: |
           curl --fail --silent --show-error "https://festalfas-preview.penyera.workers.dev/api/public-data" -o /tmp/festalfas-public.json
