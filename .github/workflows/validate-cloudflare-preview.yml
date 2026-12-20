@@ -6,6 +6,10 @@ on:
       - reconstruccion/festalfas-cloudflare
   workflow_dispatch:
 
+concurrency:
+  group: festalfas-preview-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
