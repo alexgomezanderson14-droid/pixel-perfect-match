@@ -54,11 +54,9 @@ jobs:
           Los cambios locales no se publican automáticamente en PENYERA. Cuando termines, conserva los GeoJSON editados y podremos incorporarlos a la rama de trabajo. No subas datos modificados a producción sin revisarlos.
           Los archivos están en coordenadas geográficas WGS 84 (EPSG:4326).
           EOF
-          cd paquete-mapa-editable
-          zip -r ../PENYERA-mapa-editable-QGIS.zip .
       - name: Publicar ZIP descargable
         uses: actions/upload-artifact@v4
         with:
           name: PENYERA-mapa-editable-QGIS
-          path: PENYERA-mapa-editable-QGIS.zip
+          path: paquete-mapa-editable/
           retention-days: 30
