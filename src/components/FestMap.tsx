@@ -314,6 +314,10 @@ export default function FestMap({
   const carpaMurciaControlMarkers = useRef<any[]>([]);
   const pickRef = useRef(onPick);
   pickRef.current = onPick;
+  // El mapa se crea una sola vez; mantener el modo de edición en un ref
+  // evita que el listener de clics conserve el valor inicial (false).
+  const mapEditingRef = useRef(mapEditingEnabled);
+  mapEditingRef.current = mapEditingEnabled;
   const penyaClickRef = useRef(onPenyaClick);
   penyaClickRef.current = onPenyaClick;
   const itemClickRef = useRef(onItemClick);
@@ -410,7 +414,7 @@ export default function FestMap({
         // interacciones con esos elementos, nunca una nueva orden de ubicación.
         const target = event.originalEvent?.target as HTMLElement | null;
         if (target?.closest(".maplibregl-marker")) return;
-        if (mapEditingEnabled) { pickRef.current?.(event.lngLat.lat, event.lngLat.lng); return; }
+        if (mapEditingRef.current) { pickRef.current?.(event.lngLat.lat, event.lngLat.lng); return; }
         const overlayLayers = [
           "penyera-carpa-halo-pink",
           "penyera-carpa-halo-violet",
