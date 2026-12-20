@@ -262,6 +262,11 @@ function restoreCarpaLayerOrder(map: any) {
   ["penyera-cv05-buildings-shadow", "penyera-cv05-buildings-fill"].forEach((id) => {
     if (map.getLayer(id)) map.moveLayer(id);
   });
+  // Las copas arbóreas quedan encima del mapa base y de los edificios, pero
+  // debajo de la carpa y de los símbolos puntuales.
+  ["penyera-tree-canopies-fill", "penyera-tree-canopies-outline"].forEach((id) => {
+    if (map.getLayer(id)) map.moveLayer(id);
+  });
   haloIds.forEach((id: string) => { if (map.getLayer(id)) map.moveLayer(id); });
   bodyIds.forEach((id: string) => { if (map.getLayer(id)) map.moveLayer(id); });
   layers.filter((layer: any) => layer.type === "symbol").forEach((layer: any) => {
