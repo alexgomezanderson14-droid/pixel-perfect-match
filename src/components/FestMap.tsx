@@ -340,7 +340,7 @@ export default function FestMap({
   useEffect(() => {
     let cancelled = false;
     let resizeObserver: ResizeObserver | null = null;
-    const resizeFrame = 0;
+    let resizeFrame: number | null = null;
     const startMap = () => loadMapLibre().then((api) => {
       if (cancelled || !el.current || map.current) return;
       mapApi.current = api;
@@ -350,23 +350,23 @@ export default function FestMap({
         // Cartografía plana 2D, manteniendo el encuadre urbano acotado aprobado.
         center: initialCenter || [Number("-0.10229998737249646"), Number("38.57998426262741")],
         zoom: initialZoom ?? (window.matchMedia("(max-width: 639px)").matches ? 15.8 : 16.0),
-        minZoom: 15.8,
+        minZoom: 13.4,
         maxZoom: 19,
-        maxBounds: [[-0.113, 38.571], [-0.091, 38.590]],
+        // Encuadre acotado al núcleo de l'Alfàs y l'Albir, sin perder sus peñas.
+        maxBounds: [[-0.125, 38.545], [-0.038, 38.600]],
         maxBoundsViscosity: 1.0,
         pitch: 0,
         bearing: 0,
         maxPitch: 0,
         trackResize: false,
         renderWorldCopies: false,
-        antialias: true,
+        antialias: false,
         attributionControl: { compact: false },
-        canvasContextAttributes: { antialias: true },
+        canvasContextAttributes: { antialias: false },
       });
       map.current = instance;
-      // Actualiza los puntos solo cuando termina el movimiento de cámara.
+      // moveend también cubre los zooms; un solo listener evita recalcular dos veces.
       instance.on("moveend", () => setViewportVersion((version) => version + 1));
-      instance.on("zoomend", () => setViewportVersion((version) => version + 1));
       instance.addControl(new api.NavigationControl({ visualizePitch: false }), "top-right");
       instance.on("load", () => {
         if (cancelled || !map.current) return;
@@ -452,8 +452,11 @@ export default function FestMap({
         pickRef.current?.(event.lngLat.lat, event.lngLat.lng);
       });
       resizeObserver = new ResizeObserver(() => {
-        if (!map.current) return;
-        map.current.resize();
+        if (!map.current || resizeFrame !== null) return;
+        resizeFrame = window.requestAnimationFrame(() => {
+          resizeFrame = null;
+          if (map.current) map.current.resize();
+        });
       });
       resizeObserver.observe(el.current);
     }).catch((error) => {
@@ -471,7 +474,7 @@ export default function FestMap({
       cancelled = true;
       mapObserver.disconnect();
       resizeObserver?.disconnect();
-      if (resizeFrame) cancelAnimationFrame(resizeFrame);
+      if (resizeFrame !== null) cancelAnimationFrame(resizeFrame);
       map.current?.remove();
       map.current = null;
       mapApi.current = null;
@@ -535,7 +538,7 @@ export default function FestMap({
         ? showCrown
           ? `<div style="position:relative;width:56px;height:56px;display:flex;align-items:center;justify-content:center;border:3px solid #D4AF37;border-radius:50%;padding:2px;box-sizing:border-box;background:#D4AF37;box-shadow:0 2px 8px rgba(0,0,0,.38);"><div style="width:46px;height:46px;box-sizing:border-box;overflow:hidden;display:flex;align-items:center;justify-content:center;border:3px solid #fff;border-radius:50%;background:#fff;color:#173f52;font-size:22px;font-weight:900;line-height:1;">${l.foto ? `<img src="${esc(l.foto)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" style="display:block;width:100%;height:100%;object-fit:cover;border:0;border-radius:50%;margin:0;padding:0;${profilePhotoStyle}" />` : initial}</div><span aria-hidden="true" style="position:absolute;top:-2px;right:-3px;width:23px;height:23px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:2px solid #fff;border-radius:50%;background:#D4AF37;color:#3B2A0A;font-size:14px;font-weight:900;line-height:1;box-shadow:0 2px 5px #0005;">♛</span></div>`
           : l.foto
-            ? `<div style="width:50px;height:50px;box-sizing:border-box;overflow:hidden;border-radius:50%;border:4px solid #fff;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35);padding:0;display:block;"><img src="${esc(l.foto)}" alt="" loading="eager" decoding="async" referrerpolicy="no-referrer" style="display:block;width:100%;height:100%;object-fit:cover;border:0;border-radius:50%;margin:0;padding:0;${profilePhotoStyle}" /></div>`
+            ? `<div style="width:50px;height:50px;box-sizing:border-box;overflow:hidden;border-radius:50%;border:4px solid #fff;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35);padding:0;display:block;"><img src="${esc(l.foto)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" style="display:block;width:100%;height:100%;object-fit:cover;border:0;border-radius:50%;margin:0;padding:0;${profilePhotoStyle}" /></div>`
             : `<div style="width:50px;height:50px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:50%;border:4px solid #fff;background:#fff;color:#173f52;font-size:22px;font-weight:900;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.35);">${initial}</div>`
         : `<div class="fest-pin fest-pin-${esc(l.categoria)}">${icons[l.categoria] || "•"}</div>`;
       const element = document.createElement("div");
