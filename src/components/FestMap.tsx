@@ -245,6 +245,14 @@ function restoreCarpaLayerOrder(map: any) {
   map.getStyle().layers.filter((layer: any) => layer.type === "symbol").forEach((layer: any) => {
     if (map.getLayer(layer.id)) map.moveLayer(layer.id);
   });
+  // Los árboles deben quedar sobre todas las capas (calles, etiquetas,
+  // aparcamientos y carpas), pero debajo de las huellas de edificios.
+  ["penyera-admin-map-tree-backup", "penyera-admin-map-trees", "penyera-trees-symbols"].forEach((id) => {
+    if (map.getLayer(id)) map.moveLayer(id);
+  });
+  ["penyera-cv05-buildings-shadow", "penyera-cv05-buildings-fill"].forEach((id) => {
+    if (map.getLayer(id)) map.moveLayer(id);
+  });
 }
 
 export default function FestMap({
@@ -380,6 +388,8 @@ export default function FestMap({
         catch (error) { console.warn("No se pudieron cargar algunas capas cartográficas locales.", error); }
         try { addOfficialStreetLabels(instance); }
         catch (error) { console.warn("No se pudieron cargar las etiquetas de calles.", error); }
+        try { restoreCarpaLayerOrder(instance); }
+        catch (error) { console.warn("No se pudo aplicar el orden visual de árboles y edificios.", error); }
         // Los polígonos de aparcamiento y los árboles son objetos interactivos del mapa.
         const showMapFeaturePopup = (event: any, kind: "parking" | "tree") => {
           const feature = event.features?.[0];
