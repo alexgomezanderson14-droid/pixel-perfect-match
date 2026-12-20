@@ -465,7 +465,9 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
     if (request.headers.get("origin") !== url.origin) return jsonResponse({ error: "Solicitud no permitida." }, 403);
     try {
       await ensureOriginalPenyes(env.DB);
-      const isAdmin = Boolean(await getAdminSessionEmail(request, env));
+      const hasAdminCookie = Boolean(await getAdminSessionEmail(request, env));
+      const authenticatedUser = hasAdminCookie ? null : await getAuthenticatedSupabaseUser(request, env);
+      const isAdmin = hasAdminCookie || Boolean(authenticatedUser?.email && adminEmails(env).includes(authenticatedUser.email.toLowerCase()));
       const body = await request.json() as { penya_id?: unknown; penya?: Record<string, unknown>; settings?: Record<string, unknown> };
       const penyaId = String(body.penya_id ?? "");
       const validUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(penyaId);
@@ -473,7 +475,7 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
         return jsonResponse({ error: "La peña seleccionada no es válida." }, 400);
       }
       if (!isAdmin) {
-        const user = await getAuthenticatedSupabaseUser(request, env);
+        const user = authenticatedUser;
         if (!user) return jsonResponse({ error: "Inicia sesión para editar tu peña." }, 401);
         const supabaseUrl = env.SUPABASE_URL || env.VITE_SUPABASE_URL || (() => {
           const payloadPart = (request.headers.get("authorization") ?? "").slice(7).split(".")[1] || "";
