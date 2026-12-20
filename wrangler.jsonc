@@ -1,6 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "festalfas-preview",
+  "account_id": "bc2ecb6c54c1d87008341c97293e3d88",
   "main": "./.output/server/index.mjs",
   "compatibility_date": "2026-12-17",
   "compatibility_flags": ["nodejs_compat"],
