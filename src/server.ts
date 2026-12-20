@@ -771,7 +771,7 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
       const [actos,eventos,content] = await Promise.all([
         env.DB.prepare("SELECT * FROM actos ORDER BY dia,hora").all<Record<string,unknown>>(),
         env.DB.prepare("SELECT * FROM eventos ORDER BY dia,hora").all<Record<string,unknown>>(),
-        env.DB.prepare("SELECT clave,valor FROM site_content").all<{clave:string;valor:string}>(),
+        env.DB.prepare("SELECT clave,valor FROM site_content WHERE clave NOT LIKE 'mapa_capa_%'").all<{clave:string;valor:string}>(),
       ]);
       return jsonResponse({ actos:actos.results??[], eventos:eventos.results??[], site_content:content.results??[] });
     } catch (error) { console.error("[admin data]",error); return jsonResponse({error:"No se pudieron cargar los datos de gestión."},500); }
