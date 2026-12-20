@@ -430,7 +430,7 @@ async function ensureContentTables(db: D1Database): Promise<void> {
 }
 async function handleContentApi(request: Request, env: CloudflareEnv): Promise<Response | null> {
   const url = new URL(request.url);
-  if (!["/api/admin-data", "/api/events/proposals", "/api/admin-login", "/api/admin-session", "/api/admin-logout", "/api/map-features", "/api/penya-profile", "/api/penya-settings"].includes(url.pathname)) return null;
+  if (!["/api/admin-data", "/api/events/proposals", "/api/admin-login", "/api/admin-session", "/api/admin-logout", "/api/map-features", "/api/penya-profile", "/api/penya-settings", "/api/penya-proposals"].includes(url.pathname)) return null;
   if (url.pathname === "/api/admin-session") {
     const email = await getAdminSessionEmail(request, env);
     return jsonResponse(email ? { authenticated: true, email } : { authenticated: false }, 200);
@@ -460,6 +460,35 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
   }
   if (!env.DB) return jsonResponse({ error: "La base de datos no está disponible." }, 503);
   await ensureContentTables(env.DB);
+  if (url.pathname === "/api/penya-proposals") {
+    if (request.method !== "POST") return jsonResponse({ error: "Método no permitido." }, 405);
+    if (request.headers.get("origin") !== url.origin) return jsonResponse({ error: "Solicitud no permitida." }, 403);
+    try {
+      await ensureOriginalPenyes(env.DB);
+      const body = await request.json() as Record<string, unknown>;
+      const nombre = String(body.nombre ?? "").trim();
+      const direccion = String(body.direccion ?? "").trim();
+      const tipoMusica = String(body.tipo_musica ?? "Variada").trim();
+      const instagram = String(body.instagram ?? "").trim().replace(/^@/, "");
+      const lat = body.lat == null ? null : Number(body.lat);
+      const lng = body.lng == null ? null : Number(body.lng);
+      const fotoUrl = body.foto_url == null || body.foto_url === "" ? null : String(body.foto_url);
+      if (nombre.length < 2 || nombre.length > 80 || direccion.length > 200 || tipoMusica.length > 80 || instagram.length > 100) return jsonResponse({ error: "Revisa el nombre y los datos de la peña." }, 400);
+      if ((lat === null) !== (lng === null) || (lat !== null && (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < 38.52 || lat > 38.62 || lng < -0.15 || lng > -0.02))) return jsonResponse({ error: "La ubicación seleccionada está fuera del área de l'Alfàs y l'Albir." }, 400);
+      if (fotoUrl && (fotoUrl.length > 2048 || !(/^(https?:\/\/|\/media\/)/i.test(fotoUrl)))) return jsonResponse({ error: "La fotografía no tiene una dirección válida." }, 400);
+      const isAdmin = Boolean(await getAdminSessionEmail(request, env));
+      const estado = body.auto_approve === true && isAdmin ? "aprobada" : "pendiente";
+      const id = crypto.randomUUID();
+      await env.DB.prepare("INSERT INTO penyes (id,nombre,direccion,lat,lng,foto_url,estado,tipo_musica,instagram,tiene_evento,informacion,miembros_actuales) VALUES (?,?,?,?,?,?,?,?,?,0,'',NULL)")
+        .bind(id, nombre, direccion || null, lat, lng, fotoUrl, estado, tipoMusica || "Variada", instagram).run();
+      const saved = await env.DB.prepare("SELECT id,nombre,estado,lat,lng FROM penyes WHERE id=? LIMIT 1").bind(id).first<{ id: string; nombre: string; estado: string; lat: number | null; lng: number | null }>();
+      if (!saved || saved.nombre !== nombre || saved.estado !== estado || saved.lat !== lat || saved.lng !== lng) return jsonResponse({ error: "Cloudflare no ha confirmado el registro de la peña." }, 503);
+      return jsonResponse({ ok: true, verified: true, id, estado }, 201);
+    } catch (error) {
+      console.error("[penya proposal]", error);
+      return jsonResponse({ error: "No se ha podido registrar la peña. Inténtalo de nuevo." }, 500);
+    }
+  }
   if (url.pathname === "/api/penya-settings") {
     if (request.method !== "GET") return jsonResponse({ error: "Método no permitido." }, 405);
     try {
