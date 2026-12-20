@@ -5,6 +5,15 @@ import FestMap from "@/components/FestMap";
 import { getPenyaPhotoImageStyle } from "@/lib/penya-photo";
 
 const field = "w-full rounded-xl border border-input bg-background px-3 py-2 text-sm";
+function resolveMediaUrl(value: unknown): string {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "";
+  if (/^(https?:|data:|blob:)/i.test(raw) || raw.startsWith("/")) return raw;
+  const path = raw.replace(/^\/+/, "");
+  if (/^(penyes|eventos|actuaciones|noticias|site)\//i.test(path)) return "/media/" + path.split("/").map(encodeURIComponent).join("/");
+  return supabase.storage.from("penyes").getPublicUrl(path).data.publicUrl;
+}
+
 
 const PREDEFINED_PENYA_TAGS = ["Charanga","DJ","Rock","Pop","Electrónica","Música variada","Ambiente familiar","Juvenil","Tradicional","Festera","Marchosa","Tranquila","Disfraces","Temática","Comparsa","Amigos","Abierta a todos","Infantil"];
 
@@ -64,22 +73,40 @@ export default function AdminPenyaEditor({ penya, onSaved, onCancel }: { penya: 
   const [blocksMessage, setBlocksMessage] = useState("");
   useEffect(() => {
     let active = true;
-    supabase.from("site_content").select("valor").eq("clave", "penyes_logos_ficha_json").maybeSingle().then(({data,error})=>{if(!active)return;if(!error){try{const settings=JSON.parse(data?.valor||"{}");const current=settings?.[penya.id]||{};setLogoZoom(Math.max(100,Math.min(200,current.zoom??100)));setLogoX(current.x??50);setLogoY(current.y??50);}catch{setLogoZoom(100);setLogoX(50);setLogoY(50);}}});
-    supabase.from("site_content").select("valor").eq("clave", "penyes_miembros_actuales_json").maybeSingle().then(({data,error})=>{if(!active||error)return;try{const settings=JSON.parse(data?.valor||"{}");if(settings&&Object.prototype.hasOwnProperty.call(settings,penya.id)){const value=settings[penya.id];setForm(old=>({...old,miembros_actuales:value==null?"":String(value)}));}}catch{/* Se mantiene el valor inicial si no hay ajustes guardados. */}});
-    supabase.from("site_content").select("valor").eq("clave", "penyes_visitas_json").maybeSingle().then(({ data, error }) => {
-      if (!active) return;
-      if (!error) { try { const settings = JSON.parse(data?.valor || "{}"); setAceptaVisitas(settings?.[penya.id] === true); } catch { setAceptaVisitas(false); } }
-      setVisitasLoading(false);
-    });
-    supabase.from("site_content").select("valor").eq("clave", "penyes_perfiles_json").maybeSingle().then(({ data, error }) => {
-      if (!active) return;
-      if (error) setBlocksMessage("No se han podido cargar los apartados personalizados: " + error.message);
-      else {
-        try { const all = JSON.parse(data?.valor || "{}"); const saved = all?.[penya.id]; setBlocks(Array.isArray(saved) ? saved : []); }
-        catch { setBlocks([]); }
+    const loadProfileSettings = async () => {
+      try {
+        const response = await fetch("/api/public-data", { cache: "no-store" });
+        if (!response.ok) throw new Error("No se pudo consultar la ficha en Cloudflare.");
+        const payload = await response.json() as { site_content?: Array<{ clave: string; valor: string }> };
+        const content = Object.fromEntries((payload.site_content ?? []).map(row => [row.clave, row.valor]));
+        const readSettings = (key: string) => {
+          try {
+            const parsed = JSON.parse(content[key] || "{}");
+            return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+          } catch { return {}; }
+        };
+        const logo = readSettings("penyes_logos_ficha_json")[penya.id] || {};
+        const memberSettings = readSettings("penyes_miembros_actuales_json");
+        const visits = readSettings("penyes_visitas_json");
+        const profileBlocks = readSettings("penyes_perfiles_json");
+        if (!active) return;
+        setLogoZoom(Math.max(50, Math.min(250, Number(logo.zoom) || 100)));
+        setLogoX(Math.max(0, Math.min(100, Number(logo.x) || 50)));
+        setLogoY(Math.max(0, Math.min(100, Number(logo.y) || 50)));
+        if (Object.prototype.hasOwnProperty.call(memberSettings, penya.id)) {
+          const value = memberSettings[penya.id];
+          setForm(old => ({ ...old, miembros_actuales: value == null ? "" : String(value) }));
+        }
+        setAceptaVisitas(visits[penya.id] === true);
+        const saved = profileBlocks[penya.id];
+        setBlocks(Array.isArray(saved) ? saved : []);
+      } catch (error) {
+        if (active) setBlocksMessage("No se han podido cargar todos los ajustes de la peña: " + (error instanceof Error ? error.message : String(error)));
+      } finally {
+        if (active) { setVisitasLoading(false); setBlocksLoading(false); }
       }
-      setBlocksLoading(false);
-    });
+    };
+    void loadProfileSettings();
     return () => { active = false; };
   }, [penya.id]);
   const addBlock = (type: ProfileBlock["type"]) => setBlocks(old => { if(type==="tag" && old.filter(block=>block.type==="tag").length>=4) return old; return [...old, { id: crypto.randomUUID(), type, title: type === "text" ? "Nuestra historia" : type === "photo" ? "Un momento especial" : type === "banner" ? "Banner de la peña" : type === "tag" ? "Etiqueta nueva" : type === "video" ? "Vídeo de la peña" : type === "link" ? "Síguenos" : type === "list" ? "Lo que nos gusta" : "Lo que nos hace únicos", content: "", url: "", ...(type === "banner" ? { colorStart: "#173f52", colorEnd: "#c6a24b", height: 370, bannerMode: "gradient" as const, zoom: 100, positionX: 50, positionY: 50 } : {}) }]; });
@@ -137,26 +164,7 @@ export default function AdminPenyaEditor({ penya, onSaved, onCancel }: { penya: 
     } catch (err) { setBlocksMessage("No se ha podido subir la fotografía: " + (err instanceof Error ? err.message : String(err))); }
     finally { setUploadingBlockId(null); }
   };
-  const saveBlocks = async (): Promise<boolean> => {
-    setBlocksSaving(true); setBlocksMessage("");
-    try {
-      const { data, error: readError } = await supabase.from("site_content").select("valor").eq("clave", "penyes_perfiles_json").maybeSingle();
-      if (readError) throw readError;
-      let all: Record<string, ProfileBlock[]> = {};
-      try { const parsed = JSON.parse(data?.valor || "{}"); if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) all = parsed; } catch { all = {}; }
-      let featuredSaved = 0;
-      all[penya.id] = blocks.map(block => {
-        const featured = block.type === "photo" && block.featured === true && /^https?:\/\//i.test(block.url) && featuredSaved < 3;
-        if (featured) featuredSaved += 1;
-        return { ...block, featured, title: block.title.trim().slice(0, 100), content: block.content.trim().slice(0, 5000), url: block.url.trim().slice(0, 1000) };
-      });
-      const { error: writeError } = await (supabase as any).rpc("actualizar_configuracion_penya", { p_penya_id: penya.id, p_clave: "penyes_perfiles_json", p_valor: all[penya.id] });
-      if (writeError) throw writeError;
-      setBlocksMessage("Apartados personalizados guardados.");
-      return true;
-    } catch (err) { setBlocksMessage("No se han podido guardar los apartados: " + (err instanceof Error ? err.message : String(err))); return false; }
-    finally { setBlocksSaving(false); }
-  };
+  const change = (key: string, value: string | boolean) => setForm(old => ({ ...old, [key]: value }));
 
   const change = (key: string, value: string | boolean) => setForm(old => ({ ...old, [key]: value }));
 
@@ -177,19 +185,6 @@ export default function AdminPenyaEditor({ penya, onSaved, onCancel }: { penya: 
     const lng = mapPick?.lng ?? null;
     setBusy(true);
     try {
-      const { data: visitsData, error: visitsReadError } = await supabase.from("site_content").select("valor").eq("clave", "penyes_visitas_json").maybeSingle();
-      if (visitsReadError) throw visitsReadError;
-      let visitSettings: Record<string, boolean> = {};
-      try { const parsed = JSON.parse(visitsData?.valor || "{}"); if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) visitSettings = parsed; } catch { visitSettings = {}; }
-      visitSettings[penya.id] = aceptaVisitas;
-      const { error: visitsWriteError } = await (supabase as any).rpc("actualizar_configuracion_penya", { p_penya_id: penya.id, p_clave: "penyes_visitas_json", p_valor: visitSettings[penya.id] });
-      if (visitsWriteError) throw visitsWriteError;
-      const {data:logoData,error:logoReadError}=await supabase.from("site_content").select("valor").eq("clave","penyes_logos_ficha_json").maybeSingle();
-      if(logoReadError)throw logoReadError;
-      let logoSettings:Record<string,{zoom:number;x:number;y:number}>={};try{const parsed=JSON.parse(logoData?.valor||"{}");if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed))logoSettings=parsed;}catch{logoSettings={};}
-      logoSettings[penya.id]={zoom:logoZoom,x:logoX,y:logoY};
-      const {error:logoWriteError}=await (supabase as any).rpc("actualizar_configuracion_penya",{p_penya_id:penya.id,p_clave:"penyes_logos_ficha_json",p_valor:logoSettings[penya.id]});
-      if(logoWriteError)throw logoWriteError;
       let foto_url = quitarFoto ? null : penya.foto_url;
       if (foto) {
         const uploaded = await uploadMediaFile(foto, "penyes");
@@ -205,23 +200,35 @@ export default function AdminPenyaEditor({ penya, onSaved, onCancel }: { penya: 
         estado: form.estado,
         tiene_evento: form.tiene_evento,
         foto_url,
+        miembros_actuales: memberCount,
       };
-      let { error: updateError } = await supabase.from("penyes").update({ ...penyaUpdate, miembros_actuales: memberCount } as any).eq("id", penya.id);
-      if (updateError && /miembros_actuales|generated column|schema cache/i.test(updateError.message)) {
-        // Algunas instalaciones tienen esta cifra calculada o aún no la exponen
-        // en el esquema REST. No bloqueamos por ello el resto de la ficha.
-        const retry = await supabase.from("penyes").update(penyaUpdate).eq("id", penya.id);
-        updateError = retry.error;
-      }
-      if (updateError) throw updateError;
-      const { data: memberData, error: memberReadError } = await supabase.from("site_content").select("valor").eq("clave", "penyes_miembros_actuales_json").maybeSingle();
-      if (memberReadError) throw memberReadError;
-      let memberSettings: Record<string, number | null> = {};
-      try { const parsed = JSON.parse(memberData?.valor || "{}"); if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) memberSettings = parsed; } catch { memberSettings = {}; }
-      memberSettings[penya.id] = memberCount;
-      const { error: memberWriteError } = await (supabase as any).rpc("actualizar_configuracion_penya", { p_penya_id: penya.id, p_clave: "penyes_miembros_actuales_json", p_valor: memberSettings[penya.id] });
-      if (memberWriteError) throw memberWriteError;
-      const savedBlocks = await saveBlocks();
+      setBlocksSaving(true);
+      const normalizedBlocks = blocks.map(block => {
+        const featured = block.type === "photo" && block.featured === true && /^https?:\/\//i.test(block.url);
+        return { ...block, featured, title: block.title.trim().slice(0, 100), content: block.content.trim().slice(0, 5000), url: block.url.trim().slice(0, 1000) };
+      });
+      const { data: sessionData } = await supabase.auth.getSession();
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (sessionData.session?.access_token) headers.Authorization = "Bearer " + sessionData.session.access_token;
+      const response = await fetch("/api/penya-profile", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          penya_id: penya.id,
+          penya: penyaUpdate,
+          settings: {
+            penyes_visitas_json: aceptaVisitas,
+            penyes_logos_ficha_json: { zoom: logoZoom, x: logoX, y: logoY },
+            penyes_miembros_actuales_json: memberCount,
+            penyes_perfiles_json: normalizedBlocks,
+          },
+        }),
+      });
+      const result = await response.json() as { error?: string; verified?: boolean };
+      if (!response.ok || !result.verified) throw new Error(result.error || "Cloudflare no ha confirmado el guardado de la peña.");
+      setBlocks(normalizedBlocks);
+      setBlocksMessage("Ficha y apartados personalizados guardados.");
+      onSaved();
       if (!savedBlocks) throw new Error("La ficha se ha actualizado, pero no se han podido guardar los apartados adicionales. Vuelve a intentarlo.");
       onSaved();
     } catch (err) {
@@ -230,13 +237,12 @@ export default function AdminPenyaEditor({ penya, onSaved, onCancel }: { penya: 
         : err instanceof Error ? err.message : String(err);
       setError(detail || "No se pudo guardar la ficha.");
     } finally {
+      setBlocksSaving(false);
       setBusy(false);
     }
   };
 
-  const fotoUrl = penya.foto_url
-    ? (penya.foto_url.startsWith("http") ? penya.foto_url : supabase.storage.from("penyes").getPublicUrl(penya.foto_url).data.publicUrl)
-    : "";
+  const fotoUrl = resolveMediaUrl(penya.foto_url);
 
   return <form onSubmit={save} className="admin-penya-editor glass space-y-4 rounded-[1.6rem] border border-primary/15 p-4 shadow-sm sm:p-6">
     <div className="flex items-center justify-between gap-3"><div><p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-muted-foreground">Ficha de peña</p><h3 className="text-lg font-bold">Editar {penya.nombre}</h3></div><button type="button" onClick={onCancel} className="glass-btn rounded-full px-4 py-2 text-xs font-bold">Cancelar</button></div>
