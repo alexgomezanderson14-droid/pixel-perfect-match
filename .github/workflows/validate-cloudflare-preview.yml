@@ -78,13 +78,14 @@ jobs:
           printf '%s' "$FESTALFAS_SESSION_SECRET" | bunx wrangler@4.176.0 secret put FESTALFAS_SESSION_SECRET --config wrangler.jsonc
       - name: Restore original peñas and homepage image in preview D1
         run: |
-          curl --fail --silent --show-error --output /tmp/festalfas-restore-result.json \
+          HTTP_CODE=$(curl --silent --show-error --output /tmp/festalfas-restore-result.json --write-out "%{http_code}" \
             -X POST \
             -H "Origin: https://festalfas-preview.penyera.workers.dev" \
             -H "X-FestAlfas-Restore-Key: $FESTALFAS_ADMIN_PASSWORD" \
             -H "Content-Type: text/plain; charset=utf-8" \
             --data-binary @scripts/migrate-lovable-legacy.sql \
-            "https://festalfas-preview.penyera.workers.dev/api/admin-restore-legacy-data"
+            "https://festalfas-preview.penyera.workers.dev/api/admin-restore-legacy-data")
+          if [ "$HTTP_CODE" != "200" ]; then echo "::error::La recuperación D1 respondió HTTP $HTTP_CODE"; cat /tmp/festalfas-restore-result.json; exit 1; fi
           node -e "const r=JSON.parse(require('node:fs').readFileSync('/tmp/festalfas-restore-result.json','utf8')); if(!r.ok||r.statements<200) throw new Error('La recuperación de datos no se ha completado: '+JSON.stringify(r)); console.log('Recuperación D1 completada:',JSON.stringify(r))"
       - name: Verify deployed preview and D1 public API
         run: |
