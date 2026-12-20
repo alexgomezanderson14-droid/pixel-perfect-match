@@ -172,9 +172,9 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
             const pastel = [235, 239, 218];
             for (let i = 0; i < pixels.data.length; i += 4) {
               if (pixels.data[i + 3] === 0) continue;
-              pixels.data[i] = Math.round(pixels.data[i] * 0.62 + pastel[0] * 0.38);
-              pixels.data[i + 1] = Math.round(pixels.data[i + 1] * 0.62 + pastel[1] * 0.38);
-              pixels.data[i + 2] = Math.round(pixels.data[i + 2] * 0.62 + pastel[2] * 0.38);
+              pixels.data[i] = Math.round(pixels.data[i] * 0.50 + pastel[0] * 0.50);
+              pixels.data[i + 1] = Math.round(pixels.data[i + 1] * 0.50 + pastel[1] * 0.50);
+              pixels.data[i + 2] = Math.round(pixels.data[i + 2] * 0.50 + pastel[2] * 0.50);
             }
             context.putImageData(pixels, 0, 0);
             map.addImage(id, context.getImageData(0, 0, canvas.width, canvas.height), { pixelRatio: 2 });
@@ -202,7 +202,7 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
             "frondoso", treeIconByKind.frondoso,
             "arbol-frondoso"],
           // Árboles claramente visibles, proporcionados al nivel de zoom del mapa.
-          "icon-size": ["interpolate", ["linear"], ["zoom"], 15.5, 0.055, 19, 0.075],
+          "icon-size": ["interpolate", ["linear"], ["zoom"], 14.5, 0.028, 16, 0.045, 18, 0.075, 20, 0.11],
           "icon-pitch-alignment": "viewport",
           "icon-anchor": "center",
           "icon-allow-overlap": true,
