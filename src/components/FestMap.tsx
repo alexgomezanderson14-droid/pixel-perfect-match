@@ -625,9 +625,9 @@ export default function FestMap({
     // La carpa queda sobre la cartografía de calles, pero por debajo de las
     // huellas y sombras de los edificios para que estos siempre la tapen.
     const add=(layer:any)=>{if(!instance.getLayer(layer.id))instance.addLayer(layer);};
-    add({id:layerIds[0],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#ff4fa3","line-width":76,"line-blur":42,"line-opacity":0.72,"line-join":"round","line-cap":"round"}});
-    add({id:layerIds[1],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#865bff","line-width":54,"line-blur":30,"line-opacity":0.64,"line-join":"round","line-cap":"round"}});
-    add({id:layerIds[2],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#35d9e8","line-width":34,"line-blur":20,"line-opacity":0.56,"line-join":"round","line-cap":"round"}});
+    add({id:layerIds[0],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#ff4fa3","line-width":96,"line-blur":58,"line-opacity":0.78,"line-join":"round","line-cap":"round"}});
+    add({id:layerIds[1],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#865bff","line-width":66,"line-blur":42,"line-opacity":0.68,"line-join":"round","line-cap":"round"}});
+    add({id:layerIds[2],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#35d9e8","line-width":42,"line-blur":28,"line-opacity":0.60,"line-join":"round","line-cap":"round"}});
     add({id:layerIds[3],type:"line",source:sourceId,filter:["==",["get","kind"],"halo"],paint:{"line-color":"#fff0a8","line-width":1.2,"line-blur":5,"line-opacity":0.22,"line-join":"round","line-cap":"round"}});
     add({id:layerIds[4],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow-soft"],paint:{"fill-color":"#655b50","fill-opacity":0.18}});
     add({id:layerIds[5],type:"fill",source:sourceId,filter:["==",["get","kind"],"shadow"],paint:{"fill-color":"#655b50","fill-opacity":0.30}});
@@ -654,14 +654,14 @@ export default function FestMap({
               ${upcoming.detalleId ? `<button type="button" data-detail-id="${esc(upcoming.detalleId)}" style="margin-top:9px;border:0;border-radius:999px;background:#173f52;color:white;padding:7px 12px;font-size:10px;font-weight:800;cursor:pointer;">Ver evento →</button>` : ""}
             </section>`
           : `<div style="margin-top:12px;padding:11px 12px;border-radius:13px;background:#f4f7f5;color:#718487;font-size:11px;line-height:1.45;">Todavía no hay eventos programados en este recinto.</div>`;
-        const html=`<div style="width:100%;font-family:inherit;color:#173f52;">
+        const html=`<div style="width:100%;min-height:100%;box-sizing:border-box;font-family:inherit;color:#173f52;background:#ffffff;border-radius:20px;overflow:hidden;">
           <div style="position:relative;overflow:hidden;padding:18px 17px 15px;border-radius:19px;background:linear-gradient(125deg,#173f52 0%,#285d68 62%,#c6a24b 150%);color:white;">
             <div style="font-size:9px;font-weight:850;letter-spacing:.18em;text-transform:uppercase;color:#ffffffb8;">Recinto festero</div>
             <div style="margin-top:4px;font-size:21px;font-weight:900;letter-spacing:-.04em;line-height:1.05;">Carpa municipal</div>
             <div style="margin-top:5px;font-size:10px;font-weight:650;color:#ffffffd9;">Punto de encuentro de las fiestas</div>
             <div aria-hidden="true" style="position:absolute;right:13px;top:10px;font-size:34px;opacity:.22;">⌂</div>
           </div>
-          <div style="padding:13px 5px 5px;">
+          <div style="padding:13px 13px 12px;background:#ffffff;color:#173f52;">
             <p style="margin:0;font-size:11px;line-height:1.5;color:#52666b;">Instalación temporal destinada a actos, celebraciones y actividades festivas de l’Alfàs del Pi.</p>
             <div style="display:flex;align-items:flex-start;gap:8px;margin-top:10px;padding:9px 10px;border-radius:12px;background:#f5f7f5;">
               <span style="font-size:14px;">📍</span><span style="font-size:11px;line-height:1.4;color:#40575e;"><strong style="display:block;color:#173f52;">Ubicación</strong>Parking municipal La Bolleta</span>
