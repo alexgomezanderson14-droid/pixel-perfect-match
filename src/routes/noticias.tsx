@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import CopyrightFooter from "@/components/CopyrightFooter";
+import InstagramEmbed from "@/components/InstagramEmbed";
 import { supabase } from "@/integrations/supabase/client";
 import { noticiaCuBaTa2027 } from "@/content/noticia-cubata-2027";
 import { noticiaCestaNavidad2027 } from "@/content/noticia-cesta-navidad-2027";
@@ -18,6 +19,7 @@ type Noticia = {
   autor?: string;
   publicado?: boolean;
   imagen_url?: string;
+  video_url?: string;
   galeria?: Array<string | { url?: string; imagen_url?: string; src?: string; alt?: string }>;
   imagenes_url?: string[];
   fuente?: string;
@@ -167,7 +169,7 @@ function NoticiasPage() {
             const imagenes = obtenerImagenes(noticia);
             return (
               <article key={noticia.id} className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
-                {noticia.imagen_url && <img src={noticia.imagen_url} alt={noticia.titulo} className="max-h-[480px] w-full object-cover" loading="lazy" decoding="async" />}
+                {noticia.imagen_url && <img src={noticia.imagen_url} alt={noticia.titulo} className="max-h-[480px] w-full object-cover" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.style.display = "none"; }} />}
                 <div className="p-5 sm:p-8">
                   <p className="text-sm font-semibold text-muted-foreground">{noticia.fecha ? new Date(noticia.fecha + "T12:00:00").toLocaleDateString("es-ES", {day:"numeric",month:"long",year:"numeric"}) : ""}{noticia.autor ? " · " + noticia.autor : ""}</p>
                   <h2 className="mt-3 text-2xl font-extrabold leading-tight text-primary sm:text-3xl">{noticia.titulo}</h2>
@@ -176,6 +178,7 @@ function NoticiasPage() {
                     {paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
                   </div>
                   {imagenes.length > 0 && <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3">{imagenes.map((url, index) => <img key={url + index} src={url} alt={noticia.titulo + " · imagen " + (index + 1)} loading="lazy" decoding="async" className="aspect-[4/5] w-full rounded-2xl object-cover" />)}</div>}
+                  {noticia.video_url && (/instagram\\.com/i.test(noticia.video_url) ? <div className="mt-7"><InstagramEmbed url={noticia.video_url} title={noticia.titulo} /></div> : <div className="mt-7 aspect-video overflow-hidden rounded-2xl bg-black">{/\\.(mp4|webm|ogg|mov)(\\?|$)/i.test(noticia.video_url) ? <video src={noticia.video_url} controls playsInline className="h-full w-full" /> : <iframe src={noticia.video_url.includes("youtu.be/") ? "https://www.youtube-nocookie.com/embed/" + noticia.video_url.split("youtu.be/")[1].split(/[?&]/)[0] : noticia.video_url.includes("youtube.com/watch") ? "https://www.youtube-nocookie.com/embed/" + new URL(noticia.video_url).searchParams.get("v") : noticia.video_url} title={"Vídeo: " + noticia.titulo} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen className="h-full w-full" />}</div>)}
                   {noticia.fuente_url && <a href={noticia.fuente_url} target="_blank" rel="noreferrer" className="mt-7 inline-flex rounded-full border border-primary/20 px-5 py-3 text-sm font-bold text-primary">Ver fuente original ↗</a>}
                 </div>
               </article>
