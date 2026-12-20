@@ -132,7 +132,7 @@ function addOfficialCv05Layers(map: any) {
       for (let i=0;i<8;i++) { ctx.save(); ctx.rotate(i*Math.PI/4); ctx.beginPath(); ctx.moveTo(0,0); ctx.quadraticCurveTo(8,-18,0,-36); ctx.quadraticCurveTo(-5,-17,0,0); ctx.fill(); ctx.stroke(); ctx.restore(); }
       ctx.fillStyle="#8a6847"; ctx.beginPath(); ctx.arc(0,0,7,0,Math.PI*2); ctx.fill();
     } else if (kind === "pino") {
-      for (let r=27;r>=9;r-=9) { ctx.beginPath(); for(let i=0;i<12;i++){const a=i*Math.PI/6, rr=r+(i%2?-3:3); const x=Math.cos(a)*rr,y=Math.sin(a)*rr; i?ctx.lineTo(x,y):ctx.moveTo(x,y);} ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      for (let r=27;r>=9;r-=9) { ctx.beginPath(); for(let i=0;i<12;i++){const a=i*Math.PI/6, rr=r+(i%2?-3:3); const x=Math.cos(a)*rr,y=Math.sin(a)*rr; if (i > 0) ctx.lineTo(x,y); else ctx.moveTo(x,y);} ctx.closePath(); ctx.fill(); ctx.stroke(); }
       ctx.fillStyle="#7d6245"; ctx.beginPath(); ctx.arc(0,0,4,0,Math.PI*2); ctx.fill();
     } else if (kind === "cipres") {
       ctx.beginPath(); ctx.ellipse(0,0,15,32,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
