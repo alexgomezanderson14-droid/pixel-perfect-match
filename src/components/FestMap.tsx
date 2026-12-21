@@ -742,13 +742,32 @@ export default function FestMap({
       if (instance.getLayer(id)) instance.setLayoutProperty(id, "visibility", bathroomsVisibility);
     });
     const servicesVisibility = selectedCategory === "servicio" ? "visible" : "none";
-    ["festalfas-public-services-fill"].forEach((id) => {
-      if (instance.getLayer(id)) instance.setLayoutProperty(id, "visibility", servicesVisibility);
-    });
-    // Mantener ambos resaltados sobre cualquier capa incorporada después.
-    ["festalfas-public-bathrooms-fill", "festalfas-public-services-fill"].forEach((id) => {
-      if (instance.getLayer(id)) instance.moveLayer(id);
-    });
+    if (instance.getLayer("festalfas-public-services-fill")) {
+      instance.setLayoutProperty("festalfas-public-services-fill", "visibility", servicesVisibility);
+    }
+    // Mantener ambos resaltados al final del orden de dibujo. Reaplicar también
+    // al quedar el mapa inactivo, por si otra capa se incorpora después.
+    const enforcePublicFacilityHighlights = () => {
+      const current = selectedCategoryRef.current;
+      const desired: Array<[string, string]> = [
+        ["festalfas-public-bathrooms-fill", current === "bano" ? "visible" : "none"],
+        ["festalfas-public-services-fill", current === "servicio" ? "visible" : "none"],
+      ];
+      desired.forEach(([id, visibility]) => {
+        if (!instance.getLayer(id)) return;
+        if (instance.getLayoutProperty(id, "visibility") !== visibility) {
+          instance.setLayoutProperty(id, "visibility", visibility);
+        }
+        // Solo mover cuando no sea ya la última capa del estilo.
+        const layers = instance.getStyle().layers;
+        if (layers.length && layers[layers.length - 1]?.id !== id) instance.moveLayer(id);
+      });
+    };
+    enforcePublicFacilityHighlights();
+    if (!(instance as any).__festalfasFacilityIdleSync) {
+      (instance as any).__festalfasFacilityIdleSync = enforcePublicFacilityHighlights;
+      instance.on("idle", enforcePublicFacilityHighlights);
+    }
     if (instance.getLayer("penyera-parking-fill")) {
       instance.setLayoutProperty("penyera-parking-fill", "visibility", "visible");
       instance.setPaintProperty("penyera-parking-fill", "fill-color", "#d7d2c4");
