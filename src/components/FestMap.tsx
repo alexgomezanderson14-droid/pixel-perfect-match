@@ -47,6 +47,13 @@ function loadMapLibre(): Promise<MapLibreApi> {
 const icons: Record<string, string> = { penya: "★", actuacion: "♪", evento: "●", recinto: "◆", servicio: "+", bano: "WC", emergencia: "✚", agua: "💧", parking: "P", accesibilidad: "♿", informacion: "i", personalizado: "•" };
 const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const normalizeParkingName = (value: unknown) => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const getServicePointType = (name: unknown, category?: unknown): "health" | "police" | "other" | null => {
+  const normalized = normalizeParkingName(name);
+  const normalizedCategory = normalizeParkingName(category);
+  if ((normalized.includes("centro") && normalized.includes("salud")) || normalized.includes("consultorio")) return "health";
+  if (normalized.includes("policia") || normalized.includes("comisaria")) return "police";
+  return normalizedCategory.includes("servicio") ? "other" : null;
+};
 const officialParkingCapacities: Array<{ match: string[]; spaces: number }> = [
 {match:['marina baixa','frente al ayuntamiento'],spaces:30},{match:['casa de cultura'],spaces:60},{match:['les coves'],spaces:80},{match:['els xipres','xipres'],spaces:60},{match:['gabriel miro'],spaces:30},{match:['patacos','ferreria'],spaces:280},{match:['constitucio','ies l arabi'],spaces:120},{match:['camí de la mar','pau gasol'],spaces:80},{match:['corts valencianes'],spaces:100},{match:['polideportivo','la bolleta'],spaces:150},{match:['isaac albeniz','mercadillo'],spaces:400},{match:['camí del faro'],spaces:100},{match:['tras consum','zona comercial'],spaces:195},{match:['andres segovia'],spaces:560},{match:['sant miquel','centro social'],spaces:40},{match:['sant pere','centro de salud'],spaces:30}
 ];
@@ -978,13 +985,16 @@ export default function FestMap({
       const showCrown = isMayorales || isCuBaTa;
       const profilePhotoStyle = getPenyaPhotoInlineStyle({ zoom: l.fotoZoom, x: l.fotoX, y: l.fotoY });
       const initial = esc((l.nombre.trim().charAt(0) || "•").toLocaleUpperCase("es"));
+      const servicePointType = getServicePointType(l.nombre, l.categoria);
       const markerHtml = l.categoria === "penya"
         ? showCrown
           ? `<div style="position:relative;width:56px;height:56px;display:flex;align-items:center;justify-content:center;border:3px solid #D4AF37;border-radius:50%;padding:2px;box-sizing:border-box;background:#D4AF37;box-shadow:0 2px 8px rgba(0,0,0,.38);"><div style="width:46px;height:46px;box-sizing:border-box;overflow:hidden;display:flex;align-items:center;justify-content:center;border:3px solid #fff;border-radius:50%;background:#fff;color:#173f52;font-size:22px;font-weight:900;line-height:1;">${l.foto ? `<img src="${esc(l.foto)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" style="display:block;width:100%;height:100%;object-fit:cover;border:0;border-radius:50%;margin:0;padding:0;${profilePhotoStyle}" />` : initial}</div><span aria-hidden="true" style="position:absolute;top:-2px;right:-3px;width:23px;height:23px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:2px solid #fff;border-radius:50%;background:#D4AF37;color:#3B2A0A;font-size:14px;font-weight:900;line-height:1;box-shadow:0 2px 5px #0005;">♛</span></div>`
           : l.foto
             ? `<div style="width:50px;height:50px;box-sizing:border-box;overflow:hidden;border-radius:50%;border:4px solid #fff;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35);padding:0;display:block;"><img src="${esc(l.foto)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" style="display:block;width:100%;height:100%;object-fit:cover;border:0;border-radius:50%;margin:0;padding:0;${profilePhotoStyle}" /></div>`
             : `<div style="width:50px;height:50px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:50%;border:4px solid #fff;background:#fff;color:#173f52;font-size:22px;font-weight:900;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.35);">${initial}</div>`
-        : `<div class="fest-pin fest-pin-${esc(l.categoria)}">${l.categoria === "servicio" && normalizeParkingName(l.nombre).includes("centro de salud") ? "✚" : l.categoria === "servicio" && normalizeParkingName(l.nombre).includes("policia") ? "🚓" : icons[l.categoria] || "•"}</div>`;
+        : servicePointType === "health" ? `<div style="width:42px;height:42px;display:grid;place-items:center;border:3px solid #fff;border-radius:50%;background:#0e8b79;color:#fff;font-size:23px;font-weight:900;line-height:1;box-shadow:0 5px 15px rgba(0,0,0,.32);" title="Centro de salud" aria-label="Centro de salud">✚</div>`
+        : servicePointType === "police" ? `<div style="width:42px;height:42px;display:grid;place-items:center;border:3px solid #fff;border-radius:50%;background:#245b9a;color:#fff;font-size:21px;line-height:1;box-shadow:0 5px 15px rgba(0,0,0,.32);" title="Policía Local" aria-label="Policía Local">🚓</div>`
+        : `<div class="fest-pin fest-pin-${esc(l.categoria)}">${icons[l.categoria] || "•"}</div>`;
       const element = document.createElement("div");
       element.className = "festalfas-map-marker";
       element.innerHTML = markerHtml;
@@ -1019,10 +1029,10 @@ export default function FestMap({
         element.addEventListener("mouseleave", () => { marker.setOffset([0, 0]); element.style.zIndex = ""; element.style.filter = ""; });
       } else {
         const categoryLabel: Record<string, string> = { actuacion: "Actuación", evento: "Evento", recinto: "Recinto", servicio: "Servicio", bano: "Baños públicos", emergencia: "Emergencias", agua: "Punto de agua", parking: "Aparcamiento", accesibilidad: "Accesibilidad", informacion: "Información", personalizado: "Punto personalizado" };
-        const category = categoryLabel[l.categoria] || "Punto de interés";
-        const serviceName = normalizeParkingName(l.nombre);
-        const isHealthCenter = l.categoria === "servicio" && serviceName.includes("centro de salud");
-        const isLocalPolice = l.categoria === "servicio" && (serviceName.includes("policia local") || serviceName.includes("oficina policia"));
+        const servicePointType = getServicePointType(l.nombre, l.categoria);
+        const category = servicePointType === "health" ? "Centro sanitario" : servicePointType === "police" ? "Seguridad ciudadana" : categoryLabel[l.categoria] || "Punto de interés";
+        const isHealthCenter = servicePointType === "health";
+        const isLocalPolice = servicePointType === "police";
         const serviceInfo = isHealthCenter ? `<section style="margin-top:11px;padding:11px;border:1px solid #d5e7e8;border-radius:14px;background:#f0f8f8;"><div style="font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#176b78;">Atención sanitaria</div><div style="margin-top:7px;font-size:11px;line-height:1.55;color:#40575e;"><div><strong>Dirección:</strong> C/ Príncipes de España, 6</div><div><strong>Teléfonos:</strong> <a href="tel:966870080" style="color:#176b91;font-weight:800;text-decoration:underline;">966 870 080</a> · <a href="tel:966870082" style="color:#176b91;font-weight:800;text-decoration:underline;">966 870 082</a></div><div><strong>Consultas:</strong> L–V, 08:00–21:00 (julio–septiembre, 08:00–15:00)</div><div><strong>Atención continuada:</strong> L–V, 15:00–08:00; fines de semana y festivos, 24 h.</div></div><a href="https://www.google.com/maps/search/?api=1&query=C%2F+Pr%C3%ADncipes+de+Espa%C3%B1a+6%2C+L%27Alf%C3%A0s+del+Pi" target="_blank" rel="noopener noreferrer" style="display:inline-flex;margin-top:9px;padding:7px 11px;border-radius:999px;background:#176b78;color:#fff;font-size:10px;font-weight:850;text-decoration:none;">Cómo llegar ↗</a></section>` : isLocalPolice ? `<section style="margin-top:11px;padding:11px;border:1px solid #dbe3f0;border-radius:14px;background:#f2f5fb;"><div style="font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#315b91;">Seguridad ciudadana</div><div style="margin-top:7px;font-size:11px;line-height:1.55;color:#40516b;"><div><strong>Dirección:</strong> C/ Elx, 1</div><div><strong>Teléfonos:</strong> <a href="tel:965887100" style="color:#245b9a;font-weight:800;text-decoration:underline;">965 887 100</a> · <a href="tel:965887200" style="color:#245b9a;font-weight:800;text-decoration:underline;">965 887 200</a></div><div><strong>Emergencias:</strong> <a href="tel:112" style="color:#b42318;font-weight:900;text-decoration:underline;">112</a></div><div><strong>Email:</strong> policia@alfas.com</div></div><a href="https://www.google.com/maps/search/?api=1&query=C%2F+Elx+1%2C+L%27Alf%C3%A0s+del+Pi" target="_blank" rel="noopener noreferrer" style="display:inline-flex;margin-top:9px;padding:7px 11px;border-radius:999px;background:#315b91;color:#fff;font-size:10px;font-weight:850;text-decoration:none;">Cómo llegar ↗</a></section>` : "";
         const serviceIcon = isHealthCenter ? "✚" : isLocalPolice ? "🚓" : icons[l.categoria] || "•";
         const popupHtml = `<article style="width:100%;overflow:hidden;border-radius:21px;background:#fff;color:#173f52;font-family:inherit;">
