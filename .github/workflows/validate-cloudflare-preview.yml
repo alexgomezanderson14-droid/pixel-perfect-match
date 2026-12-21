@@ -57,11 +57,19 @@ jobs:
       - name: Verify deployment credentials
         run: |
           missing=0
-          for name in CLOUDFLARE_API_TOKEN FESTALFAS_ADMIN_PASSWORD FESTALFAS_SESSION_SECRET; do
+          for name in CLOUDFLARE_API_TOKEN FESTALFAS_ADMIN_PASSWORD FESTALFAS_SESSION_SECRET SUPABASE_URL SUPABASE_PUBLISHABLE_KEY; do
             if [ -z "${!name}" ]; then echo "::error::Falta el secreto de GitHub $name"; missing=1; fi
           done
           if [ "$missing" -ne 0 ]; then
-            echo "Añade los cuatro secretos requeridos en Settings → Secrets and variables → Actions. No se ha desplegado nada."
+            echo "Añade los secretos requeridos en Settings → Secrets and variables → Actions. No se ha desplegado nada."
+            exit 1
+          fi
+          if [ "$SUPABASE_URL" = "https://example.supabase.co" ] || [[ "$SUPABASE_URL" != https://* ]]; then
+            echo "::error::SUPABASE_URL no contiene la URL real del proyecto."
+            exit 1
+          fi
+          if [[ "$SUPABASE_PUBLISHABLE_KEY" == *"dummy"* ]]; then
+            echo "::error::SUPABASE_PUBLISHABLE_KEY no puede ser una clave de prueba."
             exit 1
           fi
           if [ "${#FESTALFAS_ADMIN_PASSWORD}" -lt 16 ]; then
