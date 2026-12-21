@@ -92,22 +92,37 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
   // IMPORTANTE: las expresiones de zoom deben ser la expresión raíz de
   // line-width en MapLibre; no se anidan dentro de match/+ porque eso invalida
   // el estilo y puede impedir que se dibujen las carreteras.
-  const roadCasingWidth = ["interpolate", ["linear"], ["zoom"],
-    13, 2.8, 14, 3.6, 15, 4.4, 16, 5.2, 18, 6.4];
+  // Jerarquía real por tipo de vía: autopistas > avenidas > calles > caminos.
+  // El ancho varía por nivel y aumenta progresivamente con el zoom, evitando
+  // que calles pequeñas se conviertan en trazos gruesos al acercarse.
+  const roadWidthAtZoom = (zoom: number, casing = false) => [
+    "match", ["get", "nivel"],
+    "autopista", casing ? zoom : zoom,
+    "avenida", casing ? zoom : zoom,
+    "calle", casing ? zoom : zoom,
+    "camino", casing ? zoom : zoom,
+    casing ? zoom : zoom
+  ];
   const roadLineWidth = ["interpolate", ["linear"], ["zoom"],
-    13, 1.5, 14, 2.0, 15, 2.6, 16, 3.2, 18, 4.2];
+    13, ["match", ["get", "nivel"], "autopista", 2.0, "avenida", 1.45, "calle", 0.95, "camino", 0.62, 0.9],
+    16, ["match", ["get", "nivel"], "autopista", 3.0, "avenida", 2.15, "calle", 1.35, "camino", 0.82, 1.25],
+    18, ["match", ["get", "nivel"], "autopista", 4.0, "avenida", 2.8, "calle", 1.75, "camino", 1.05, 1.6]];
+  const roadCasingWidth = ["interpolate", ["linear"], ["zoom"],
+    13, ["match", ["get", "nivel"], "autopista", 2.8, "avenida", 2.15, "calle", 1.5, "camino", 1.05, 1.4],
+    16, ["match", ["get", "nivel"], "autopista", 3.9, "avenida", 2.95, "calle", 2.0, "camino", 1.35, 1.8],
+    18, ["match", ["get", "nivel"], "autopista", 5.0, "avenida", 3.7, "calle", 2.5, "camino", 1.65, 2.2]];
   const roadColorByLevel = ["match", ["get", "nivel"],
-    "autopista", "#59666e",
-    "avenida", "#78858c",
-    "calle", "#9aa4aa",
-    "camino", "#b4bdc1",
-    "#89949a"];
+    "autopista", "#56636b",
+    "avenida", "#77848b",
+    "calle", "#9aa4a8",
+    "camino", "#b9c1c2",
+    "#9aa4a8"];
   addLayer({ id: "festalfas-road-network-casing", type: "line", source: "penyera-cv05-roads",
     layout: { "line-join": "round", "line-cap": "round" },
-    paint: { "line-color": "#f8f6f0", "line-width": roadCasingWidth, "line-opacity": 1 } });
+    paint: { "line-color": "#f8f6f0", "line-width": roadCasingWidth, "line-opacity": 0.92 } });
   addLayer({ id: "festalfas-road-network", type: "line", source: "penyera-cv05-roads",
     layout: { "line-join": "round", "line-cap": "round" },
-    paint: { "line-color": roadColorByLevel, "line-width": roadLineWidth, "line-opacity": 1 } });
+    paint: { "line-color": roadColorByLevel, "line-width": roadLineWidth, "line-opacity": 0.96 } });
 
   if (!managed) {
     // Terreno y vegetación en 2D, por debajo de las huellas de edificios.
