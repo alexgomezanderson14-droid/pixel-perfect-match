@@ -174,9 +174,6 @@ function addOfficialCv05Layers(map: any, adminData?: any) {
   addLayer({ id: "penyera-parking-fill", type: "fill", source: "penyera-cv05-parking", minzoom: 13,
     filter: ["==", ["geometry-type"], "Polygon"],
     paint: { "fill-color": "#e2e3d9", "fill-opacity": 1, "fill-antialias": true } });
-    filter: ["==", ["geometry-type"], "Polygon"],
-    layout: { "line-join": "round", "line-cap": "round" },
-    paint: { "line-color": "#829397", "line-width": ["interpolate", ["linear"], ["zoom"], 13, 1.3, 16, 2.0, 19, 3.0, 22, 4.0], "line-opacity": 1 } });
 
   // Capas cartográficas creadas desde el editor integrado de administración.
   addLayer({ id: "penyera-admin-polygons-shadow", type: "fill", source: "penyera-admin-map-features",
