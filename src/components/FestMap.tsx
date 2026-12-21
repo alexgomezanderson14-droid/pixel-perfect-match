@@ -463,6 +463,7 @@ export default function FestMap({
   mapEditingEnabled = false,
   focusCoordinate,
   onParkingPick,
+  selectedParkingId,
 }: {
   lugares: Lugar[];
   focusId?: string | null;
@@ -490,6 +491,7 @@ export default function FestMap({
   mapEditingEnabled?: boolean;
   focusCoordinate?: { lat: number; lng: number } | null;
   onParkingPick?: (parking: { id: string; name: string; plazas?: string | number | null; type?: string }) => void;
+  selectedParkingId?: string | null;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const [mapReady, setMapReady] = useState(false);
@@ -507,6 +509,8 @@ export default function FestMap({
   pickRef.current = onPick;
   const parkingPickRef = useRef(onParkingPick);
   parkingPickRef.current = onParkingPick;
+  const selectedParkingIdRef = useRef(selectedParkingId);
+  selectedParkingIdRef.current = selectedParkingId;
   // El mapa se crea una sola vez; mantener el modo de edición en un ref
   // evita que el listener de clics conserve el valor inicial (false).
   const mapEditingRef = useRef(mapEditingEnabled);
@@ -521,6 +525,16 @@ export default function FestMap({
   pointMoveRef.current = onPointMove;
   const selectedCategoryRef = useRef(selectedCategory);
   selectedCategoryRef.current = selectedCategory;
+
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance || !mapReady || !instance.getLayer("festalfas-admin-parking-selected")) return;
+    const value = selectedParkingId ? String(selectedParkingId) : "__none__";
+    try { instance.setFilter("festalfas-admin-parking-selected", ["==", ["to-string", ["get", "fid"]], value]); } catch {}
+    if (selectedParkingId && instance.getLayer("festalfas-admin-parking-selected")) {
+      instance.moveLayer("festalfas-admin-parking-selected");
+    }
+  }, [selectedParkingId, mapReady]);
 
   useEffect(() => {
     if (!focusCoordinate || !map.current || !mapReady) return;
@@ -595,6 +609,20 @@ export default function FestMap({
         try { const response = await fetch("/api/parking-notices", { cache: "no-store" }); if (response.ok) { const result = await response.json(); if (result?.notices && typeof result.notices === "object") parkingNotices = result.notices; } } catch { /* Avisos opcionales. */ }
         if (cancelled || !map.current) return;
         try { addOfficialCv05Layers(instance, collection, parkingSettings); }
+        // Capa superior exclusiva del editor: permite seleccionar polígonos aunque
+        // edificios/vegetación estén dibujados encima del relleno normal.
+        try {
+          if (!instance.getLayer("festalfas-admin-parking-hit")) instance.addLayer({
+            id: "festalfas-admin-parking-hit", type: "fill", source: "penyera-cv05-parking", minzoom: 13,
+            filter: ["==", ["geometry-type"], "Polygon"],
+            paint: { "fill-color": "#ffffff", "fill-opacity": 0.015 }
+          });
+          if (!instance.getLayer("festalfas-admin-parking-selected")) instance.addLayer({
+            id: "festalfas-admin-parking-selected", type: "fill", source: "penyera-cv05-parking", minzoom: 13,
+            filter: ["==", ["get", "fid"], "__none__"],
+            paint: { "fill-color": "#ff9f1c", "fill-opacity": 0.72, "fill-outline-color": "#e66b00" }
+          });
+        } catch (error) { console.warn("No se pudieron preparar las capas de selección de aparcamientos.", error); }
         catch (error) { console.warn("No se pudieron cargar algunas capas cartográficas locales.", error); }
         try { addOfficialStreetLabels(instance); }
         catch (error) { console.warn("No se pudieron cargar las etiquetas de calles.", error); }
@@ -640,7 +668,7 @@ export default function FestMap({
         };
         bindPublicFacilityPopup("festalfas-public-bathrooms-fill", "bathroom");
         bindPublicFacilityPopup("festalfas-public-services-fill", "service");
-        instance.on("click", "penyera-parking-fill", (event: any) => {
+        instance.on("click", "festalfas-admin-parking-hit", (event: any) => {
           if (mapEditingRef.current) {
             const feature = event.features?.[0];
             if (!feature) return;
@@ -650,8 +678,8 @@ export default function FestMap({
             return;
           }
         });
-        instance.on("mouseenter", "penyera-parking-fill", () => { if (mapEditingRef.current) instance.getCanvas().style.cursor = "pointer"; });
-        instance.on("mouseleave", "penyera-parking-fill", () => { if (mapEditingRef.current) instance.getCanvas().style.cursor = ""; });
+        instance.on("mouseenter", "festalfas-admin-parking-hit", () => { if (mapEditingRef.current) instance.getCanvas().style.cursor = "pointer"; });
+        instance.on("mouseleave", "festalfas-admin-parking-hit", () => { if (mapEditingRef.current) instance.getCanvas().style.cursor = ""; });
         instance.on("click", "penyera-parking-symbols", (event: any) => {
           if (selectedCategoryRef.current !== "parking") return;
           event.preventDefault?.();
