@@ -73,11 +73,22 @@ function addOfficialCv05Layers(map: any, adminData?: any) {
   add("penyera-cv05-green", "green-areas-classified.geojson");
   add("penyera-cv05-water", "water-areas-classified.geojson");
   add("penyera-cv05-sports", "sports-facilities.geojson");
+  // Aparcamientos permanentes: relleno translúcido y, al activar el filtro,
+  // resaltado ámbar. Esta capa se inserta antes de verdes y edificios.
+  addLayer({ id: "penyera-parking-fill", type: "fill", source: "penyera-cv05-parking", minzoom: 13,
+    filter: ["==", ["geometry-type"], "Polygon"],
+    paint: { "fill-color": "#d7d2c4", "fill-opacity": 0.40, "fill-antialias": true } }, beforeBuildings);
+  addLayer({ id: "penyera-parking-highlight", type: "line", source: "penyera-cv05-parking", minzoom: 13,
+    filter: ["==", ["geometry-type"], "Polygon"],
+    paint: { "line-color": "#d69a36", "line-width": ["interpolate", ["linear"], ["zoom"], 13, 1.4, 17, 2.8, 20, 3.5],
+      "line-opacity": 0, "line-join": "round" } }, beforeBuildings);
   // Los polígonos de aparcamiento son pequeños; una tolerancia de simplificación
   // alta elimina sus contornos y puede hacer que desaparezcan al teselar el GeoJSON.
   if (!map.getSource("penyera-cv05-parking")) map.addSource("penyera-cv05-parking", {
     type: "geojson", data: mapDataUrl("parking.geojson"), tolerance: 0, buffer: 128, maxzoom: 22,
   });
+  // Parking se dibuja antes que las zonas verdes y los edificios para que
+  // quede como una capa cartográfica de fondo, sin tapar esos elementos.
   add("penyera-manual-trees", "trees-manual.geojson");
   if (!map.getSource("penyera-admin-map-features")) {
     map.addSource("penyera-admin-map-features", { type: "geojson", data: adminData || "/api/map-features", tolerance: 0.1, buffer: 64 });
@@ -168,12 +179,6 @@ function addOfficialCv05Layers(map: any, adminData?: any) {
   addLayer({ id: "penyera-sports-labels", type: "symbol", source: "penyera-cv05-sports",
     layout: { "text-field": ["get", "name"], "text-size": 11, "text-font": ["Open Sans Semibold"], "text-offset": [0, 0], "text-anchor": "center", "text-allow-overlap": true },
     paint: { "text-color": "#244653", "text-halo-color": "#fffdf7", "text-halo-width": 1.8 } });
-
-  // Aparcamientos: polígonos con geometría propia, como las instalaciones
-  // deportivas, y un único color idéntico al de las calles urbanas.
-  addLayer({ id: "penyera-parking-fill", type: "fill", source: "penyera-cv05-parking", minzoom: 13,
-    filter: ["==", ["geometry-type"], "Polygon"],
-    paint: { "fill-color": "#e2e3d9", "fill-opacity": 0.68, "fill-antialias": true } });
 
   // Capas cartográficas creadas desde el editor integrado de administración.
   addLayer({ id: "penyera-admin-polygons-shadow", type: "fill", source: "penyera-admin-map-features",
@@ -349,8 +354,7 @@ function restoreCarpaLayerOrder(map: any) {
   // moverse justo después para que no queden tapadas por sus rellenos.
   // Recolocar primero las calles sobre todos los rellenos y después
   // recuperar los símbolos (nombres) por encima de ellas.
-  ["festalfas-road-network-casing", "festalfas-road-network", "festalfas-path-network",
-    "penyera-parking-fill"].forEach((id) => {
+  ["festalfas-road-network-casing", "festalfas-road-network", "festalfas-path-network"].forEach((id) => {
     if (map.getLayer(id)) map.moveLayer(id);
   });
   haloIds.forEach((id: string) => { if (map.getLayer(id)) map.moveLayer(id); });
@@ -616,11 +620,19 @@ export default function FestMap({
   useEffect(() => {
     const instance = map.current;
     if (!mapReady || !instance) return;
-    // Las zonas de parking forman parte de la cartografía permanente,
-    // no dependen de que el usuario active un filtro de categoría.
-    ["penyera-parking-fill"].forEach((id) => {
-      if (instance.getLayer(id)) instance.setLayoutProperty(id, "visibility", "visible");
-    });
+    // El parking nunca se oculta: el filtro solo cambia su énfasis visual.
+    if (instance.getLayer("penyera-parking-fill")) {
+      instance.setLayoutProperty("penyera-parking-fill", "visibility", "visible");
+      instance.setPaintProperty("penyera-parking-fill", "fill-color",
+        selectedCategory === "parking" ? "#e5ad4b" : "#d7d2c4");
+      instance.setPaintProperty("penyera-parking-fill", "fill-opacity",
+        selectedCategory === "parking" ? 0.78 : 0.40);
+    }
+    if (instance.getLayer("penyera-parking-highlight")) {
+      instance.setLayoutProperty("penyera-parking-highlight", "visibility", "visible");
+      instance.setPaintProperty("penyera-parking-highlight", "line-opacity",
+        selectedCategory === "parking" ? 0.95 : 0);
+    }
   }, [selectedCategory, mapReady]);
 
   useEffect(() => {
