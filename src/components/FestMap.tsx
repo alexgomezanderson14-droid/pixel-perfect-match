@@ -87,25 +87,28 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
     if (!map.getLayer(layer.id)) map.addLayer(layer, before);
   };
 
-  // Calles dibujadas desde el GeoJSON personalizado, por debajo de edificios.
+  // Calles del GeoJSON local. Se dibujan por encima de los rellenos del
+  // mapa base para que ninguna zona de terreno/vegetación las tape, y debajo
+  // de los nombres y demás símbolos cartográficos.
+  const roadLayerAnchor = firstSymbol?.id;
   addLayer({ id: "penyera-cv05-roads-casing", type: "line", source: "penyera-cv05-roads",
-    minzoom: 12.5,
+    minzoom: 12,
     paint: {
-      "line-color": "#c8c0b3",
-      "line-width": ["interpolate", ["linear"], ["zoom"], 12.5, 1.1, 15, 2.6, 18, 5.2],
-      "line-opacity": 0.96,
-      "line-join": "round",
-      "line-cap": "round"
-    } }, beforeBuildings);
-  addLayer({ id: "penyera-cv05-roads-fill", type: "line", source: "penyera-cv05-roads",
-    minzoom: 12.5,
-    paint: {
-      "line-color": ["match", ["get", "clase_cas"], "Autopista", "#f7e5c4", "Carretera convencional", "#fffaf0", "Urbano", "#fffdf7", "Camino", "#e7dfd1", "#fffaf0"],
-      "line-width": ["interpolate", ["linear"], ["zoom"], 12.5, 0.55, 15, 1.45, 18, 3.2],
+      "line-color": "#b9ad9d",
+      "line-width": ["interpolate", ["linear"], ["zoom"], 12, 2.2, 14, 3.8, 16, 6.4, 18, 10],
       "line-opacity": 1,
       "line-join": "round",
       "line-cap": "round"
-    } }, beforeBuildings);
+    } }, roadLayerAnchor);
+  addLayer({ id: "penyera-cv05-roads-fill", type: "line", source: "penyera-cv05-roads",
+    minzoom: 12,
+    paint: {
+      "line-color": ["match", ["get", "clase_cas"], "Autopista", "#f2d9ad", "Carretera convencional", "#fff5df", "Urbano", "#fffdf7", "Camino", "#e7dfd1", "#fffaf0"],
+      "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1.2, 14, 2.5, 16, 4.5, 18, 7.2],
+      "line-opacity": 1,
+      "line-join": "round",
+      "line-cap": "round"
+    } }, roadLayerAnchor);
 
   if (!managed) {
     // Terreno y vegetación en 2D, por debajo de las huellas de edificios.
