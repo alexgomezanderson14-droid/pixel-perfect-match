@@ -50,6 +50,9 @@ const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeA
 
 function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
   const base = "/map-data/";
+  // Evita que el navegador reutilice GeoJSON antiguos tras cada publicación.
+  const mapDataVersion = Date.now();
+  const mapDataUrl = (file: string) => `${base}${file}?v=${mapDataVersion}`;
   const styleLayers = map.getStyle().layers;
   const buildingLayer = styleLayers.find((layer: any) => layer.type === "fill" &&
     (layer["source-layer"] === "building" || layer["source-layer"] === "buildings") &&
@@ -58,7 +61,7 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
   const beforeBuildings = buildingLayer?.id || firstSymbol?.id;
   const add = (id: string, file: string) => {
     if (!map.getSource(id)) map.addSource(id, {
-      type: "geojson", data: base + file, tolerance: 0.15, buffer: 64, maxzoom: 18,
+      type: "geojson", data: mapDataUrl(file), tolerance: 0.15, buffer: 64, maxzoom: 18,
     });
   };
   // Cuando hay una cartografía administrada activa, sus polígonos sustituyen
@@ -78,7 +81,7 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
   // Los polígonos de aparcamiento son pequeños; una tolerancia de simplificación
   // alta elimina sus contornos y puede hacer que desaparezcan al teselar el GeoJSON.
   if (!map.getSource("penyera-cv05-parking")) map.addSource("penyera-cv05-parking", {
-    type: "geojson", data: base + "parking.geojson", tolerance: 0.001, buffer: 64, maxzoom: 22,
+    type: "geojson", data: mapDataUrl("parking.geojson"), tolerance: 0.001, buffer: 64, maxzoom: 22,
   });
   add("penyera-manual-trees", "trees-manual.geojson");
   if (!map.getSource("penyera-admin-map-features")) {
@@ -292,7 +295,7 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
 
 function addOfficialStreetLabels(map: any) {
   if (!map.getSource("penyera-official-street-labels")) {
-    map.addSource("penyera-official-street-labels", { type: "geojson", data: "/map-data/street-names.geojson", tolerance: 0.3 });
+    map.addSource("penyera-official-street-labels", { type: "geojson", data: `/map-data/street-names.geojson?v=${Date.now()}`, tolerance: 0.3 });
   }
   if (!map.getLayer("penyera-official-street-labels-text")) {
     map.addLayer({
