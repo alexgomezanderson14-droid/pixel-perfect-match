@@ -76,7 +76,7 @@ function addOfficialCv05Layers(map: any, adminData?: any) {
   // Los polígonos de aparcamiento son pequeños; una tolerancia de simplificación
   // alta elimina sus contornos y puede hacer que desaparezcan al teselar el GeoJSON.
   if (!map.getSource("penyera-cv05-parking")) map.addSource("penyera-cv05-parking", {
-    type: "geojson", data: mapDataUrl("parking-render.geojson"), tolerance: 0.001, buffer: 64, maxzoom: 22,
+    type: "geojson", data: mapDataUrl("parking.geojson"), tolerance: 0, buffer: 128, maxzoom: 22,
   });
   add("penyera-manual-trees", "trees-manual.geojson");
   if (!map.getSource("penyera-admin-map-features")) {
@@ -118,15 +118,15 @@ function addOfficialCv05Layers(map: any, adminData?: any) {
     20, ["match", ["get", "clase_cas"], "Autopista", 8.6, "Carretera convencional", 7.0, "Urbano", 5.5, "Camino", 4.2, 5.5],
     22, ["match", ["get", "clase_cas"], "Autopista", 10.0, "Carretera convencional", 8.0, "Urbano", 6.3, "Camino", 4.9, 6.3]];
   const roadColorByLevel = ["match", ["get", "clase_cas"],
-    "Autopista", "#b8cbd1",
-    "Carretera convencional", "#cbd8d8",
+    "Autopista", "#d9d5ca",
+    "Carretera convencional", "#dedbd1",
     "Urbano", "#e2e3d9",
     "Camino", "#eee9d8",
     "#e2e3d9"];
   addLayer({ id: "festalfas-road-network-casing", type: "line", source: "penyera-cv05-roads",
     filter: ["!=", ["get", "clase_cas"], "Camino"],
     layout: { "line-join": "round", "line-cap": "round" },
-    paint: { "line-color": "#829397", "line-width": roadCasingWidth, "line-opacity": 0.92 } });
+    paint: { "line-color": "#aaa397", "line-width": roadCasingWidth, "line-opacity": 0.92 } });
   addLayer({ id: "festalfas-road-network", type: "line", source: "penyera-cv05-roads",
     filter: ["!=", ["get", "clase_cas"], "Camino"],
     layout: { "line-join": "round", "line-cap": "round" },
@@ -136,7 +136,7 @@ function addOfficialCv05Layers(map: any, adminData?: any) {
   addLayer({ id: "festalfas-path-network", type: "line", source: "penyera-cv05-roads",
     filter: ["==", ["get", "clase_cas"], "Camino"],
     layout: { "line-join": "round", "line-cap": "butt", "line-dasharray": [2, 2] },
-    paint: { "line-color": "#a99f83", "line-width": ["interpolate", ["linear"], ["zoom"], 13, 1.15, 15, 1.55, 18, 2.1, 20, 2.7, 22, 3.2], "line-opacity": 0.95 } });
+    paint: { "line-color": "#b9ad91", "line-width": ["interpolate", ["linear"], ["zoom"], 13, 1.15, 15, 1.55, 18, 2.1, 20, 2.7, 22, 3.2], "line-opacity": 0.95 } });
 
   // Estas capas se dibujan siempre desde los GeoJSON recién subidos.
   // Los datos de administración quedan como anotaciones independientes y
