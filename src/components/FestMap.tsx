@@ -627,7 +627,7 @@ export default function FestMap({
         } catch { /* Si no hay ajustes guardados, todos los aparcamientos permanecen activos. */ }
         try { const response = await fetch("/api/parking-notices", { cache: "no-store" }); if (response.ok) { const result = await response.json(); if (result?.notices && typeof result.notices === "object") parkingNotices = result.notices; } } catch { /* Avisos opcionales. */ }
         if (cancelled || !map.current) return;
-        try { addOfficialCv05Layers(instance, collection, parkingSettings); }
+        try { addOfficialCv05Layers(instance, collection, parkingSettings);
         try {
           for (const [kind, file, source] of [["bathroom","Baños.geojson","festalfas-public-bathrooms"],["service","Servicios.alfas.geojson","festalfas-public-services"]] as const) {
             const response = await fetch("/map-data/" + encodeURIComponent(file), { cache: "no-store" });
