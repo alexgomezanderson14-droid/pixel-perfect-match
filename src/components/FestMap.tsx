@@ -46,7 +46,7 @@ function loadMapLibre(): Promise<MapLibreApi> {
 
 const icons: Record<string, string> = { penya: "★", actuacion: "♪", evento: "●", recinto: "◆", servicio: "+", bano: "WC", emergencia: "✚", agua: "💧", parking: "P", accesibilidad: "♿", informacion: "i", personalizado: "•" };
 const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const normalizeParkingName = (value: unknown) => String(value || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();
+const normalizeParkingName = (value: unknown) => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const officialParkingCapacities: Array<{ match: string[]; spaces: number }> = [
 {match:['marina baixa','frente al ayuntamiento'],spaces:30},{match:['casa de cultura'],spaces:60},{match:['les coves'],spaces:80},{match:['els xipres','xipres'],spaces:60},{match:['gabriel miro'],spaces:30},{match:['patacos','ferreria'],spaces:280},{match:['constitucio','ies l arabi'],spaces:120},{match:['camí de la mar','pau gasol'],spaces:80},{match:['corts valencianes'],spaces:100},{match:['polideportivo','la bolleta'],spaces:150},{match:['isaac albeniz','mercadillo'],spaces:400},{match:['camí del faro'],spaces:100},{match:['tras consum','zona comercial'],spaces:195},{match:['andres segovia'],spaces:560},{match:['sant miquel','centro social'],spaces:40},{match:['sant pere','centro de salud'],spaces:30}
 ];
