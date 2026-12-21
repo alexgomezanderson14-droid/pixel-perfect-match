@@ -248,7 +248,6 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
     }
   };
   void loadTreeIcons();
-}
 
   // Las capas de calles se declaran al principio para registrar su fuente,
   // pero deben moverse al final: las capas de terreno, edificios y zonas
