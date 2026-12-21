@@ -622,7 +622,7 @@ export default function FestMap({
         };
         const bindPublicFacilityPopup = (layer: string, kind: "bathroom" | "service") => {
           instance.on("click", layer, (event: any) => {
-            if (selectedCategoryRef.current !== (kind === "bathroom" ? "bathrooms" : "services")) return;
+            if (selectedCategoryRef.current !== (kind === "bathroom" ? "bano" : "servicio")) return;
             event.preventDefault?.();
             showMapFeaturePopup(event, kind);
           });
@@ -734,11 +734,11 @@ export default function FestMap({
     if (!mapReady || !instance) return;
     // Todos los polígonos permanecen visibles; solo los aparcamientos activos
     // reciben el resaltado cuando se selecciona el filtro.
-    const bathroomsVisibility = selectedCategory === "bathrooms" ? "visible" : "none";
+    const bathroomsVisibility = selectedCategory === "bano" ? "visible" : "none";
     ["festalfas-public-bathrooms-fill", "festalfas-public-bathrooms-outline"].forEach((id) => {
       if (instance.getLayer(id)) instance.setLayoutProperty(id, "visibility", bathroomsVisibility);
     });
-    const servicesVisibility = selectedCategory === "services" ? "visible" : "none";
+    const servicesVisibility = selectedCategory === "servicio" ? "visible" : "none";
     ["festalfas-public-services-fill", "festalfas-public-services-outline"].forEach((id) => {
       if (instance.getLayer(id)) instance.setLayoutProperty(id, "visibility", servicesVisibility);
     });
