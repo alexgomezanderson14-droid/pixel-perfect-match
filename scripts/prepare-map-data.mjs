@@ -53,3 +53,50 @@ const counts = Object.fromEntries(["autopista", "avenida", "calle", "camino"].ma
   features.filter((feature) => feature.properties.nivel === level).length,
 ]));
 console.log("roads-render.geojson regenerado desde roads.geojson:", JSON.stringify({ features: features.length, counts }));
+
+
+const parkingSourcePath = "public/map-data/parking.geojson";
+const parkingOutputPath = "public/map-data/parking-render.geojson";
+const parkingSource = JSON.parse(await readFile(parkingSourcePath, "utf8"));
+if (parkingSource?.type !== "FeatureCollection" || !Array.isArray(parkingSource.features)) {
+  throw new Error(`${parkingSourcePath} no contiene un GeoJSON FeatureCollection válido`);
+}
+
+// Suavizado Chaikin de una pasada: redondea ligeramente las esquinas de los
+// aparcamientos sin modificar el GeoJSON original que se sube a GitHub.
+const smoothRing = (ring) => {
+  if (!Array.isArray(ring) || ring.length < 5) return ring;
+  const points = ring.slice(0, -1);
+  if (points.length < 4) return ring;
+  const result = [];
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i];
+    const b = points[(i + 1) % points.length];
+    const interpolate = (t) => a.map((value, dimension) =>
+      value * (1 - t) + (b[dimension] ?? value) * t
+    );
+    result.push(interpolate(0.25), interpolate(0.75));
+  }
+  result.push([...result[0]]);
+  return result;
+};
+const smoothGeometry = (geometry) => {
+  if (!geometry) return geometry;
+  if (geometry.type === "Polygon") {
+    return { ...geometry, coordinates: geometry.coordinates.map(smoothRing) };
+  }
+  if (geometry.type === "MultiPolygon") {
+    return { ...geometry, coordinates: geometry.coordinates.map((polygon) => polygon.map(smoothRing)) };
+  }
+  return geometry;
+};
+const parkingFeatures = parkingSource.features.map((feature) => ({
+  ...feature,
+  geometry: smoothGeometry(feature.geometry),
+}));
+await writeFile(parkingOutputPath, JSON.stringify({
+  type: "FeatureCollection",
+  name: "parking-render-smoothed",
+  features: parkingFeatures,
+}) + "\\n", "utf8");
+console.log("parking-render.geojson generado:", JSON.stringify({ features: parkingFeatures.length }));
