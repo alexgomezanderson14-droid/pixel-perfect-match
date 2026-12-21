@@ -175,9 +175,9 @@ function addOfficialCv05Layers(map: any, adminData?: any, parkingSettings: Recor
 
   // Baños y servicios: solo relleno, sin contorno, y siempre por encima
   // de la cartografía y de las capas añadidas posteriormente.
-  addLayer({ id: "festalfas-public-bathrooms-fill", type: "fill", source: "festalfas-public-bathrooms", minzoom: 14,
+  addLayer({ id: "festalfas-public-bathrooms-fill", type: "fill", source: "festalfas-public-bathrooms", minzoom: 14, filter: ["!=", ["get", "active"], false],
     paint: { "fill-color": "#4bb9c7", "fill-opacity": 0.82 } });
-  addLayer({ id: "festalfas-public-services-fill", type: "fill", source: "festalfas-public-services", minzoom: 14,
+  addLayer({ id: "festalfas-public-services-fill", type: "fill", source: "festalfas-public-services", minzoom: 14, filter: ["!=", ["get", "active"], false],
     paint: { "fill-color": "#e6ad4e", "fill-opacity": 0.82 } });
 
   // Instalaciones deportivas del GeoJSON actualizado.
@@ -464,6 +464,8 @@ export default function FestMap({
   focusCoordinate,
   onParkingPick,
   selectedParkingId,
+  onFacilityPick,
+  selectedFacilityId,
 }: {
   lugares: Lugar[];
   focusId?: string | null;
@@ -492,6 +494,8 @@ export default function FestMap({
   focusCoordinate?: { lat: number; lng: number } | null;
   onParkingPick?: (parking: { id: string; name: string; plazas?: string | number | null; type?: string }) => void;
   selectedParkingId?: string | null;
+  onFacilityPick?: (facility: { id: string; kind: "bathroom" | "service"; name: string }) => void;
+  selectedFacilityId?: string | null;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const [mapReady, setMapReady] = useState(false);
@@ -511,6 +515,8 @@ export default function FestMap({
   parkingPickRef.current = onParkingPick;
   const selectedParkingIdRef = useRef(selectedParkingId);
   selectedParkingIdRef.current = selectedParkingId;
+  const facilityPickRef = useRef(onFacilityPick);
+  facilityPickRef.current = onFacilityPick;
   // El mapa se crea una sola vez; mantener el modo de edición en un ref
   // evita que el listener de clics conserve el valor inicial (false).
   const mapEditingRef = useRef(mapEditingEnabled);
@@ -535,6 +541,16 @@ export default function FestMap({
       instance.moveLayer("festalfas-admin-parking-selected");
     }
   }, [selectedParkingId, mapReady]);
+
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance || !mapReady) return;
+    for (const [kind, layerId] of [["bathroom","festalfas-admin-bathroom-selected"],["service","festalfas-admin-service-selected"]] as const) {
+      if (!instance.getLayer(layerId)) continue;
+      const fid = selectedFacilityId?.startsWith(kind + "-") ? selectedFacilityId.slice(kind.length + 1) : "__none__";
+      try { instance.setFilter(layerId, ["==", ["to-string", ["get","fid"]], fid]); if (fid !== "__none__") instance.moveLayer(layerId); } catch { /* La capa puede no estar lista durante el primer render. */ }
+    }
+  }, [selectedFacilityId, mapReady]);
 
   useEffect(() => {
     if (!focusCoordinate || !map.current || !mapReady) return;
@@ -598,6 +614,9 @@ export default function FestMap({
         let collection: any = null;
         let parkingSettings: Record<string, any> = {};
         let parkingNotices: Record<string, any> = {};
+        let facilitySettings: Record<string, any> = {};
+        try { const response = await fetch("/api/map-facility-settings", { cache: "no-store" }); if (response.ok) { const result = await response.json(); if (result?.settings && typeof result.settings === "object") facilitySettings = result.settings; } } catch { /* Ajustes opcionales. */ }
+
         try {
           const response = await fetch("/api/map-features", { cache: "no-store" });
           if (response.ok) collection = await response.json();
@@ -609,6 +628,19 @@ export default function FestMap({
         try { const response = await fetch("/api/parking-notices", { cache: "no-store" }); if (response.ok) { const result = await response.json(); if (result?.notices && typeof result.notices === "object") parkingNotices = result.notices; } } catch { /* Avisos opcionales. */ }
         if (cancelled || !map.current) return;
         try { addOfficialCv05Layers(instance, collection, parkingSettings); }
+        try {
+          for (const [kind, file, source] of [["bathroom","Baños.geojson","festalfas-public-bathrooms"],["service","Servicios.alfas.geojson","festalfas-public-services"]] as const) {
+            const response = await fetch("/map-data/" + encodeURIComponent(file), { cache: "no-store" });
+            if (!response.ok) continue;
+            const sourceData = await response.json();
+            const features = (Array.isArray(sourceData?.features) ? sourceData.features : []).map((feature: any, index: number) => {
+              const id = kind + "-" + String(feature.properties?.fid ?? feature.id ?? index + 1);
+              const config = facilitySettings[id] && typeof facilitySettings[id] === "object" ? facilitySettings[id] : {};
+              return { ...feature, properties: { ...(feature.properties || {}), active: config.active !== false, nombre: String(config.name || feature.properties?.nombre || (kind === "bathroom" ? "Baño público" : "Servicio público")), descripcion: String(config.description ?? feature.properties?.descripcion ?? feature.properties?.descripion ?? "") } };
+            }).filter((feature: any) => feature.properties.active !== false);
+            instance.getSource(source)?.setData({ type: "FeatureCollection", features });
+          }
+        } catch (error) { console.warn("No se pudieron aplicar los ajustes de baños y servicios.", error); }
         catch (error) { console.warn("No se pudieron cargar algunas capas cartográficas locales.", error); }
         // Capa superior exclusiva del editor: permite seleccionar polígonos aunque
         // edificios/vegetación estén dibujados encima del relleno normal.
@@ -631,6 +663,14 @@ export default function FestMap({
             paint: { "fill-color": "#ff9f1c", "fill-opacity": 0.72, "fill-outline-color": "#e66b00" }
           });
         } catch (error) { console.warn("No se pudieron preparar las capas de selección de aparcamientos.", error); }
+        try {
+          for (const [source, prefix] of [["festalfas-public-bathrooms","bathroom"],["festalfas-public-services","service"]] as const) {
+            const hit = "festalfas-admin-" + prefix + "-hit";
+            const selected = "festalfas-admin-" + prefix + "-selected";
+            if (!instance.getLayer(hit)) instance.addLayer({ id: hit, type: "fill", source, minzoom: 12, paint: { "fill-color": "#ffffff", "fill-opacity": 0.08 } });
+            if (!instance.getLayer(selected)) instance.addLayer({ id: selected, type: "fill", source, minzoom: 12, filter: ["==", ["to-string", ["get","fid"]], "__none__"], paint: { "fill-color": "#ff9f1c", "fill-opacity": 0.72, "fill-outline-color": "#e66b00" } });
+          }
+        } catch (error) { console.warn("No se pudieron preparar las capas de selección de baños y servicios.", error); }
         try { addOfficialStreetLabels(instance); }
         catch (error) { console.warn("No se pudieron cargar las etiquetas de calles.", error); }
         try { restoreCarpaLayerOrder(instance); }
@@ -689,6 +729,20 @@ export default function FestMap({
           const p = feature.properties || {};
           parkingPickRef.current?.({ id: String(p.fid ?? feature.id ?? ""), name: String(p.nombre || p.name || "Aparcamiento"), plazas: p.plazas ?? null, type: p.tipo ? String(p.tipo) : "" });
         };
+        const pickAdminFacility = (kind: "bathroom" | "service") => (event: any) => {
+          if (!mapEditingRef.current) return;
+          const feature = event.features?.[0];
+          if (!feature) return;
+          event.preventDefault?.();
+          const p = feature.properties || {};
+          facilityPickRef.current?.({ id: kind + "-" + String(p.fid ?? feature.id ?? "1"), kind, name: String(p.nombre || (kind === "bathroom" ? "Baño público" : "Servicio público")) });
+        };
+        instance.on("click", "festalfas-admin-bathroom-hit", pickAdminFacility("bathroom"));
+        instance.on("click", "festalfas-admin-service-hit", pickAdminFacility("service"));
+        for (const layer of ["festalfas-admin-bathroom-hit","festalfas-admin-service-hit"]) {
+          instance.on("mouseenter", layer, () => { if (mapEditingRef.current) instance.getCanvas().style.cursor = "pointer"; });
+          instance.on("mouseleave", layer, () => { if (mapEditingRef.current) instance.getCanvas().style.cursor = ""; });
+        }
         instance.on("click", "festalfas-admin-parking-hit", pickAdminParking);
         instance.on("click", "festalfas-admin-parking-hit-line", pickAdminParking);
         for (const layer of ["festalfas-admin-parking-hit", "festalfas-admin-parking-hit-line"]) {
@@ -713,9 +767,9 @@ export default function FestMap({
         if (mapEditingRef.current) {
           // Si el clic ha alcanzado un polígono de aparcamiento, lo gestiona
           // el listener específico de esa capa; no crear además un punto nuevo.
-          const parkingHitLayers = ["festalfas-admin-parking-hit", "festalfas-admin-parking-hit-line"].filter(layer => instance.getLayer(layer));
-          const parkingHit = parkingHitLayers.length ? instance.queryRenderedFeatures(event.point, { layers: parkingHitLayers }) : [];
-          if (parkingHit.length) return;
+          const adminHitLayers = ["festalfas-admin-parking-hit", "festalfas-admin-parking-hit-line", "festalfas-admin-bathroom-hit", "festalfas-admin-service-hit"].filter(layer => instance.getLayer(layer));
+          const adminHit = adminHitLayers.length ? instance.queryRenderedFeatures(event.point, { layers: adminHitLayers }) : [];
+          if (adminHit.length) return;
           pickRef.current?.(event.lngLat.lat, event.lngLat.lng);
           return;
         }
