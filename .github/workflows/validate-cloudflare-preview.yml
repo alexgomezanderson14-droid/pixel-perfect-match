@@ -90,6 +90,8 @@ jobs:
           echo "Portada y una imagen de peña descargan correctamente desde el almacenamiento original."
           curl --fail --silent --show-error "https://festalfas-preview.penyera.workers.dev/" -o /tmp/festalfas-home.html
           grep -qi "PENYERA" /tmp/festalfas-home.html
+          curl --fail --silent --show-error "https://festalfas-preview.penyera.workers.dev/map-data/roads-render.geojson" -o /tmp/festalfas-roads-render.geojson
+          node -e "const d=JSON.parse(require('node:fs').readFileSync('/tmp/festalfas-roads-render.geojson','utf8'));if(!Array.isArray(d.features)||d.features.length<4000)throw new Error('roads-render.geojson no se sirve completo en la vista previa');const k=new Set(d.features.map(f=>f.properties?.clase_cas));if(!k.has('Urbano')||!k.has('Carretera convencional'))throw new Error('Faltan clases de vía en roads-render.geojson');console.log('GeoJSON de carreteras servido y validado:',d.features.length,'trazados')"
           curl --fail --silent --show-error "https://festalfas-preview.penyera.workers.dev/map-data/trees.geojson" -o /tmp/festalfas-trees.geojson
           curl --fail --silent --show-error "https://festalfas-preview.penyera.workers.dev/map-data/trees-manual.geojson" -o /tmp/festalfas-manual-trees.geojson
           node -e "const fs=require('node:fs');const a=JSON.parse(fs.readFileSync('/tmp/festalfas-trees.geojson','utf8'));const b=JSON.parse(fs.readFileSync('/tmp/festalfas-manual-trees.geojson','utf8'));if(!Array.isArray(a.features)||a.features.length<300||!Array.isArray(b.features)||b.features.length<40)throw new Error('Las capas de árboles no están completas en la vista previa');console.log('Capas de árboles publicadas:',JSON.stringify({copas:a.features.length,puntos:b.features.length}))"
