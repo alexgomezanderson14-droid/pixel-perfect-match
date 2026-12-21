@@ -103,11 +103,11 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
     "camino", "#b4bdc1",
     "#89949a"];
   addLayer({ id: "festalfas-road-network-casing", type: "line", source: "penyera-cv05-roads",
-    paint: { "line-color": "#f8f6f0", "line-width": roadCasingWidth,
-      "line-opacity": 1, "line-join": "round", "line-cap": "round" } });
+    layout: { "line-join": "round", "line-cap": "round" },
+    paint: { "line-color": "#f8f6f0", "line-width": roadCasingWidth, "line-opacity": 1 } });
   addLayer({ id: "festalfas-road-network", type: "line", source: "penyera-cv05-roads",
-    paint: { "line-color": roadColorByLevel, "line-width": roadLineWidth,
-      "line-opacity": 1, "line-join": "round", "line-cap": "round" } });
+    layout: { "line-join": "round", "line-cap": "round" },
+    paint: { "line-color": roadColorByLevel, "line-width": roadLineWidth, "line-opacity": 1 } });
 
   if (!managed) {
     // Terreno y vegetación en 2D, por debajo de las huellas de edificios.
@@ -254,8 +254,8 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
   // Las capas de calles se declaran al principio para registrar su fuente,
   // pero deben moverse al final: las capas de terreno, edificios y zonas
   // verdes se añaden después y, si no, las tapan por completo.
-  if (map.getLayer("penyera-cv05-roads-casing")) map.moveLayer("penyera-cv05-roads-casing");
-  if (map.getLayer("penyera-cv05-roads-fill")) map.moveLayer("penyera-cv05-roads-fill");
+  if (map.getLayer("festalfas-road-network-casing")) map.moveLayer("festalfas-road-network-casing");
+  if (map.getLayer("festalfas-road-network")) map.moveLayer("festalfas-road-network");
 }
 
 function addOfficialStreetLabels(map: any) {
