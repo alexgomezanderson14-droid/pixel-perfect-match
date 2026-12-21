@@ -163,6 +163,17 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
     filter: ["==", ["geometry-type"], "Point"],
     paint: { "circle-radius": 7, "circle-color": "#d49a55", "circle-stroke-color": "#fffdf7", "circle-stroke-width": 2 } });
 
+  // Calles nuevas o modificadas desde el editor: mismo acabado cálido que
+  // la red viaria personalizada, por encima de las capas base.
+  addLayer({ id: "penyera-admin-roads-casing", type: "line", source: "penyera-admin-map-features",
+    filter: ["==", ["get", "tipo"], "calle"],
+    paint: { "line-color": "#c8c0b3", "line-width": ["interpolate", ["linear"], ["zoom"], 12.5, 2.1, 15, 4.2, 18, 7.2],
+      "line-opacity": 0.98, "line-join": "round", "line-cap": "round" } });
+  addLayer({ id: "penyera-admin-roads-fill", type: "line", source: "penyera-admin-map-features",
+    filter: ["==", ["get", "tipo"], "calle"],
+    paint: { "line-color": "#fffdf7", "line-width": ["interpolate", ["linear"], ["zoom"], 12.5, 1.2, 15, 2.5, 18, 4.8],
+      "line-opacity": 1, "line-join": "round", "line-cap": "round" } });
+
   // Iconos PNG cenitales de árboles, con transparencia, para la cartografía.
   // El ciprés conserva provisionalmente el icono frondoso hasta disponer de uno propio.
   const treeIconByKind: Record<string, string> = {
