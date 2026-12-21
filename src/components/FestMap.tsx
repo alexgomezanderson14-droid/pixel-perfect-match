@@ -512,6 +512,7 @@ export default function FestMap({
     let cancelled = false;
     let resizeObserver: ResizeObserver | null = null;
     let resizeFrame: number | null = null;
+    let outsidePopupPointerHandler: ((event: PointerEvent) => void) | null = null;
     const startMap = () => loadMapLibre().then((api) => {
       if (cancelled || !el.current || map.current) return;
       mapApi.current = api;
@@ -538,6 +539,18 @@ export default function FestMap({
         canvasContextAttributes: { antialias: false },
       });
       map.current = instance;
+      // Cierra cualquier ficha del mapa al pulsar fuera de ella, incluso si
+      // el clic ocurre en otra zona de la página. Los clics dentro de la ficha
+      // no la cierran; al pulsar otro marcador, se cierra la anterior y se abre la nueva.
+      outsidePopupPointerHandler = (event: PointerEvent) => {
+        const target = event.target as HTMLElement | null;
+        if (target?.closest(".maplibregl-popup")) return;
+        const container = instance.getContainer();
+        container.querySelectorAll<HTMLElement>(".maplibregl-popup").forEach((popupElement) => {
+          popupElement.querySelector<HTMLButtonElement>(".maplibregl-popup-close-button")?.click();
+        });
+      };
+      document.addEventListener("pointerdown", outsidePopupPointerHandler, true);
       // Reaplicar los límites tras crear el mapa evita que un estilo o una
       // inicialización posterior deje la cámara sin el área geográfica acotada.
       instance.setMaxBounds([[-0.113, 38.571], [-0.088, 38.589]]);
@@ -665,6 +678,10 @@ export default function FestMap({
       mapObserver.disconnect();
       resizeObserver?.disconnect();
       if (resizeFrame !== null) cancelAnimationFrame(resizeFrame);
+      if (outsidePopupPointerHandler) {
+        document.removeEventListener("pointerdown", outsidePopupPointerHandler, true);
+        outsidePopupPointerHandler = null;
+      }
       map.current?.remove();
       map.current = null;
       mapApi.current = null;
