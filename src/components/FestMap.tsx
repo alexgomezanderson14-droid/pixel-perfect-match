@@ -73,15 +73,7 @@ function addOfficialCv05Layers(map: any, adminData?: any) {
   add("penyera-cv05-green", "green-areas-classified.geojson");
   add("penyera-cv05-water", "water-areas-classified.geojson");
   add("penyera-cv05-sports", "sports-facilities.geojson");
-  // Aparcamientos permanentes: relleno translúcido y, al activar el filtro,
-  // resaltado ámbar. Esta capa se inserta antes de verdes y edificios.
-  addLayer({ id: "penyera-parking-fill", type: "fill", source: "penyera-cv05-parking", minzoom: 13,
-    filter: ["==", ["geometry-type"], "Polygon"],
-    paint: { "fill-color": "#d7d2c4", "fill-opacity": 0.40, "fill-antialias": true } }, beforeBuildings);
-  addLayer({ id: "penyera-parking-highlight", type: "line", source: "penyera-cv05-parking", minzoom: 13,
-    filter: ["==", ["geometry-type"], "Polygon"],
-    paint: { "line-color": "#d69a36", "line-width": ["interpolate", ["linear"], ["zoom"], 13, 1.4, 17, 2.8, 20, 3.5],
-      "line-opacity": 0, "line-join": "round" } }, beforeBuildings);
+
   // Los polígonos de aparcamiento son pequeños; una tolerancia de simplificación
   // alta elimina sus contornos y puede hacer que desaparezcan al teselar el GeoJSON.
   if (!map.getSource("penyera-cv05-parking")) map.addSource("penyera-cv05-parking", {
@@ -153,6 +145,15 @@ function addOfficialCv05Layers(map: any, adminData?: any) {
   // Los datos de administración quedan como anotaciones independientes y
   // nunca sustituyen ni ocultan la cartografía oficial.
   // Terreno y vegetación en 2D, por debajo de las huellas de edificios.
+  // Aparcamientos permanentes: relleno translúcido y, al activar el filtro,
+  // resaltado ámbar. Se insertan antes de las zonas verdes y los edificios.
+  addLayer({ id: "penyera-parking-fill", type: "fill", source: "penyera-cv05-parking", minzoom: 13,
+    filter: ["==", ["geometry-type"], "Polygon"],
+    paint: { "fill-color": "#d7d2c4", "fill-opacity": 0.40, "fill-antialias": true } }, beforeBuildings);
+  addLayer({ id: "penyera-parking-highlight", type: "line", source: "penyera-cv05-parking", minzoom: 13,
+    filter: ["==", ["geometry-type"], "Polygon"],
+    paint: { "line-color": "#d69a36", "line-width": ["interpolate", ["linear"], ["zoom"], 13, 1.4, 17, 2.8, 20, 3.5],
+      "line-opacity": 0, "line-join": "round" } }, beforeBuildings);
   addLayer({ id: "penyera-cv05-cultivated-fill", type: "fill", source: "penyera-cv05-cultivated",
     paint: { "fill-color": "#ddd9b8", "fill-opacity": 0.38, "fill-outline-color": "#c9c5a5" } }, beforeBuildings);
   addLayer({ id: "penyera-cv05-water-fill", type: "fill", source: "penyera-cv05-water",
