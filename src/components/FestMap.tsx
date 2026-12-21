@@ -173,15 +173,12 @@ function addOfficialCv05Layers(map: any, adminData?: any, parkingSettings: Recor
     minzoom: 14.2,
     paint: { "fill-color": "#f0e5d5", "fill-outline-color": "#ddcdb9", "fill-opacity": 1 } }, firstSymbol?.id);
 
-  // Baños y servicios: geometrías originales resaltadas únicamente al activar su filtro.
+  // Baños y servicios: solo relleno, sin contorno, y siempre por encima
+  // de la cartografía y de las capas añadidas posteriormente.
   addLayer({ id: "festalfas-public-bathrooms-fill", type: "fill", source: "festalfas-public-bathrooms", minzoom: 14,
-    paint: { "fill-color": "#4bb9c7", "fill-opacity": 0.78, "fill-outline-color": "#147b91" } });
-  addLayer({ id: "festalfas-public-bathrooms-outline", type: "line", source: "festalfas-public-bathrooms", minzoom: 14,
-    paint: { "line-color": "#075d75", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 1.4, 18, 2.8], "line-opacity": 0.98 } });
+    paint: { "fill-color": "#4bb9c7", "fill-opacity": 0.82 } });
   addLayer({ id: "festalfas-public-services-fill", type: "fill", source: "festalfas-public-services", minzoom: 14,
-    paint: { "fill-color": "#e6ad4e", "fill-opacity": 0.76, "fill-outline-color": "#a96b19" } });
-  addLayer({ id: "festalfas-public-services-outline", type: "line", source: "festalfas-public-services", minzoom: 14,
-    paint: { "line-color": "#89500d", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 1.4, 18, 2.8], "line-opacity": 0.98 } });
+    paint: { "fill-color": "#e6ad4e", "fill-opacity": 0.82 } });
 
   // Instalaciones deportivas del GeoJSON actualizado.
   addLayer({ id: "penyera-sports-fill", type: "fill", source: "penyera-cv05-sports",
@@ -349,6 +346,12 @@ function addOfficialCv05Layers(map: any, adminData?: any, parkingSettings: Recor
     }
   });
   if (map.getLayer("penyera-parking-symbols")) map.setFilter("penyera-parking-symbols", activeParkingFilter);
+
+  // Recolocar al final para que el relleno destaque sobre edificios, árboles,
+  // etiquetas y cualquier otra capa del estilo. No se dibuja ningún borde.
+  ["festalfas-public-bathrooms-fill", "festalfas-public-services-fill"].forEach((id) => {
+    if (map.getLayer(id)) map.moveLayer(id);
+  });
 }
 
 function addOfficialStreetLabels(map: any) {
