@@ -98,5 +98,5 @@ await writeFile(parkingOutputPath, JSON.stringify({
   type: "FeatureCollection",
   name: "parking-render-smoothed",
   features: parkingFeatures,
-}) + "\\n", "utf8");
+}), "utf8");
 console.log("parking-render.geojson generado:", JSON.stringify({ features: parkingFeatures.length }));
