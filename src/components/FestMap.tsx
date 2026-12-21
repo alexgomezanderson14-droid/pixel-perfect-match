@@ -75,7 +75,11 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
     add("penyera-cv05-water", "water-areas-classified.geojson");
     add("penyera-cv05-sports", "sports-facilities.geojson");
   }
-  add("penyera-cv05-parking", "parking.geojson");
+  // Los polígonos de aparcamiento son pequeños; una tolerancia de simplificación
+  // alta elimina sus contornos y puede hacer que desaparezcan al teselar el GeoJSON.
+  if (!map.getSource("penyera-cv05-parking")) map.addSource("penyera-cv05-parking", {
+    type: "geojson", data: base + "parking.geojson", tolerance: 0.001, buffer: 64, maxzoom: 22,
+  });
   add("penyera-manual-trees", "trees-manual.geojson");
   if (!map.getSource("penyera-admin-map-features")) {
     map.addSource("penyera-admin-map-features", { type: "geojson", data: adminData || "/api/map-features", tolerance: 0.1, buffer: 64 });
@@ -122,11 +126,19 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
     "camino", "#eee9d8",
     "#e2e3d9"];
   addLayer({ id: "festalfas-road-network-casing", type: "line", source: "penyera-cv05-roads",
+    filter: ["!=", ["get", "nivel"], "camino"],
     layout: { "line-join": "round", "line-cap": "round" },
     paint: { "line-color": "#829397", "line-width": roadCasingWidth, "line-opacity": 0.92 } });
   addLayer({ id: "festalfas-road-network", type: "line", source: "penyera-cv05-roads",
+    filter: ["!=", ["get", "nivel"], "camino"],
     layout: { "line-join": "round", "line-cap": "round" },
     paint: { "line-color": roadColorByLevel, "line-width": roadLineWidth, "line-opacity": 1 } });
+  // Los caminos se representan con trazo discontinuo y sin capa de contorno,
+  // para diferenciarlos claramente de calles y carreteras.
+  addLayer({ id: "festalfas-path-network", type: "line", source: "penyera-cv05-roads",
+    filter: ["==", ["get", "nivel"], "camino"],
+    layout: { "line-join": "round", "line-cap": "butt", "line-dasharray": [2, 2] },
+    paint: { "line-color": "#a99f83", "line-width": ["interpolate", ["linear"], ["zoom"], 13, 1.15, 15, 1.55, 18, 2.1, 20, 2.7, 22, 3.2], "line-opacity": 0.95 } });
 
   if (!managed) {
     // Terreno y vegetación en 2D, por debajo de las huellas de edificios.
@@ -160,16 +172,16 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
 
   // Aparcamientos con relleno opaco y contorno visible para que se distingan
   // incluso al nivel de zoom habitual del mapa.
-  addLayer({ id: "penyera-parking-shadow", type: "fill", source: "penyera-cv05-parking",
-    paint: { "fill-color": "#aeb9b8", "fill-translate": [0, 1], "fill-translate-anchor": "viewport", "fill-opacity": 0.22 } });
-  addLayer({ id: "penyera-parking-fill", type: "fill", source: "penyera-cv05-parking",
-    paint: { "fill-color": "#d5ddda", "fill-opacity": 0.94 } });
-  addLayer({ id: "penyera-parking-outline", type: "line", source: "penyera-cv05-parking",
+  addLayer({ id: "penyera-parking-shadow", type: "fill", source: "penyera-cv05-parking", minzoom: 14,
+    paint: { "fill-color": "#879d91", "fill-translate": [0, 1], "fill-translate-anchor": "viewport", "fill-opacity": 0.30 } });
+  addLayer({ id: "penyera-parking-fill", type: "fill", source: "penyera-cv05-parking", minzoom: 14,
+    paint: { "fill-color": "#b9d0bf", "fill-opacity": 1, "fill-antialias": true } });
+  addLayer({ id: "penyera-parking-outline", type: "line", source: "penyera-cv05-parking", minzoom: 14,
     layout: { "line-join": "round", "line-cap": "round" },
-    paint: { "line-color": "#899a98", "line-width": ["interpolate", ["linear"], ["zoom"], 15, 1.8, 18, 2.6], "line-opacity": 1 } });
-  addLayer({ id: "penyera-parking-labels", type: "symbol", source: "penyera-cv05-parking",
-    layout: { "text-field": "P", "text-size": ["interpolate", ["linear"], ["zoom"], 15, 16, 18, 20], "text-font": ["Open Sans Semibold"], "text-anchor": "center", "text-allow-overlap": true, "text-ignore-placement": true },
-    paint: { "text-color": "#657775", "text-halo-color": "#f8f7f2", "text-halo-width": 2.5 } });
+    paint: { "line-color": "#526f62", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 2.2, 16, 3.2, 18, 4.2, 20, 5], "line-opacity": 1 } });
+  addLayer({ id: "penyera-parking-labels", type: "symbol", source: "penyera-cv05-parking", minzoom: 14,
+    layout: { "text-field": "P", "text-size": ["interpolate", ["linear"], ["zoom"], 14, 15, 18, 20, 20, 22], "text-font": ["Open Sans Semibold"], "text-anchor": "center", "text-allow-overlap": true, "text-ignore-placement": true },
+    paint: { "text-color": "#365647", "text-halo-color": "#f8f7f2", "text-halo-width": 2.5 } });
 
   // Capas cartográficas creadas desde el editor integrado de administración.
   addLayer({ id: "penyera-admin-polygons-shadow", type: "fill", source: "penyera-admin-map-features",
@@ -345,7 +357,7 @@ function restoreCarpaLayerOrder(map: any) {
   // moverse justo después para que no queden tapadas por sus rellenos.
   // Recolocar primero las calles sobre todos los rellenos y después
   // recuperar los símbolos (nombres) por encima de ellas.
-  ["festalfas-road-network-casing", "festalfas-road-network",
+  ["festalfas-road-network-casing", "festalfas-road-network", "festalfas-path-network",
     "penyera-parking-shadow", "penyera-parking-fill", "penyera-parking-outline"].forEach((id) => {
     if (map.getLayer(id)) map.moveLayer(id);
   });
