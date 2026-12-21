@@ -273,9 +273,10 @@ function applyFestAlfasCartography(map: any) {
       map.removeLayer(layer.id);
       return;
     }
-    if (layer.type === "line" && sourceLayer === "transportation") {
-      // Evitar que reaparezcan calles genéricas que ya se han eliminado del
-      // GeoJSON municipal personalizado.
+    if (sourceLayer === "transportation" && layer.type !== "symbol") {
+      // Ocultar la geometría viaria del mapa base (OpenStreetMap/proveedor):
+      // las calles visibles deben proceder del GeoJSON personalizado.
+      // Se conservan las capas symbol para mantener los nombres y etiquetas.
       map.setLayoutProperty(layer.id, "visibility", "none");
     }
     if (layer.type !== "fill") return;
