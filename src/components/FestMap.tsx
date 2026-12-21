@@ -73,6 +73,8 @@ function addOfficialCv05Layers(map: any, adminData?: any, parkingSettings: Recor
   add("penyera-cv05-green", "green-areas-classified.geojson");
   add("penyera-cv05-water", "water-areas-classified.geojson");
   add("penyera-cv05-sports", "sports-facilities.geojson");
+  add("festalfas-public-bathrooms", "Baños.geojson");
+  add("festalfas-public-services", "Servicios.alfas.geojson");
 
   // Los polígonos de aparcamiento son pequeños; una tolerancia de simplificación
   // alta elimina sus contornos y puede hacer que desaparezcan al teselar el GeoJSON.
@@ -170,6 +172,16 @@ function addOfficialCv05Layers(map: any, adminData?: any, parkingSettings: Recor
   addLayer({ id: "penyera-cv05-buildings-fill", type: "fill", source: "penyera-cv05-buildings",
     minzoom: 14.2,
     paint: { "fill-color": "#f0e5d5", "fill-outline-color": "#ddcdb9", "fill-opacity": 1 } }, firstSymbol?.id);
+
+  // Baños y servicios: geometrías originales resaltadas únicamente al activar su filtro.
+  addLayer({ id: "festalfas-public-bathrooms-fill", type: "fill", source: "festalfas-public-bathrooms", minzoom: 14,
+    paint: { "fill-color": "#4bb9c7", "fill-opacity": 0.78, "fill-outline-color": "#147b91" } });
+  addLayer({ id: "festalfas-public-bathrooms-outline", type: "line", source: "festalfas-public-bathrooms", minzoom: 14,
+    paint: { "line-color": "#075d75", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 1.4, 18, 2.8], "line-opacity": 0.98 } });
+  addLayer({ id: "festalfas-public-services-fill", type: "fill", source: "festalfas-public-services", minzoom: 14,
+    paint: { "fill-color": "#e6ad4e", "fill-opacity": 0.76, "fill-outline-color": "#a96b19" } });
+  addLayer({ id: "festalfas-public-services-outline", type: "line", source: "festalfas-public-services", minzoom: 14,
+    paint: { "line-color": "#89500d", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 1.4, 18, 2.8], "line-opacity": 0.98 } });
 
   // Instalaciones deportivas del GeoJSON actualizado.
   addLayer({ id: "penyera-sports-fill", type: "fill", source: "penyera-cv05-sports",
@@ -584,13 +596,13 @@ export default function FestMap({
         // El mapa queda listo cuando las capas activas ya están preparadas.
         setMapReady(true);
         // Las zonas de aparcamiento admiten ficha; los árboles son decorativos y no interactivos.
-        const showMapFeaturePopup = (event: any, kind: "parking" | "tree") => {
+        const showMapFeaturePopup = (event: any, kind: "parking" | "tree" | "bathroom" | "service") => {
           const feature = event.features?.[0];
           if (!feature) return;
           const p = feature.properties || {};
-          const title = String(p.nombre || p.name || (kind === "parking" ? "Aparcamiento" : "Árbol"));
-          const subtitle = kind === "parking" ? "Aparcamiento" : String(p.especie || p.tipo || "Árbol urbano");
-          const description = String(p.descripcion || p.detalle || (kind === "parking" ? "Zona destinada al estacionamiento." : "Elemento de arbolado urbano."));
+          const title = String(p.nombre || p.name || (kind === "parking" ? "Aparcamiento" : kind === "bathroom" ? "Baño público" : kind === "service" ? "Servicio público" : "Árbol"));
+          const subtitle = kind === "parking" ? "Aparcamiento" : kind === "bathroom" ? "Baño público" : kind === "service" ? "Servicio público" : String(p.especie || p.tipo || "Árbol urbano");
+          const description = String(p.descripcion || p.detalle || (kind === "parking" ? "Zona destinada al estacionamiento." : kind === "bathroom" ? "Instalación de aseos públicos." : kind === "service" ? "Instalación o equipamiento de servicio público." : "Elemento de arbolado urbano."));
           const parkingLocation = kind === "parking" ? `<div style="margin-top:8px;padding:8px 10px;border-radius:11px;background:#f2f6f3;font-size:11px;color:#40575e;"><strong>Ubicación:</strong> ${Number(event.lngLat.lat).toFixed(5)}, ${Number(event.lngLat.lng).toFixed(5)}</div>` : "";
           const parkingWarningText = kind === "parking" ? String(parkingNotices[String(p.fid ?? feature.id ?? "")] || "").trim() : "";
           const parkingWarning = parkingWarningText ? `<div style="margin-top:9px;padding:10px 11px;border-radius:12px;background:#fff0f0;border:1px solid #efb1b1;color:#a32121;font-size:12px;line-height:1.45;"><strong style="display:block;margin-bottom:3px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;">Aviso importante</strong>${esc(parkingWarningText)}</div>` : "";
@@ -608,6 +620,19 @@ export default function FestMap({
             if (close) { close.style.top = "10px"; close.style.right = "10px"; close.style.width = "27px"; close.style.height = "27px"; close.style.borderRadius = "50%"; close.style.background = "rgba(255,255,255,.2)"; close.style.color = "#fff"; close.style.fontSize = "20px"; }
           });
         };
+        const bindPublicFacilityPopup = (layer: string, kind: "bathroom" | "service") => {
+          instance.on("click", layer, (event: any) => {
+            if (selectedCategoryRef.current !== (kind === "bathroom" ? "bathrooms" : "services")) return;
+            event.preventDefault?.();
+            showMapFeaturePopup(event, kind);
+          });
+          instance.on("mouseenter", layer, () => {
+            if (selectedCategoryRef.current === (kind === "bathroom" ? "bathrooms" : "services")) instance.getCanvas().style.cursor = "pointer";
+          });
+          instance.on("mouseleave", layer, () => { instance.getCanvas().style.cursor = ""; });
+        };
+        bindPublicFacilityPopup("festalfas-public-bathrooms-fill", "bathroom");
+        bindPublicFacilityPopup("festalfas-public-services-fill", "service");
         instance.on("click", "penyera-parking-symbols", (event: any) => {
           if (selectedCategoryRef.current !== "parking") return;
           event.preventDefault?.();
@@ -709,6 +734,14 @@ export default function FestMap({
     if (!mapReady || !instance) return;
     // Todos los polígonos permanecen visibles; solo los aparcamientos activos
     // reciben el resaltado cuando se selecciona el filtro.
+    const bathroomsVisibility = selectedCategory === "bathrooms" ? "visible" : "none";
+    ["festalfas-public-bathrooms-fill", "festalfas-public-bathrooms-outline"].forEach((id) => {
+      if (instance.getLayer(id)) instance.setLayoutProperty(id, "visibility", bathroomsVisibility);
+    });
+    const servicesVisibility = selectedCategory === "services" ? "visible" : "none";
+    ["festalfas-public-services-fill", "festalfas-public-services-outline"].forEach((id) => {
+      if (instance.getLayer(id)) instance.setLayoutProperty(id, "visibility", servicesVisibility);
+    });
     if (instance.getLayer("penyera-parking-fill")) {
       instance.setLayoutProperty("penyera-parking-fill", "visibility", "visible");
       instance.setPaintProperty("penyera-parking-fill", "fill-color", "#d7d2c4");
