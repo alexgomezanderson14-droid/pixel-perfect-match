@@ -64,20 +64,15 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
       type: "geojson", data: mapDataUrl(file), tolerance: 0.15, buffer: 64, maxzoom: 18,
     });
   };
-  // Cuando hay una cartografía administrada activa, sus polígonos sustituyen
-  // a las capas base equivalentes. No descargamos entonces varios GeoJSON
-  // pesados que iban a ocultarse inmediatamente después.
-  // Trazado viario personalizado actualizado. Esta capa es la referencia
-  // principal de calles: las vías eliminadas en el GeoJSON no deben reaparecer
-  // desde la cartografía genérica del proveedor.
+  // Los ocho GeoJSON oficiales subidos a public/map-data son la única
+  // cartografía local de referencia. Se cargan siempre, incluso si la API
+  // devuelve datos administrados, para que una colección antigua no los oculte.
   add("penyera-cv05-roads", "roads-render.geojson");
-  if (!managed) {
-    add("penyera-cv05-buildings", "alfas-buildings.geojson");
-    add("penyera-cv05-cultivated", "cultivated.geojson");
-    add("penyera-cv05-green", "green-areas-classified.geojson");
-    add("penyera-cv05-water", "water-areas-classified.geojson");
-    add("penyera-cv05-sports", "sports-facilities.geojson");
-  }
+  add("penyera-cv05-buildings", "alfas-buildings.geojson");
+  add("penyera-cv05-cultivated", "cultivated.geojson");
+  add("penyera-cv05-green", "green-areas-classified.geojson");
+  add("penyera-cv05-water", "water-areas-classified.geojson");
+  add("penyera-cv05-sports", "sports-facilities.geojson");
   // Los polígonos de aparcamiento son pequeños; una tolerancia de simplificación
   // alta elimina sus contornos y puede hacer que desaparezcan al teselar el GeoJSON.
   if (!map.getSource("penyera-cv05-parking")) map.addSource("penyera-cv05-parking", {
@@ -143,35 +138,36 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
     layout: { "line-join": "round", "line-cap": "butt", "line-dasharray": [2, 2] },
     paint: { "line-color": "#a99f83", "line-width": ["interpolate", ["linear"], ["zoom"], 13, 1.15, 15, 1.55, 18, 2.1, 20, 2.7, 22, 3.2], "line-opacity": 0.95 } });
 
-  if (!managed) {
-    // Terreno y vegetación en 2D, por debajo de las huellas de edificios.
-    addLayer({ id: "penyera-cv05-cultivated-fill", type: "fill", source: "penyera-cv05-cultivated",
-      paint: { "fill-color": "#ddd9b8", "fill-opacity": 0.38, "fill-outline-color": "#c9c5a5" } }, beforeBuildings);
-    addLayer({ id: "penyera-cv05-water-fill", type: "fill", source: "penyera-cv05-water",
-      paint: { "fill-color": "#75bddd", "fill-opacity": 0.94, "fill-outline-color": "#5aa8cb" } }, beforeBuildings);
-    addLayer({ id: "penyera-cv05-green-shadow", type: "fill", source: "penyera-cv05-green",
-      paint: { "fill-color": "#607e5d", "fill-translate": [0, 2], "fill-translate-anchor": "viewport", "fill-opacity": 0.16 } }, beforeBuildings);
-    addLayer({ id: "penyera-cv05-green-fill", type: "fill", source: "penyera-cv05-green",
-      paint: { "fill-color": "#a9c99c", "fill-opacity": 0.88, "fill-outline-color": "#91b887" } }, beforeBuildings);
+  // Estas capas se dibujan siempre desde los GeoJSON recién subidos.
+  // Los datos de administración quedan como anotaciones independientes y
+  // nunca sustituyen ni ocultan la cartografía oficial.
+  // Terreno y vegetación en 2D, por debajo de las huellas de edificios.
+  addLayer({ id: "penyera-cv05-cultivated-fill", type: "fill", source: "penyera-cv05-cultivated",
+    paint: { "fill-color": "#ddd9b8", "fill-opacity": 0.38, "fill-outline-color": "#c9c5a5" } }, beforeBuildings);
+  addLayer({ id: "penyera-cv05-water-fill", type: "fill", source: "penyera-cv05-water",
+    paint: { "fill-color": "#75bddd", "fill-opacity": 0.94, "fill-outline-color": "#5aa8cb" } }, beforeBuildings);
+  addLayer({ id: "penyera-cv05-green-shadow", type: "fill", source: "penyera-cv05-green",
+    paint: { "fill-color": "#607e5d", "fill-translate": [0, 2], "fill-translate-anchor": "viewport", "fill-opacity": 0.16 } }, beforeBuildings);
+  addLayer({ id: "penyera-cv05-green-fill", type: "fill", source: "penyera-cv05-green",
+    paint: { "fill-color": "#a9c99c", "fill-opacity": 0.88, "fill-outline-color": "#91b887" } }, beforeBuildings);
 
-    // Falsa profundidad 2D: sombra desplazada, cuerpo cálido y contorno fino.
-    addLayer({ id: "penyera-cv05-buildings-shadow", type: "fill", source: "penyera-cv05-buildings",
-      minzoom: 14.2,
-      paint: { "fill-color": "#8f8172", "fill-translate": [2, 2], "fill-translate-anchor": "viewport", "fill-opacity": 0.24 } }, firstSymbol?.id);
-    addLayer({ id: "penyera-cv05-buildings-fill", type: "fill", source: "penyera-cv05-buildings",
-      minzoom: 14.2,
-      paint: { "fill-color": "#f0e5d5", "fill-outline-color": "#ddcdb9", "fill-opacity": 1 } }, firstSymbol?.id);
+  // Edificios procedentes exclusivamente de alfas-buildings.geojson.
+  addLayer({ id: "penyera-cv05-buildings-shadow", type: "fill", source: "penyera-cv05-buildings",
+    minzoom: 14.2,
+    paint: { "fill-color": "#8f8172", "fill-translate": [2, 2], "fill-translate-anchor": "viewport", "fill-opacity": 0.24 } }, firstSymbol?.id);
+  addLayer({ id: "penyera-cv05-buildings-fill", type: "fill", source: "penyera-cv05-buildings",
+    minzoom: 14.2,
+    paint: { "fill-color": "#f0e5d5", "fill-outline-color": "#ddcdb9", "fill-opacity": 1 } }, firstSymbol?.id);
 
-    // Instalaciones deportivas municipales digitalizadas sobre la referencia satélite.
-    addLayer({ id: "penyera-sports-fill", type: "fill", source: "penyera-cv05-sports",
-      minzoom: 14.8,
-      paint: { "fill-color": ["match", ["get", "kind"], "track", "#c7a18e", "field", "#78aa76", "court", "#78b8c8", "pool", "#58add5", "building", "#e7d8c5", "#b8c9bd"], "fill-opacity": 0.96 } });
-    addLayer({ id: "penyera-sports-outline", type: "line", source: "penyera-cv05-sports",
-      paint: { "line-color": "#f8f5ed", "line-width": 2.2, "line-opacity": 1, "line-join": "round" } });
-    addLayer({ id: "penyera-sports-labels", type: "symbol", source: "penyera-cv05-sports",
-      layout: { "text-field": ["get", "name"], "text-size": 11, "text-font": ["Open Sans Semibold"], "text-offset": [0, 0], "text-anchor": "center", "text-allow-overlap": true },
-      paint: { "text-color": "#244653", "text-halo-color": "#fffdf7", "text-halo-width": 1.8 } });
-  }
+  // Instalaciones deportivas del GeoJSON actualizado.
+  addLayer({ id: "penyera-sports-fill", type: "fill", source: "penyera-cv05-sports",
+    minzoom: 14.8,
+    paint: { "fill-color": ["match", ["get", "kind"], "track", "#c7a18e", "field", "#78aa76", "court", "#78b8c8", "pool", "#58add5", "building", "#e7d8c5", "#b8c9bd"], "fill-opacity": 0.96 } });
+  addLayer({ id: "penyera-sports-outline", type: "line", source: "penyera-cv05-sports",
+    paint: { "line-color": "#f8f5ed", "line-width": 2.2, "line-opacity": 1, "line-join": "round" } });
+  addLayer({ id: "penyera-sports-labels", type: "symbol", source: "penyera-cv05-sports",
+    layout: { "text-field": ["get", "name"], "text-size": 11, "text-font": ["Open Sans Semibold"], "text-offset": [0, 0], "text-anchor": "center", "text-allow-overlap": true },
+    paint: { "text-color": "#244653", "text-halo-color": "#fffdf7", "text-halo-width": 1.8 } });
 
   // Aparcamientos con relleno opaco y contorno visible para que se distingan
   // incluso al nivel de zoom habitual del mapa.
