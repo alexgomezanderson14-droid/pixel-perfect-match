@@ -319,6 +319,11 @@ function restoreCarpaLayerOrder(map: any) {
   ["penyera-cv05-buildings-shadow", "penyera-cv05-buildings-fill"].forEach((id) => {
     if (map.getLayer(id)) map.moveLayer(id);
   });
+  // Las capas de edificios se recolocan aquí, por lo que las calles deben
+  // moverse justo después para que no queden tapadas por sus rellenos.
+  ["penyera-cv05-roads-casing", "penyera-cv05-roads-fill"].forEach((id) => {
+    if (map.getLayer(id)) map.moveLayer(id);
+  });
   haloIds.forEach((id: string) => { if (map.getLayer(id)) map.moveLayer(id); });
   bodyIds.forEach((id: string) => { if (map.getLayer(id)) map.moveLayer(id); });
   layers.filter((layer: any) => layer.type === "symbol").forEach((layer: any) => {
