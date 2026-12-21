@@ -534,7 +534,6 @@ export default function FestMap({
         };
         instance.on("click", "penyera-parking-fill", (event: any) => { event.preventDefault?.(); showMapFeaturePopup(event, "parking"); });
         instance.on("click", "penyera-parking-outline", (event: any) => { event.preventDefault?.(); showMapFeaturePopup(event, "parking"); });
-        instance.on("click", "penyera-parking-labels", (event: any) => { event.preventDefault?.(); showMapFeaturePopup(event, "parking"); });
         instance.on("mouseenter", "penyera-parking-fill", () => { instance.getCanvas().style.cursor = "pointer"; });
         instance.on("mouseleave", "penyera-parking-fill", () => { instance.getCanvas().style.cursor = ""; });
       });
