@@ -724,6 +724,25 @@ export default function FestMap({
 
   useEffect(() => {
     const instance = map.current;
+    if (!mapReady || !instance) return;
+    const active = selectedCategory === "recinto";
+    const haloOpacity: Record<string, number> = {
+      "penyera-carpa-halo-pink": 0.78,
+      "penyera-carpa-halo-violet": 0.68,
+      "penyera-carpa-halo-cyan": 0.60,
+      "penyera-carpa-halo-edge": 0.22,
+      "penyera-carpa-murcia-halo-pink": 0.78,
+      "penyera-carpa-murcia-halo-violet": 0.68,
+      "penyera-carpa-murcia-halo-cyan": 0.60,
+      "penyera-carpa-murcia-halo-edge": 0.22,
+    };
+    Object.entries(haloOpacity).forEach(([id, opacity]) => {
+      if (instance.getLayer(id)) instance.setPaintProperty(id, "line-opacity", active ? opacity : 0);
+    });
+  }, [selectedCategory, mapReady, carpaEnabled, carpaMurciaEnabled]);
+
+  useEffect(() => {
+    const instance = map.current;
     const api = mapApi.current;
     if (!mapReady || !instance || !api) return;
     // Mantener todos los marcadores montados, aunque queden fuera del
