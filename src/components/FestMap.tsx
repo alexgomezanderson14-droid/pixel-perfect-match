@@ -609,6 +609,7 @@ export default function FestMap({
         try { const response = await fetch("/api/parking-notices", { cache: "no-store" }); if (response.ok) { const result = await response.json(); if (result?.notices && typeof result.notices === "object") parkingNotices = result.notices; } } catch { /* Avisos opcionales. */ }
         if (cancelled || !map.current) return;
         try { addOfficialCv05Layers(instance, collection, parkingSettings); }
+        catch (error) { console.warn("No se pudieron cargar algunas capas cartográficas locales.", error); }
         // Capa superior exclusiva del editor: permite seleccionar polígonos aunque
         // edificios/vegetación estén dibujados encima del relleno normal.
         try {
@@ -623,7 +624,6 @@ export default function FestMap({
             paint: { "fill-color": "#ff9f1c", "fill-opacity": 0.72, "fill-outline-color": "#e66b00" }
           });
         } catch (error) { console.warn("No se pudieron preparar las capas de selección de aparcamientos.", error); }
-        catch (error) { console.warn("No se pudieron cargar algunas capas cartográficas locales.", error); }
         try { addOfficialStreetLabels(instance); }
         catch (error) { console.warn("No se pudieron cargar las etiquetas de calles.", error); }
         try { restoreCarpaLayerOrder(instance); }
