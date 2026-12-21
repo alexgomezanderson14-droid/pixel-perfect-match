@@ -614,9 +614,16 @@ export default function FestMap({
         // edificios/vegetación estén dibujados encima del relleno normal.
         try {
           if (!instance.getLayer("festalfas-admin-parking-hit")) instance.addLayer({
-            id: "festalfas-admin-parking-hit", type: "fill", source: "penyera-cv05-parking", minzoom: 13,
+            id: "festalfas-admin-parking-hit", type: "fill", source: "penyera-cv05-parking", minzoom: 12,
             filter: ["==", ["geometry-type"], "Polygon"],
-            paint: { "fill-color": "#ffffff", "fill-opacity": 0.015 }
+            paint: { "fill-color": "#ffffff", "fill-opacity": 0.08 }
+          });
+          // Una banda invisible ancha permite seleccionar también aparcamientos
+          // estrechos o pequeños pulsando cerca de su perímetro.
+          if (!instance.getLayer("festalfas-admin-parking-hit-line")) instance.addLayer({
+            id: "festalfas-admin-parking-hit-line", type: "line", source: "penyera-cv05-parking", minzoom: 12,
+            filter: ["==", ["geometry-type"], "Polygon"],
+            paint: { "line-color": "#ffffff", "line-opacity": 0.01, "line-width": 18 }
           });
           if (!instance.getLayer("festalfas-admin-parking-selected")) instance.addLayer({
             id: "festalfas-admin-parking-selected", type: "fill", source: "penyera-cv05-parking", minzoom: 13,
@@ -674,18 +681,20 @@ export default function FestMap({
         };
         bindPublicFacilityPopup("festalfas-public-bathrooms-fill", "bathroom");
         bindPublicFacilityPopup("festalfas-public-services-fill", "service");
-        instance.on("click", "festalfas-admin-parking-hit", (event: any) => {
-          if (mapEditingRef.current) {
-            const feature = event.features?.[0];
-            if (!feature) return;
-            event.preventDefault?.();
-            const p = feature.properties || {};
-            parkingPickRef.current?.({ id: String(p.fid ?? feature.id ?? ""), name: String(p.nombre || p.name || "Aparcamiento"), plazas: p.plazas ?? null, type: p.tipo ? String(p.tipo) : "" });
-            return;
-          }
-        });
-        instance.on("mouseenter", "festalfas-admin-parking-hit", () => { if (mapEditingRef.current) instance.getCanvas().style.cursor = "pointer"; });
-        instance.on("mouseleave", "festalfas-admin-parking-hit", () => { if (mapEditingRef.current) instance.getCanvas().style.cursor = ""; });
+        const pickAdminParking = (event: any) => {
+          if (!mapEditingRef.current) return;
+          const feature = event.features?.[0];
+          if (!feature) return;
+          event.preventDefault?.();
+          const p = feature.properties || {};
+          parkingPickRef.current?.({ id: String(p.fid ?? feature.id ?? ""), name: String(p.nombre || p.name || "Aparcamiento"), plazas: p.plazas ?? null, type: p.tipo ? String(p.tipo) : "" });
+        };
+        instance.on("click", "festalfas-admin-parking-hit", pickAdminParking);
+        instance.on("click", "festalfas-admin-parking-hit-line", pickAdminParking);
+        for (const layer of ["festalfas-admin-parking-hit", "festalfas-admin-parking-hit-line"]) {
+          instance.on("mouseenter", layer, () => { if (mapEditingRef.current) instance.getCanvas().style.cursor = "pointer"; });
+          instance.on("mouseleave", layer, () => { if (mapEditingRef.current) instance.getCanvas().style.cursor = ""; });
+        }
         instance.on("click", "penyera-parking-symbols", (event: any) => {
           if (selectedCategoryRef.current !== "parking") return;
           event.preventDefault?.();
@@ -704,9 +713,8 @@ export default function FestMap({
         if (mapEditingRef.current) {
           // Si el clic ha alcanzado un polígono de aparcamiento, lo gestiona
           // el listener específico de esa capa; no crear además un punto nuevo.
-          const parkingHit = instance.getLayer("festalfas-admin-parking-hit")
-            ? instance.queryRenderedFeatures(event.point, { layers: ["festalfas-admin-parking-hit"] })
-            : [];
+          const parkingHitLayers = ["festalfas-admin-parking-hit", "festalfas-admin-parking-hit-line"].filter(layer => instance.getLayer(layer));
+          const parkingHit = parkingHitLayers.length ? instance.queryRenderedFeatures(event.point, { layers: parkingHitLayers }) : [];
           if (parkingHit.length) return;
           pickRef.current?.(event.lngLat.lat, event.lngLat.lng);
           return;
