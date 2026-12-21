@@ -462,6 +462,7 @@ export default function FestMap({
   onPointMove,
   mapEditingEnabled = false,
   focusCoordinate,
+  onParkingPick,
 }: {
   lugares: Lugar[];
   focusId?: string | null;
@@ -488,6 +489,7 @@ export default function FestMap({
   onPointMove?: (id: string, lat: number, lng: number) => void;
   mapEditingEnabled?: boolean;
   focusCoordinate?: { lat: number; lng: number } | null;
+  onParkingPick?: (parking: { id: string; name: string; plazas?: string | number | null; type?: string }) => void;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const [mapReady, setMapReady] = useState(false);
@@ -503,6 +505,8 @@ export default function FestMap({
   const carpaMurciaControlMarkers = useRef<any[]>([]);
   const pickRef = useRef(onPick);
   pickRef.current = onPick;
+  const parkingPickRef = useRef(onParkingPick);
+  parkingPickRef.current = onParkingPick;
   // El mapa se crea una sola vez; mantener el modo de edición en un ref
   // evita que el listener de clics conserve el valor inicial (false).
   const mapEditingRef = useRef(mapEditingEnabled);
@@ -636,6 +640,18 @@ export default function FestMap({
         };
         bindPublicFacilityPopup("festalfas-public-bathrooms-fill", "bathroom");
         bindPublicFacilityPopup("festalfas-public-services-fill", "service");
+        instance.on("click", "penyera-parking-fill", (event: any) => {
+          if (mapEditingRef.current) {
+            const feature = event.features?.[0];
+            if (!feature) return;
+            event.preventDefault?.();
+            const p = feature.properties || {};
+            parkingPickRef.current?.({ id: String(p.fid ?? feature.id ?? ""), name: String(p.nombre || p.name || "Aparcamiento"), plazas: p.plazas ?? null, type: p.tipo ? String(p.tipo) : "" });
+            return;
+          }
+        });
+        instance.on("mouseenter", "penyera-parking-fill", () => { if (mapEditingRef.current) instance.getCanvas().style.cursor = "pointer"; });
+        instance.on("mouseleave", "penyera-parking-fill", () => { if (mapEditingRef.current) instance.getCanvas().style.cursor = ""; });
         instance.on("click", "penyera-parking-symbols", (event: any) => {
           if (selectedCategoryRef.current !== "parking") return;
           event.preventDefault?.();
