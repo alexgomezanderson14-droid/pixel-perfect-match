@@ -405,7 +405,7 @@ async function ensureContentTables(db: D1Database): Promise<void> {
 }
 async function handleContentApi(request: Request, env: CloudflareEnv): Promise<Response | null> {
   const url = new URL(request.url);
-  if (!["/api/admin-data", "/api/events/proposals", "/api/admin-login", "/api/admin-session", "/api/admin-logout", "/api/map-features", "/api/parking-settings", "/api/penya-profile", "/api/penya-settings", "/api/penya-proposals"].includes(url.pathname)) return null;
+  if (!["/api/admin-data", "/api/events/proposals", "/api/admin-login", "/api/admin-session", "/api/admin-logout", "/api/map-features", "/api/parking-settings", "/api/parking-notices", "/api/penya-profile", "/api/penya-settings", "/api/penya-proposals"].includes(url.pathname)) return null;
   if (url.pathname === "/api/admin-session") {
     const email = await getAdminSessionEmail(request, env);
     return jsonResponse(email ? { authenticated: true, email } : { authenticated: false }, 200);
@@ -635,6 +635,34 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
       console.error("[parking settings write]", error);
       return jsonResponse({ error: "No se han podido guardar los ajustes de aparcamientos." }, 500);
     }
+  }
+  if (url.pathname === "/api/parking-notices") {
+    const key = "mapa_parking_notices";
+    if (request.method === "GET") {
+      try {
+        const saved = await env.DB.prepare("SELECT valor FROM site_content WHERE clave=? LIMIT 1").bind(key).first<{valor:string}>();
+        let notices: Record<string, string> = {};
+        try { notices = saved?.valor ? JSON.parse(saved.valor) : {}; } catch { notices = {}; }
+        return jsonResponse({ notices });
+      } catch (error) { console.error("[parking notices read]", error); return jsonResponse({ error: "No se han podido cargar los avisos de aparcamiento." }, 500); }
+    }
+    if (request.method !== "POST") return jsonResponse({ error: "Método no permitido." }, 405);
+    if (request.headers.get("origin") !== url.origin) return jsonResponse({ error: "Solicitud no permitida." }, 403);
+    if (!(await isAuthorizedAdminUpload(request, env))) return jsonResponse({ error: "Inicia sesión con la cuenta administradora." }, 401);
+    try {
+      const body = await request.json() as { notices?: Record<string, unknown> };
+      if (!body.notices || typeof body.notices !== "object" || Array.isArray(body.notices) || Object.keys(body.notices).length > 500) return jsonResponse({ error: "Los avisos no son válidos." }, 400);
+      const notices: Record<string, string> = {};
+      for (const [id, notice] of Object.entries(body.notices)) {
+        if (!/^[a-zA-Z0-9_-]{1,80}$/.test(id) || typeof notice !== "string" || notice.length > 400) return jsonResponse({ error: "Hay un aviso no válido (máximo 400 caracteres)." }, 400);
+        if (notice.trim()) notices[id] = notice.trim();
+      }
+      const value = JSON.stringify(notices);
+      await env.DB.prepare("INSERT INTO site_content (clave,valor,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor,updated_at=CURRENT_TIMESTAMP").bind(key, value).run();
+      const saved = await env.DB.prepare("SELECT valor FROM site_content WHERE clave=? LIMIT 1").bind(key).first<{valor:string}>();
+      if (saved?.valor !== value) return jsonResponse({ error: "Cloudflare no ha confirmado los avisos." }, 503);
+      return jsonResponse({ ok: true, notices });
+    } catch (error) { console.error("[parking notices write]", error); return jsonResponse({ error: "No se han podido guardar los avisos de aparcamiento." }, 500); }
   }
   if (url.pathname === "/api/map-features") {
     if (request.method === "GET") {
