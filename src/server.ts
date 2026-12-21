@@ -405,7 +405,7 @@ async function ensureContentTables(db: D1Database): Promise<void> {
 }
 async function handleContentApi(request: Request, env: CloudflareEnv): Promise<Response | null> {
   const url = new URL(request.url);
-  if (!["/api/admin-data", "/api/events/proposals", "/api/admin-login", "/api/admin-session", "/api/admin-logout", "/api/map-features", "/api/penya-profile", "/api/penya-settings", "/api/penya-proposals"].includes(url.pathname)) return null;
+  if (!["/api/admin-data", "/api/events/proposals", "/api/admin-login", "/api/admin-session", "/api/admin-logout", "/api/map-features", "/api/parking-settings", "/api/penya-profile", "/api/penya-settings", "/api/penya-proposals"].includes(url.pathname)) return null;
   if (url.pathname === "/api/admin-session") {
     const email = await getAdminSessionEmail(request, env);
     return jsonResponse(email ? { authenticated: true, email } : { authenticated: false }, 200);
@@ -600,6 +600,40 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
     } catch (error) {
       console.error("[penya profile write]", error);
       return jsonResponse({ error: error instanceof Error ? error.message : "No se ha podido guardar la ficha de la peña." }, 500);
+    }
+  }
+  if (url.pathname === "/api/parking-settings") {
+    const key = "mapa_parking_settings";
+    if (request.method === "GET") {
+      try {
+        const saved = await env.DB.prepare("SELECT valor FROM site_content WHERE clave=? LIMIT 1").bind(key).first<{valor:string}>();
+        let settings: Record<string, boolean> = {};
+        try { settings = saved?.valor ? JSON.parse(saved.valor) : {}; } catch { settings = {}; }
+        return jsonResponse({ settings });
+      } catch (error) {
+        console.error("[parking settings read]", error);
+        return jsonResponse({ error: "No se han podido cargar los ajustes de aparcamientos." }, 500);
+      }
+    }
+    if (request.method !== "POST") return jsonResponse({ error: "Método no permitido." }, 405);
+    if (request.headers.get("origin") !== url.origin) return jsonResponse({ error: "Solicitud no permitida." }, 403);
+    if (!(await isAuthorizedAdminUpload(request, env))) return jsonResponse({ error: "Inicia sesión con la cuenta administradora." }, 401);
+    try {
+      const body = await request.json() as { settings?: Record<string, unknown> };
+      if (!body.settings || typeof body.settings !== "object" || Array.isArray(body.settings) || Object.keys(body.settings).length > 500) return jsonResponse({ error: "Los ajustes de aparcamiento no son válidos." }, 400);
+      const settings: Record<string, boolean> = {};
+      for (const [id, active] of Object.entries(body.settings)) {
+        if (!/^[a-zA-Z0-9_-]{1,80}$/.test(id) || typeof active !== "boolean") return jsonResponse({ error: "Hay un identificador o estado de aparcamiento no válido." }, 400);
+        settings[id] = active;
+      }
+      const value = JSON.stringify(settings);
+      await env.DB.prepare("INSERT INTO site_content (clave,valor,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor,updated_at=CURRENT_TIMESTAMP").bind(key, value).run();
+      const saved = await env.DB.prepare("SELECT valor FROM site_content WHERE clave=? LIMIT 1").bind(key).first<{valor:string}>();
+      if (saved?.valor !== value) return jsonResponse({ error: "Cloudflare no ha confirmado los ajustes." }, 503);
+      return jsonResponse({ ok: true, settings });
+    } catch (error) {
+      console.error("[parking settings write]", error);
+      return jsonResponse({ error: "No se han podido guardar los ajustes de aparcamientos." }, 500);
     }
   }
   if (url.pathname === "/api/map-features") {
