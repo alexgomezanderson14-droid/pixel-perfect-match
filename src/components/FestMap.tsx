@@ -167,11 +167,11 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
   // la red viaria personalizada, por encima de las capas base.
   addLayer({ id: "penyera-admin-roads-casing", type: "line", source: "penyera-admin-map-features",
     filter: ["==", ["get", "tipo"], "calle"],
-    paint: { "line-color": "#c8c0b3", "line-width": ["interpolate", ["linear"], ["zoom"], 12.5, 2.1, 15, 4.2, 18, 7.2],
+    paint: { "line-color": "#c8c0b3", "line-width": ["interpolate", ["linear"], ["zoom"], 12.5, 1.1, 15, 2.6, 18, 5.2],
       "line-opacity": 0.98, "line-join": "round", "line-cap": "round" } });
   addLayer({ id: "penyera-admin-roads-fill", type: "line", source: "penyera-admin-map-features",
     filter: ["==", ["get", "tipo"], "calle"],
-    paint: { "line-color": "#fffdf7", "line-width": ["interpolate", ["linear"], ["zoom"], 12.5, 1.2, 15, 2.5, 18, 4.8],
+    paint: { "line-color": "#fffdf7", "line-width": ["interpolate", ["linear"], ["zoom"], 12.5, 0.55, 15, 1.45, 18, 3.2],
       "line-opacity": 1, "line-join": "round", "line-cap": "round" } });
 
   // Iconos PNG cenitales de árboles, con transparencia, para la cartografía.
