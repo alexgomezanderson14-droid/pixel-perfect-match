@@ -530,7 +530,7 @@ export default function FestMap({
     const instance = map.current;
     if (!instance || !mapReady || !instance.getLayer("festalfas-admin-parking-selected")) return;
     const value = selectedParkingId ? String(selectedParkingId) : "__none__";
-    try { instance.setFilter("festalfas-admin-parking-selected", ["==", ["to-string", ["get", "fid"]], value]); } catch {}
+    try { instance.setFilter("festalfas-admin-parking-selected", ["==", ["to-string", ["get", "fid"]], value]); } catch { /* La capa puede no estar lista durante el primer render. */ }
     if (selectedParkingId && instance.getLayer("festalfas-admin-parking-selected")) {
       instance.moveLayer("festalfas-admin-parking-selected");
     }
