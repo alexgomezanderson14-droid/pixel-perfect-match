@@ -95,26 +95,32 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
   // Jerarquía real por tipo de vía: autopistas > avenidas > calles > caminos.
   // El ancho varía por nivel y aumenta progresivamente con el zoom, evitando
   // que calles pequeñas se conviertan en trazos gruesos al acercarse.
+  // Carreteras con cuerpo pastel y un borde oscuro muy fino.
+  // Se recupera el grosor visual de la versión anterior, diferenciando cada jerarquía.
   const roadLineWidth = ["interpolate", ["linear"], ["zoom"],
-    13, ["match", ["get", "nivel"], "autopista", 2.0, "avenida", 1.45, "calle", 0.95, "camino", 0.62, 0.9],
-    16, ["match", ["get", "nivel"], "autopista", 3.0, "avenida", 2.15, "calle", 1.35, "camino", 0.82, 1.25],
-    18, ["match", ["get", "nivel"], "autopista", 4.0, "avenida", 2.8, "calle", 1.75, "camino", 1.05, 1.6]];
+    13, ["match", ["get", "nivel"], "autopista", 2.8, "avenida", 2.3, "calle", 1.9, "camino", 1.4, 1.9],
+    14, ["match", ["get", "nivel"], "autopista", 3.4, "avenida", 2.8, "calle", 2.2, "camino", 1.7, 2.2],
+    15, ["match", ["get", "nivel"], "autopista", 4.2, "avenida", 3.3, "calle", 2.6, "camino", 1.9, 2.6],
+    16, ["match", ["get", "nivel"], "autopista", 4.8, "avenida", 3.8, "calle", 2.9, "camino", 2.1, 2.9],
+    18, ["match", ["get", "nivel"], "autopista", 5.8, "avenida", 4.5, "calle", 3.4, "camino", 2.5, 3.4]];
   const roadCasingWidth = ["interpolate", ["linear"], ["zoom"],
-    13, ["match", ["get", "nivel"], "autopista", 2.8, "avenida", 2.15, "calle", 1.5, "camino", 1.05, 1.4],
-    16, ["match", ["get", "nivel"], "autopista", 3.9, "avenida", 2.95, "calle", 2.0, "camino", 1.35, 1.8],
-    18, ["match", ["get", "nivel"], "autopista", 5.0, "avenida", 3.7, "calle", 2.5, "camino", 1.65, 2.2]];
+    13, ["match", ["get", "nivel"], "autopista", 3.6, "avenida", 3.1, "calle", 2.7, "camino", 2.2, 2.7],
+    14, ["match", ["get", "nivel"], "autopista", 4.2, "avenida", 3.6, "calle", 3.0, "camino", 2.5, 3.0],
+    15, ["match", ["get", "nivel"], "autopista", 5.0, "avenida", 4.1, "calle", 3.4, "camino", 2.7, 3.4],
+    16, ["match", ["get", "nivel"], "autopista", 5.6, "avenida", 4.6, "calle", 3.7, "camino", 2.9, 3.7],
+    18, ["match", ["get", "nivel"], "autopista", 6.6, "avenida", 5.3, "calle", 4.2, "camino", 3.3, 4.2]];
   const roadColorByLevel = ["match", ["get", "nivel"],
-    "autopista", "#89999d",
-    "avenida", "#a4b0b2",
-    "calle", "#bac4c5",
-    "camino", "#d0d7d6",
-    "#bac4c5"];
+    "autopista", "#c5d0d2",
+    "avenida", "#d2dadd",
+    "calle", "#e0e5e3",
+    "camino", "#e9ece8",
+    "#e0e5e3"];
   addLayer({ id: "festalfas-road-network-casing", type: "line", source: "penyera-cv05-roads",
     layout: { "line-join": "round", "line-cap": "round" },
-    paint: { "line-color": "#f8f6f0", "line-width": roadCasingWidth, "line-opacity": 0.92 } });
+    paint: { "line-color": "#9ca8a8", "line-width": roadCasingWidth, "line-opacity": 0.9 } });
   addLayer({ id: "festalfas-road-network", type: "line", source: "penyera-cv05-roads",
     layout: { "line-join": "round", "line-cap": "round" },
-    paint: { "line-color": roadColorByLevel, "line-width": roadLineWidth, "line-opacity": 0.96 } });
+    paint: { "line-color": roadColorByLevel, "line-width": roadLineWidth, "line-opacity": 1 } });
 
   if (!managed) {
     // Terreno y vegetación en 2D, por debajo de las huellas de edificios.
@@ -146,17 +152,18 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
       paint: { "text-color": "#244653", "text-halo-color": "#fffdf7", "text-halo-width": 1.8 } });
   }
 
-  // Aparcamientos en gris pastel, coordinados con las calles y siempre visibles.
+  // Aparcamientos con relleno opaco y contorno visible para que se distingan
+  // incluso al nivel de zoom habitual del mapa.
   addLayer({ id: "penyera-parking-shadow", type: "fill", source: "penyera-cv05-parking",
-    paint: { "fill-color": "#aeb9b8", "fill-translate": [0, 1], "fill-translate-anchor": "viewport", "fill-opacity": 0.12 } });
+    paint: { "fill-color": "#aeb9b8", "fill-translate": [0, 1], "fill-translate-anchor": "viewport", "fill-opacity": 0.22 } });
   addLayer({ id: "penyera-parking-fill", type: "fill", source: "penyera-cv05-parking",
-    paint: { "fill-color": "#c5cece", "fill-opacity": 0.62 } });
+    paint: { "fill-color": "#d5ddda", "fill-opacity": 0.94 } });
   addLayer({ id: "penyera-parking-outline", type: "line", source: "penyera-cv05-parking",
-    layout: { "line-join": "round" },
-    paint: { "line-color": "#9eacad", "line-width": ["interpolate", ["linear"], ["zoom"], 15, 1.1, 18, 1.8], "line-opacity": 0.9 } });
+    layout: { "line-join": "round", "line-cap": "round" },
+    paint: { "line-color": "#899a98", "line-width": ["interpolate", ["linear"], ["zoom"], 15, 1.8, 18, 2.6], "line-opacity": 1 } });
   addLayer({ id: "penyera-parking-labels", type: "symbol", source: "penyera-cv05-parking",
-    layout: { "text-field": "P", "text-size": ["interpolate", ["linear"], ["zoom"], 15, 14, 18, 17], "text-font": ["Open Sans Semibold"], "text-anchor": "center", "text-allow-overlap": true, "text-ignore-placement": true },
-    paint: { "text-color": "#718184", "text-halo-color": "#f8f7f2", "text-halo-width": 2.2 } });
+    layout: { "text-field": "P", "text-size": ["interpolate", ["linear"], ["zoom"], 15, 16, 18, 20], "text-font": ["Open Sans Semibold"], "text-anchor": "center", "text-allow-overlap": true, "text-ignore-placement": true },
+    paint: { "text-color": "#657775", "text-halo-color": "#f8f7f2", "text-halo-width": 2.5 } });
 
   // Capas cartográficas creadas desde el editor integrado de administración.
   addLayer({ id: "penyera-admin-polygons-shadow", type: "fill", source: "penyera-admin-map-features",
