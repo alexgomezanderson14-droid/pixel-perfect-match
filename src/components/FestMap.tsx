@@ -250,6 +250,13 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
   void loadTreeIcons();
 }
 
+  // Las capas de calles se declaran al principio para registrar su fuente,
+  // pero deben moverse al final: las capas de terreno, edificios y zonas
+  // verdes se añaden después y, si no, las tapan por completo.
+  if (map.getLayer("penyera-cv05-roads-casing")) map.moveLayer("penyera-cv05-roads-casing");
+  if (map.getLayer("penyera-cv05-roads-fill")) map.moveLayer("penyera-cv05-roads-fill");
+}
+
 function addOfficialStreetLabels(map: any) {
   if (!map.getSource("penyera-official-street-labels")) {
     map.addSource("penyera-official-street-labels", { type: "geojson", data: "/map-data/street-names.geojson", tolerance: 0.3 });
