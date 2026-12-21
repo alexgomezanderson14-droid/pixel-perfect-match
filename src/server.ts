@@ -656,17 +656,21 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
     try {
       const body = await request.json() as { notices?: Record<string, unknown> };
       if (!body.notices || typeof body.notices !== "object" || Array.isArray(body.notices) || Object.keys(body.notices).length > 500) return jsonResponse({ error: "Los avisos no son válidos." }, 400);
-      const notices: Record<string, Array<{ id: string; text: string; startDate: string; endDate: string; active: boolean }>> = {};
+      const notices: Record<string, unknown> = {};
       for (const [parkingId, rawList] of Object.entries(body.notices)) {
-        if (!/^[a-zA-Z0-9_-]{1,80}$/.test(parkingId) || !Array.isArray(rawList) || rawList.length > 30) return jsonResponse({ error: "La lista de avisos de un aparcamiento no es válida." }, 400);
-        notices[parkingId] = [];
+        if (!/^[a-zA-Z0-9_-]{1,80}$/.test(parkingId)) return jsonResponse({ error: "La lista de avisos de un aparcamiento no es válida." }, 400);
+        // Compatibilidad con avisos de texto creados antes de incorporar fechas.
+        if (typeof rawList === "string" && rawList.length <= 400) { if (rawList.trim()) notices[parkingId] = rawList.trim(); continue; }
+        if (!Array.isArray(rawList) || rawList.length > 30) return jsonResponse({ error: "La lista de avisos de un aparcamiento no es válida." }, 400);
+        const validated: Array<{ id: string; text: string; startDate: string; endDate: string; active: boolean }> = [];
         for (const raw of rawList) {
           if (!raw || typeof raw !== "object" || Array.isArray(raw)) return jsonResponse({ error: "Hay un aviso no válido." }, 400);
           const item = raw as Record<string, unknown>;
           const dateOk = (value: unknown) => typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00Z"));
           if (typeof item.id !== "string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(item.id) || typeof item.text !== "string" || !item.text.trim() || item.text.length > 400 || !dateOk(item.startDate) || !dateOk(item.endDate) || String(item.endDate) < String(item.startDate) || typeof item.active !== "boolean") return jsonResponse({ error: "Cada aviso necesita texto, fechas válidas y estado activo." }, 400);
-          notices[parkingId].push({ id: item.id, text: item.text.trim(), startDate: String(item.startDate), endDate: String(item.endDate), active: item.active });
+          validated.push({ id: item.id, text: item.text.trim(), startDate: String(item.startDate), endDate: String(item.endDate), active: item.active });
         }
+        notices[parkingId] = validated;
       }
       const value = JSON.stringify(notices);
       await env.DB.prepare("INSERT INTO site_content (clave,valor,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor,updated_at=CURRENT_TIMESTAMP").bind(key, value).run();
