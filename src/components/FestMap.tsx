@@ -272,24 +272,29 @@ function addOfficialStreetLabels(map: any) {
 }
 
 function applyFestAlfasCartography(map: any) {
-  // La capa de edificios del mapa base mezcla geometrías y estilos que no
-  // coinciden con la cartografía local. Se retiran todas sus variantes 2D/3D:
-  // los edificios visibles serán únicamente los polígonos locales uniformes.
+  // El mapa base CARTO/Voyager incluye geometría viaria derivada de OSM.
+  // FestAlfàs debe mostrar exclusivamente la red local de roads.geojson y
+  // las calles añadidas desde administración. Por eso se ocultan todas las
+  // capas geométricas de transporte/carreteras del estilo base, no solo una
+  // combinación concreta de source-layer y type.
   map.getStyle().layers.slice().forEach((layer: any) => {
-    const sourceLayer = String(layer["source-layer"] || "");
-    const layerId = String(layer.id || "");
+    const sourceLayer = String(layer["source-layer"] || "").toLowerCase();
+    const layerId = String(layer.id || "").toLowerCase();
     const isBaseBuilding = ["building", "buildings"].includes(sourceLayer) ||
       /^building(?:-|$)/i.test(layerId);
     if (layer.type === "fill-extrusion" || isBaseBuilding) {
       map.removeLayer(layer.id);
       return;
     }
-    if (sourceLayer === "transportation" && layer.type !== "symbol") {
-      // Ocultar la geometría viaria del mapa base (OpenStreetMap/proveedor):
-      // las calles visibles deben proceder del GeoJSON personalizado.
-      // Se conservan las capas symbol para mantener los nombres y etiquetas.
+
+    const isTransportSource = /transport|road|highway|street|bridge|tunnel|ferry|rail|path|cycleway|pedestrian/.test(sourceLayer);
+    const isTransportLayer = /(^|[-_])(road|roads|highway|street|streets|transport|bridge|tunnel|ferry|rail|path|cycleway|pedestrian)([-_]|$)/.test(layerId);
+    const isBaseRoadGeometry = layer.type !== "symbol" && (isTransportSource || isTransportLayer);
+    if (isBaseRoadGeometry) {
       map.setLayoutProperty(layer.id, "visibility", "none");
+      return;
     }
+
     if (layer.type !== "fill") return;
     if (sourceLayer === "landcover") map.setPaintProperty(layer.id, "fill-color", "#cfe3bf");
     if (sourceLayer === "park") map.setPaintProperty(layer.id, "fill-color", "#c5dfb2");
