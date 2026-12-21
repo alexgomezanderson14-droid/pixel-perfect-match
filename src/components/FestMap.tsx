@@ -286,6 +286,48 @@ function addOfficialCv05Layers(map: any, adminData?: any) {
   // verdes se añaden después y, si no, las tapan por completo.
   if (map.getLayer("festalfas-road-network-casing")) map.moveLayer("festalfas-road-network-casing");
   if (map.getLayer("festalfas-road-network")) map.moveLayer("festalfas-road-network");
+
+  // Icono de aparcamiento: solo se muestra al activar el filtro.
+  if (!map.hasImage("festalfas-parking-icon")) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 64;
+    canvas.height = 64;
+    const context = canvas.getContext("2d");
+    if (context) {
+      context.shadowColor = "rgba(18,45,58,.28)";
+      context.shadowBlur = 7;
+      context.shadowOffsetY = 3;
+      context.fillStyle = "#176b91";
+      context.beginPath();
+      context.roundRect(7, 7, 50, 50, 15);
+      context.fill();
+      context.shadowColor = "transparent";
+      context.strokeStyle = "#ffffff";
+      context.lineWidth = 3;
+      context.stroke();
+      context.fillStyle = "#ffffff";
+      context.font = "900 39px Arial, sans-serif";
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillText("P", 32, 33);
+      map.addImage("festalfas-parking-icon", context.getImageData(0, 0, 64, 64), { pixelRatio: 2 });
+    }
+  }
+  addLayer({
+    id: "penyera-parking-symbols",
+    type: "symbol",
+    source: "penyera-cv05-parking",
+    minzoom: 13,
+    filter: ["==", ["geometry-type"], "Polygon"],
+    layout: {
+      "icon-image": "festalfas-parking-icon",
+      "icon-size": ["interpolate", ["linear"], ["zoom"], 13, 0.72, 16, 0.92, 19, 1.08],
+      "icon-anchor": "center",
+      "icon-allow-overlap": true,
+      "icon-ignore-placement": true,
+      "visibility": "none"
+    }
+  });
 }
 
 function addOfficialStreetLabels(map: any) {
@@ -449,6 +491,8 @@ export default function FestMap({
   carpaEventRef.current = carpaUpcomingEvent;
   const pointMoveRef = useRef(onPointMove);
   pointMoveRef.current = onPointMove;
+  const selectedCategoryRef = useRef(selectedCategory);
+  selectedCategoryRef.current = selectedCategory;
 
   useEffect(() => {
     if (!focusCoordinate || !map.current || !mapReady) return;
@@ -481,7 +525,7 @@ export default function FestMap({
         trackResize: false,
         renderWorldCopies: false,
         antialias: false,
-        attributionControl: { compact: false },
+        attributionControl: { compact: true },
         canvasContextAttributes: { antialias: false },
       });
       map.current = instance;
@@ -520,7 +564,7 @@ export default function FestMap({
           const description = String(p.descripcion || p.detalle || (kind === "parking" ? "Zona destinada al estacionamiento." : "Elemento de arbolado urbano."));
           const parkingLocation = kind === "parking" ? `<div style="margin-top:8px;padding:8px 10px;border-radius:11px;background:#f2f6f3;font-size:11px;color:#40575e;"><strong>Ubicación:</strong> ${Number(event.lngLat.lat).toFixed(5)}, ${Number(event.lngLat.lng).toFixed(5)}</div>` : "";
           const extra = kind === "parking"
-            ? `<div style="margin-top:8px;padding:8px 10px;border-radius:11px;background:#f2f6f3;font-size:11px;color:#40575e;"><strong>Plazas:</strong> ${p.plazas !== null && p.plazas !== undefined && p.plazas !== "" ? esc(String(p.plazas)) : "Dato pendiente de completar"}</div>${p.tipo ? `<div style="margin-top:6px;font-size:11px;color:#52666b;"><strong>Tipo:</strong> ${esc(String(p.tipo))}</div>` : ""}${parkingLocation}`
+            ? `<div style="margin-top:8px;padding:8px 10px;border-radius:11px;background:#f2f6f3;font-size:11px;color:#40575e;"><strong>Plazas:</strong> ${p.plazas !== null && p.plazas !== undefined && p.plazas !== "" ? esc(String(p.plazas)) : "No indicado en los datos"}</div>${p.tipo ? `<div style="margin-top:6px;font-size:11px;color:#52666b;"><strong>Tipo:</strong> ${esc(String(p.tipo))}</div>` : ""}${parkingLocation}`
             : (p.tipo ? `<div style="margin-top:6px;font-size:11px;color:#52666b;"><strong>Tipo:</strong> ${esc(String(p.tipo))}</div>` : "");
           const html = `<article style="width:100%;overflow:hidden;border-radius:21px;background:#fff;color:#173f52;font-family:inherit;"><header style="padding:16px 48px 14px 16px;background:linear-gradient(125deg,#173f52 0%,#285d68 72%,#527b72 140%);color:#fff;"><div style="font-size:9px;font-weight:850;letter-spacing:.16em;text-transform:uppercase;color:#ffffffb8;">${esc(subtitle)}</div><div style="margin-top:5px;font-size:19px;font-weight:900;line-height:1.12;">${esc(title)}</div></header><div style="padding:13px 14px 14px;"><p style="margin:0;color:#52666b;font-size:12px;line-height:1.5;">${esc(description)}</p>${extra}</div></article>`;
           const popup = new api.Popup({ offset: 16, closeButton: true, maxWidth: "310px", className: "fest-carpa-popup" }).setLngLat(event.lngLat).setHTML(html).addTo(instance);
@@ -533,9 +577,15 @@ export default function FestMap({
             if (close) { close.style.top = "10px"; close.style.right = "10px"; close.style.width = "27px"; close.style.height = "27px"; close.style.borderRadius = "50%"; close.style.background = "rgba(255,255,255,.2)"; close.style.color = "#fff"; close.style.fontSize = "20px"; }
           });
         };
-        instance.on("click", "penyera-parking-fill", (event: any) => { event.preventDefault?.(); showMapFeaturePopup(event, "parking"); });
-        instance.on("mouseenter", "penyera-parking-fill", () => { instance.getCanvas().style.cursor = "pointer"; });
-        instance.on("mouseleave", "penyera-parking-fill", () => { instance.getCanvas().style.cursor = ""; });
+        instance.on("click", "penyera-parking-symbols", (event: any) => {
+          if (selectedCategoryRef.current !== "parking") return;
+          event.preventDefault?.();
+          showMapFeaturePopup(event, "parking");
+        });
+        instance.on("mouseenter", "penyera-parking-symbols", () => {
+          if (selectedCategoryRef.current === "parking") instance.getCanvas().style.cursor = "pointer";
+        });
+        instance.on("mouseleave", "penyera-parking-symbols", () => { instance.getCanvas().style.cursor = ""; });
       });
       instance.on("click", (event: any) => {
         // En modo edición, los clics sobre marcadores o cubiertas son
@@ -564,7 +614,6 @@ export default function FestMap({
           "penyera-carpa-murcia-walls",
           "penyera-carpa-murcia-roof",
           "penyera-carpa-murcia-ridge",
-          "penyera-parking-fill",
         ].filter((id) => instance.getLayer(id));
         if (overlayLayers.length) {
           const hits = instance.queryRenderedFeatures(event.point, { layers: overlayLayers });
@@ -633,6 +682,10 @@ export default function FestMap({
       instance.setLayoutProperty("penyera-parking-highlight", "visibility", "visible");
       instance.setPaintProperty("penyera-parking-highlight", "line-opacity",
         selectedCategory === "parking" ? 0.95 : 0);
+    }
+    if (instance.getLayer("penyera-parking-symbols")) {
+      instance.setLayoutProperty("penyera-parking-symbols", "visibility",
+        selectedCategory === "parking" ? "visible" : "none");
     }
   }, [selectedCategory, mapReady]);
 
