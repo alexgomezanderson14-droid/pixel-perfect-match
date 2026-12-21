@@ -696,6 +696,12 @@ export default function FestMap({
         const target = event.originalEvent?.target as HTMLElement | null;
         if (target?.closest(".maplibregl-marker")) return;
         if (mapEditingRef.current) {
+          // Si el clic ha alcanzado un polígono de aparcamiento, lo gestiona
+          // el listener específico de esa capa; no crear además un punto nuevo.
+          const parkingHit = instance.getLayer("festalfas-admin-parking-hit")
+            ? instance.queryRenderedFeatures(event.point, { layers: ["festalfas-admin-parking-hit"] })
+            : [];
+          if (parkingHit.length) return;
           pickRef.current?.(event.lngLat.lat, event.lngLat.lng);
           return;
         }
