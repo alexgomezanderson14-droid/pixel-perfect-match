@@ -87,27 +87,25 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
     if (!map.getLayer(layer.id)) map.addLayer(layer, before);
   };
 
-  // Calles del GeoJSON local. Se colocan al frente de toda la geometría
-  // del mapa base; las etiquetas se añaden después y permanecen por encima.
-  // El borde oscuro aporta contraste y el trazo interior conserva el acabado cálido.
+  // Red viaria propia: trazos grises discretos como la referencia visual.
+  // Jerarquía por atributos del GeoJSON; las etiquetas se añaden después y quedan encima.
+  const roadColor = ["match", ["get", "dtipo_vial"],
+    "Avinguda", "#858b90", "Avenida", "#858b90",
+    "Carretera", ["match", ["get", "clase_cas"], "Autopista", "#626a70", "Carretera convencional", "#777f85", "#969ca1"],
+    "Itinerario europeo", "#626a70",
+    "Carrer", "#aeb3b7", "Calle", "#aeb3b7", "Passeig", "#9da3a8",
+    "Cami", "#b8bdc0", "Vial camino", "#c1c5c7", "Sendero", "#c7cbcd",
+    ["match", ["get", "clase_cas"], "Autopista", "#626a70", "Carretera convencional", "#858b90", "Urbano", "#aeb3b7", "#c1c5c7"]];
   addLayer({ id: "penyera-cv05-roads-casing", type: "line", source: "penyera-cv05-roads",
     minzoom: 12,
-    paint: {
-      "line-color": "#9b8d7c",
-      "line-width": ["interpolate", ["linear"], ["zoom"], 12, 3.2, 14, 5.2, 16, 8.2, 18, 12],
-      "line-opacity": 1,
-      "line-join": "round",
-      "line-cap": "round"
-    } });
+    paint: { "line-color": "#f8f7f3",
+      "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1.35, 14, 2.1, 16, 3.2, 18, 4.8],
+      "line-opacity": 0.96, "line-join": "round", "line-cap": "round" } });
   addLayer({ id: "penyera-cv05-roads-fill", type: "line", source: "penyera-cv05-roads",
     minzoom: 12,
-    paint: {
-      "line-color": ["match", ["get", "clase_cas"], "Autopista", "#f2d9ad", "Carretera convencional", "#f6dfb8", "Urbano", "#fff8e9", "Camino", "#e7dfd1", "#fffaf0"],
-      "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1.8, 14, 3.2, 16, 5.4, 18, 8],
-      "line-opacity": 1,
-      "line-join": "round",
-      "line-cap": "round"
-    } });
+    paint: { "line-color": roadColor,
+      "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.75, 14, 1.25, 16, 2.0, 18, 3.2],
+      "line-opacity": 0.96, "line-join": "round", "line-cap": "round" } });
 
   if (!managed) {
     // Terreno y vegetación en 2D, por debajo de las huellas de edificios.
