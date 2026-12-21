@@ -1,0 +1,8 @@
+{
+"type": "FeatureCollection",
+"name": "Baños",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+"features": [
+{"type":"Feature","properties":{"fid":1,"id":null,"nombre":null,"descripcion":null,"color":null},"geometry":{"type":"Polygon","coordinates":[[[-0.100893895784938,38.580833686627734],[-0.100921968786407,38.580792002474034],[-0.100779902385031,38.580727349500954],[-0.10075750069699,38.580766765129276],[-0.100893895784938,38.580833686627734]]]}}
+]
+}
