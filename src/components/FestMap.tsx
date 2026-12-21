@@ -99,25 +99,31 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
   // Se recupera el grosor visual de la versión anterior, diferenciando cada jerarquía.
   const roadLineWidth = ["interpolate", ["linear"], ["zoom"],
     13, ["match", ["get", "nivel"], "autopista", 2.8, "avenida", 2.3, "calle", 1.9, "camino", 1.4, 1.9],
-    14, ["match", ["get", "nivel"], "autopista", 3.4, "avenida", 2.8, "calle", 2.2, "camino", 1.7, 2.2],
-    15, ["match", ["get", "nivel"], "autopista", 4.2, "avenida", 3.3, "calle", 2.6, "camino", 1.9, 2.6],
-    16, ["match", ["get", "nivel"], "autopista", 4.8, "avenida", 3.8, "calle", 2.9, "camino", 2.1, 2.9],
-    18, ["match", ["get", "nivel"], "autopista", 5.8, "avenida", 4.5, "calle", 3.4, "camino", 2.5, 3.4]];
+    14, ["match", ["get", "nivel"], "autopista", 3.5, "avenida", 2.9, "calle", 2.3, "camino", 1.7, 2.3],
+    15, ["match", ["get", "nivel"], "autopista", 4.3, "avenida", 3.4, "calle", 2.7, "camino", 2.0, 2.7],
+    16, ["match", ["get", "nivel"], "autopista", 5.1, "avenida", 4.0, "calle", 3.1, "camino", 2.3, 3.1],
+    18, ["match", ["get", "nivel"], "autopista", 6.2, "avenida", 4.9, "calle", 3.8, "camino", 2.8, 3.8],
+    19, ["match", ["get", "nivel"], "autopista", 7.0, "avenida", 5.6, "calle", 4.3, "camino", 3.2, 4.3],
+    20, ["match", ["get", "nivel"], "autopista", 7.8, "avenida", 6.2, "calle", 4.8, "camino", 3.6, 4.8],
+    22, ["match", ["get", "nivel"], "autopista", 9.2, "avenida", 7.2, "calle", 5.6, "camino", 4.2, 5.6]];
   const roadCasingWidth = ["interpolate", ["linear"], ["zoom"],
-    13, ["match", ["get", "nivel"], "autopista", 3.6, "avenida", 3.1, "calle", 2.7, "camino", 2.2, 2.7],
-    14, ["match", ["get", "nivel"], "autopista", 4.2, "avenida", 3.6, "calle", 3.0, "camino", 2.5, 3.0],
-    15, ["match", ["get", "nivel"], "autopista", 5.0, "avenida", 4.1, "calle", 3.4, "camino", 2.7, 3.4],
-    16, ["match", ["get", "nivel"], "autopista", 5.6, "avenida", 4.6, "calle", 3.7, "camino", 2.9, 3.7],
-    18, ["match", ["get", "nivel"], "autopista", 6.6, "avenida", 5.3, "calle", 4.2, "camino", 3.3, 4.2]];
+    13, ["match", ["get", "nivel"], "autopista", 3.5, "avenida", 3.0, "calle", 2.5, "camino", 2.0, 2.5],
+    14, ["match", ["get", "nivel"], "autopista", 4.2, "avenida", 3.6, "calle", 2.9, "camino", 2.3, 2.9],
+    15, ["match", ["get", "nivel"], "autopista", 5.0, "avenida", 4.0, "calle", 3.3, "camino", 2.5, 3.3],
+    16, ["match", ["get", "nivel"], "autopista", 5.8, "avenida", 4.7, "calle", 3.8, "camino", 2.9, 3.8],
+    18, ["match", ["get", "nivel"], "autopista", 6.9, "avenida", 5.6, "calle", 4.5, "camino", 3.4, 4.5],
+    19, ["match", ["get", "nivel"], "autopista", 7.7, "avenida", 6.3, "calle", 5.0, "camino", 3.8, 5.0],
+    20, ["match", ["get", "nivel"], "autopista", 8.6, "avenida", 7.0, "calle", 5.5, "camino", 4.2, 5.5],
+    22, ["match", ["get", "nivel"], "autopista", 10.0, "avenida", 8.0, "calle", 6.3, "camino", 4.9, 6.3]];
   const roadColorByLevel = ["match", ["get", "nivel"],
-    "autopista", "#c5d0d2",
-    "avenida", "#d2dadd",
-    "calle", "#e0e5e3",
-    "camino", "#e9ece8",
-    "#e0e5e3"];
+    "autopista", "#b8cbd1",
+    "avenida", "#cbd8d8",
+    "calle", "#e2e3d9",
+    "camino", "#eee9d8",
+    "#e2e3d9"];
   addLayer({ id: "festalfas-road-network-casing", type: "line", source: "penyera-cv05-roads",
     layout: { "line-join": "round", "line-cap": "round" },
-    paint: { "line-color": "#9ca8a8", "line-width": roadCasingWidth, "line-opacity": 0.9 } });
+    paint: { "line-color": "#829397", "line-width": roadCasingWidth, "line-opacity": 0.92 } });
   addLayer({ id: "festalfas-road-network", type: "line", source: "penyera-cv05-roads",
     layout: { "line-join": "round", "line-cap": "round" },
     paint: { "line-color": roadColorByLevel, "line-width": roadLineWidth, "line-opacity": 1 } });
