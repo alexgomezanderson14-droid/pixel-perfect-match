@@ -173,7 +173,7 @@ function addOfficialCv05Layers(map: any, adminData?: any) {
   // deportivas, y un único color idéntico al de las calles urbanas.
   addLayer({ id: "penyera-parking-fill", type: "fill", source: "penyera-cv05-parking", minzoom: 13,
     filter: ["==", ["geometry-type"], "Polygon"],
-    paint: { "fill-color": "#e2e3d9", "fill-opacity": 1, "fill-antialias": true } });
+    paint: { "fill-color": "#e2e3d9", "fill-opacity": 0.68, "fill-antialias": true } });
 
   // Capas cartográficas creadas desde el editor integrado de administración.
   addLayer({ id: "penyera-admin-polygons-shadow", type: "fill", source: "penyera-admin-map-features",
