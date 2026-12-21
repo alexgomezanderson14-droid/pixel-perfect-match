@@ -641,7 +641,7 @@ export default function FestMap({
             instance.getSource(source)?.setData({ type: "FeatureCollection", features });
           }
         } catch (error) { console.warn("No se pudieron aplicar los ajustes de baños y servicios.", error); }
-        catch (error) { console.warn("No se pudieron cargar algunas capas cartográficas locales.", error); }
+        } catch (error) { console.warn("No se pudieron cargar algunas capas cartográficas locales.", error); }
         // Capa superior exclusiva del editor: permite seleccionar polígonos aunque
         // edificios/vegetación estén dibujados encima del relleno normal.
         try {
