@@ -64,6 +64,10 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
   // Cuando hay una cartografía administrada activa, sus polígonos sustituyen
   // a las capas base equivalentes. No descargamos entonces varios GeoJSON
   // pesados que iban a ocultarse inmediatamente después.
+  // Trazado viario personalizado actualizado. Esta capa es la referencia
+  // principal de calles: las vías eliminadas en el GeoJSON no deben reaparecer
+  // desde la cartografía genérica del proveedor.
+  add("penyera-cv05-roads", "roads.geojson");
   if (!managed) {
     add("penyera-cv05-buildings", "alfas-buildings.geojson");
     add("penyera-cv05-cultivated", "cultivated.geojson");
@@ -82,6 +86,26 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
   const addLayer = (layer: any, before?: string) => {
     if (!map.getLayer(layer.id)) map.addLayer(layer, before);
   };
+
+  // Calles dibujadas desde el GeoJSON personalizado, por debajo de edificios.
+  addLayer({ id: "penyera-cv05-roads-casing", type: "line", source: "penyera-cv05-roads",
+    minzoom: 12.5,
+    paint: {
+      "line-color": "#c8c0b3",
+      "line-width": ["interpolate", ["linear"], ["zoom"], 12.5, 1.1, 15, 2.6, 18, 5.2],
+      "line-opacity": 0.96,
+      "line-join": "round",
+      "line-cap": "round"
+    } }, beforeBuildings);
+  addLayer({ id: "penyera-cv05-roads-fill", type: "line", source: "penyera-cv05-roads",
+    minzoom: 12.5,
+    paint: {
+      "line-color": ["match", ["get", "clase_cas"], "Autopista", "#f7e5c4", "Carretera convencional", "#fffaf0", "Urbano", "#fffdf7", "Camino", "#e7dfd1", "#fffaf0"],
+      "line-width": ["interpolate", ["linear"], ["zoom"], 12.5, 0.55, 15, 1.45, 18, 3.2],
+      "line-opacity": 1,
+      "line-join": "round",
+      "line-cap": "round"
+    } }, beforeBuildings);
 
   if (!managed) {
     // Terreno y vegetación en 2D, por debajo de las huellas de edificios.
@@ -250,10 +274,9 @@ function applyFestAlfasCartography(map: any) {
       return;
     }
     if (layer.type === "line" && sourceLayer === "transportation") {
-      const filter = JSON.stringify(layer.filter || []);
-      if (filter.includes('"trunk"') && !filter.includes('"motorway"')) {
-        map.setPaintProperty(layer.id, "line-color", "#e8e4dc");
-      }
+      // Evitar que reaparezcan calles genéricas que ya se han eliminado del
+      // GeoJSON municipal personalizado.
+      map.setLayoutProperty(layer.id, "visibility", "none");
     }
     if (layer.type !== "fill") return;
     if (sourceLayer === "landcover") map.setPaintProperty(layer.id, "fill-color", "#cfe3bf");
