@@ -607,8 +607,8 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
     if (request.method === "GET") {
       try {
         const saved = await env.DB.prepare("SELECT valor FROM site_content WHERE clave=? LIMIT 1").bind(key).first<{valor:string}>();
-        let settings: Record<string, boolean> = {};
-        try { settings = saved?.valor ? JSON.parse(saved.valor) : {}; } catch { settings = {}; }
+        let settings: Record<string, unknown> = {};
+        try { const parsed = saved?.valor ? JSON.parse(saved.valor) : {}; settings = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {}; } catch { settings = {}; }
         return jsonResponse({ settings });
       } catch (error) {
         console.error("[parking settings read]", error);
@@ -621,10 +621,14 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
     try {
       const body = await request.json() as { settings?: Record<string, unknown> };
       if (!body.settings || typeof body.settings !== "object" || Array.isArray(body.settings) || Object.keys(body.settings).length > 500) return jsonResponse({ error: "Los ajustes de aparcamiento no son válidos." }, 400);
-      const settings: Record<string, boolean> = {};
-      for (const [id, active] of Object.entries(body.settings)) {
-        if (!/^[a-zA-Z0-9_-]{1,80}$/.test(id) || typeof active !== "boolean") return jsonResponse({ error: "Hay un identificador o estado de aparcamiento no válido." }, 400);
-        settings[id] = active;
+      const settings: Record<string, { active: boolean; name?: string; plazas?: number | null; location?: string }> = {};
+      for (const [id, raw] of Object.entries(body.settings)) {
+        if (!/^[a-zA-Z0-9_-]{1,80}$/.test(id)) return jsonResponse({ error: "Hay un identificador de aparcamiento no válido." }, 400);
+        const item = typeof raw === "boolean" ? { active: raw } : raw;
+        if (!item || typeof item !== "object" || Array.isArray(item)) return jsonResponse({ error: "Los datos de un aparcamiento no son válidos." }, 400);
+        const value = item as Record<string, unknown>;
+        if (typeof value.active !== "boolean" || (value.name !== undefined && (typeof value.name !== "string" || value.name.length > 120)) || (value.location !== undefined && (typeof value.location !== "string" || value.location.length > 240)) || (value.plazas !== undefined && value.plazas !== null && (!Number.isInteger(value.plazas) || Number(value.plazas) < 0 || Number(value.plazas) > 100000))) return jsonResponse({ error: "Revisa el nombre, ubicación y número de plazas." }, 400);
+        settings[id] = { active: value.active, ...(typeof value.name === "string" ? { name: value.name.trim() } : {}), ...(value.plazas === null || Number.isInteger(value.plazas) ? { plazas: value.plazas as number | null } : {}), ...(typeof value.location === "string" ? { location: value.location.trim() } : {}) };
       }
       const value = JSON.stringify(settings);
       await env.DB.prepare("INSERT INTO site_content (clave,valor,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor,updated_at=CURRENT_TIMESTAMP").bind(key, value).run();
@@ -641,8 +645,8 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
     if (request.method === "GET") {
       try {
         const saved = await env.DB.prepare("SELECT valor FROM site_content WHERE clave=? LIMIT 1").bind(key).first<{valor:string}>();
-        let notices: Record<string, string> = {};
-        try { notices = saved?.valor ? JSON.parse(saved.valor) : {}; } catch { notices = {}; }
+        let notices: Record<string, unknown> = {};
+        try { const parsed = saved?.valor ? JSON.parse(saved.valor) : {}; notices = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {}; } catch { notices = {}; }
         return jsonResponse({ notices });
       } catch (error) { console.error("[parking notices read]", error); return jsonResponse({ error: "No se han podido cargar los avisos de aparcamiento." }, 500); }
     }
@@ -652,10 +656,17 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
     try {
       const body = await request.json() as { notices?: Record<string, unknown> };
       if (!body.notices || typeof body.notices !== "object" || Array.isArray(body.notices) || Object.keys(body.notices).length > 500) return jsonResponse({ error: "Los avisos no son válidos." }, 400);
-      const notices: Record<string, string> = {};
-      for (const [id, notice] of Object.entries(body.notices)) {
-        if (!/^[a-zA-Z0-9_-]{1,80}$/.test(id) || typeof notice !== "string" || notice.length > 400) return jsonResponse({ error: "Hay un aviso no válido (máximo 400 caracteres)." }, 400);
-        if (notice.trim()) notices[id] = notice.trim();
+      const notices: Record<string, Array<{ id: string; text: string; startDate: string; endDate: string; active: boolean }>> = {};
+      for (const [parkingId, rawList] of Object.entries(body.notices)) {
+        if (!/^[a-zA-Z0-9_-]{1,80}$/.test(parkingId) || !Array.isArray(rawList) || rawList.length > 30) return jsonResponse({ error: "La lista de avisos de un aparcamiento no es válida." }, 400);
+        notices[parkingId] = [];
+        for (const raw of rawList) {
+          if (!raw || typeof raw !== "object" || Array.isArray(raw)) return jsonResponse({ error: "Hay un aviso no válido." }, 400);
+          const item = raw as Record<string, unknown>;
+          const dateOk = (value: unknown) => typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00Z"));
+          if (typeof item.id !== "string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(item.id) || typeof item.text !== "string" || !item.text.trim() || item.text.length > 400 || !dateOk(item.startDate) || !dateOk(item.endDate) || String(item.endDate) < String(item.startDate) || typeof item.active !== "boolean") return jsonResponse({ error: "Cada aviso necesita texto, fechas válidas y estado activo." }, 400);
+          notices[parkingId].push({ id: item.id, text: item.text.trim(), startDate: String(item.startDate), endDate: String(item.endDate), active: item.active });
+        }
       }
       const value = JSON.stringify(notices);
       await env.DB.prepare("INSERT INTO site_content (clave,valor,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor,updated_at=CURRENT_TIMESTAMP").bind(key, value).run();
