@@ -67,7 +67,7 @@ function addOfficialCv05Layers(map: any, adminData?: any) {
   // Los ocho GeoJSON oficiales subidos a public/map-data son la única
   // cartografía local de referencia. Se cargan siempre, incluso si la API
   // devuelve datos administrados, para que una colección antigua no los oculte.
-  add("penyera-cv05-roads", "roads-render.geojson");
+  add("penyera-cv05-roads", "roads.geojson");
   add("penyera-cv05-buildings", "alfas-buildings.geojson");
   add("penyera-cv05-cultivated", "cultivated.geojson");
   add("penyera-cv05-green", "green-areas-classified.geojson");
@@ -76,7 +76,7 @@ function addOfficialCv05Layers(map: any, adminData?: any) {
   // Los polígonos de aparcamiento son pequeños; una tolerancia de simplificación
   // alta elimina sus contornos y puede hacer que desaparezcan al teselar el GeoJSON.
   if (!map.getSource("penyera-cv05-parking")) map.addSource("penyera-cv05-parking", {
-    type: "geojson", data: mapDataUrl("parking.geojson"), tolerance: 0.001, buffer: 64, maxzoom: 22,
+    type: "geojson", data: mapDataUrl("parking-render.geojson"), tolerance: 0.001, buffer: 64, maxzoom: 22,
   });
   add("penyera-manual-trees", "trees-manual.geojson");
   if (!map.getSource("penyera-admin-map-features")) {
@@ -89,8 +89,8 @@ function addOfficialCv05Layers(map: any, adminData?: any) {
     if (!map.getLayer(layer.id)) map.addLayer(layer, before);
   };
 
-  // Red viaria propia derivada de roads.geojson. El GeoJSON renderizado
-  // incluye "nivel": autopista, avenida, calle o camino.
+  // Red viaria dibujada directamente desde roads.geojson; se usan sus
+  // propiedades originales para clasificar cada tipo de vía.
   // IMPORTANTE: las expresiones de zoom deben ser la expresión raíz de
   // line-width en MapLibre; no se anidan dentro de match/+ porque eso invalida
   // el estilo y puede impedir que se dibujen las carreteras.
@@ -98,43 +98,43 @@ function addOfficialCv05Layers(map: any, adminData?: any) {
   // El ancho varía por nivel y aumenta progresivamente con el zoom, evitando
   // que calles pequeñas se conviertan en trazos gruesos al acercarse.
   // Carreteras con cuerpo pastel y un borde oscuro muy fino.
-  // Se recupera el grosor visual de la versión anterior, diferenciando cada jerarquía.
+  // Se conservan los grosores anteriores, diferenciando cada jerarquía.
   const roadLineWidth = ["interpolate", ["linear"], ["zoom"],
-    13, ["match", ["get", "nivel"], "autopista", 3.0, "avenida", 2.5, "calle", 2.1, "camino", 1.5, 2.1],
-    14, ["match", ["get", "nivel"], "autopista", 3.9, "avenida", 3.3, "calle", 2.7, "camino", 1.9, 2.7],
-    15, ["match", ["get", "nivel"], "autopista", 4.9, "avenida", 4.0, "calle", 3.2, "camino", 2.3, 3.2],
-    16, ["match", ["get", "nivel"], "autopista", 6.0, "avenida", 4.9, "calle", 4.0, "camino", 2.8, 4.0],
-    18, ["match", ["get", "nivel"], "autopista", 7.5, "avenida", 6.2, "calle", 5.1, "camino", 3.5, 5.1],
-    19, ["match", ["get", "nivel"], "autopista", 8.6, "avenida", 7.1, "calle", 5.9, "camino", 4.0, 5.9],
-    20, ["match", ["get", "nivel"], "autopista", 9.6, "avenida", 8.0, "calle", 6.7, "camino", 4.6, 6.7],
-    22, ["match", ["get", "nivel"], "autopista", 11.0, "avenida", 9.2, "calle", 7.8, "camino", 5.3, 7.8]];
+    13, ["match", ["get", "clase_cas"], "Autopista", 2.8, "Carretera convencional", 2.3, "Urbano", 1.9, "Camino", 1.4, 1.9],
+    14, ["match", ["get", "clase_cas"], "Autopista", 3.5, "Carretera convencional", 2.9, "Urbano", 2.3, "Camino", 1.7, 2.3],
+    15, ["match", ["get", "clase_cas"], "Autopista", 4.3, "Carretera convencional", 3.4, "Urbano", 2.7, "Camino", 2.0, 2.7],
+    16, ["match", ["get", "clase_cas"], "Autopista", 5.1, "Carretera convencional", 4.0, "Urbano", 3.1, "Camino", 2.3, 3.1],
+    18, ["match", ["get", "clase_cas"], "Autopista", 6.2, "Carretera convencional", 4.9, "Urbano", 3.8, "Camino", 2.8, 3.8],
+    19, ["match", ["get", "clase_cas"], "Autopista", 7.0, "Carretera convencional", 5.6, "Urbano", 4.3, "Camino", 3.2, 4.3],
+    20, ["match", ["get", "clase_cas"], "Autopista", 7.8, "Carretera convencional", 6.2, "Urbano", 4.8, "Camino", 3.6, 4.8],
+    22, ["match", ["get", "clase_cas"], "Autopista", 9.2, "Carretera convencional", 7.2, "Urbano", 5.6, "Camino", 4.2, 5.6]];
   const roadCasingWidth = ["interpolate", ["linear"], ["zoom"],
-    13, ["match", ["get", "nivel"], "autopista", 3.8, "avenida", 3.3, "calle", 2.9, "camino", 2.2, 2.9],
-    14, ["match", ["get", "nivel"], "autopista", 4.8, "avenida", 4.1, "calle", 3.5, "camino", 2.7, 3.5],
-    15, ["match", ["get", "nivel"], "autopista", 5.8, "avenida", 4.9, "calle", 4.1, "camino", 3.1, 4.1],
-    16, ["match", ["get", "nivel"], "autopista", 7.0, "avenida", 5.8, "calle", 4.8, "camino", 3.5, 4.8],
-    18, ["match", ["get", "nivel"], "autopista", 8.7, "avenida", 7.2, "calle", 6.0, "camino", 4.2, 6.0],
-    19, ["match", ["get", "nivel"], "autopista", 9.9, "avenida", 8.3, "calle", 6.9, "camino", 4.8, 6.9],
-    20, ["match", ["get", "nivel"], "autopista", 11.0, "avenida", 9.3, "calle", 7.8, "camino", 5.4, 7.8],
-    22, ["match", ["get", "nivel"], "autopista", 12.6, "avenida", 10.5, "calle", 9.0, "camino", 6.2, 9.0]];
-  const roadColorByLevel = ["match", ["get", "nivel"],
-    "autopista", "#b8cbd1",
-    "avenida", "#cbd8d8",
-    "calle", "#e2e3d9",
-    "camino", "#eee9d8",
+    13, ["match", ["get", "clase_cas"], "Autopista", 3.5, "Carretera convencional", 3.0, "Urbano", 2.5, "Camino", 2.0, 2.5],
+    14, ["match", ["get", "clase_cas"], "Autopista", 4.2, "Carretera convencional", 3.6, "Urbano", 2.9, "Camino", 2.3, 2.9],
+    15, ["match", ["get", "clase_cas"], "Autopista", 5.0, "Carretera convencional", 4.0, "Urbano", 3.3, "Camino", 2.5, 3.3],
+    16, ["match", ["get", "clase_cas"], "Autopista", 5.8, "Carretera convencional", 4.7, "Urbano", 3.8, "Camino", 2.9, 3.8],
+    18, ["match", ["get", "clase_cas"], "Autopista", 6.9, "Carretera convencional", 5.6, "Urbano", 4.5, "Camino", 3.4, 4.5],
+    19, ["match", ["get", "clase_cas"], "Autopista", 7.7, "Carretera convencional", 6.3, "Urbano", 5.0, "Camino", 3.8, 5.0],
+    20, ["match", ["get", "clase_cas"], "Autopista", 8.6, "Carretera convencional", 7.0, "Urbano", 5.5, "Camino", 4.2, 5.5],
+    22, ["match", ["get", "clase_cas"], "Autopista", 10.0, "Carretera convencional", 8.0, "Urbano", 6.3, "Camino", 4.9, 6.3]];
+  const roadColorByLevel = ["match", ["get", "clase_cas"],
+    "Autopista", "#b8cbd1",
+    "Carretera convencional", "#cbd8d8",
+    "Urbano", "#e2e3d9",
+    "Camino", "#eee9d8",
     "#e2e3d9"];
   addLayer({ id: "festalfas-road-network-casing", type: "line", source: "penyera-cv05-roads",
-    filter: ["!=", ["get", "nivel"], "camino"],
+    filter: ["!=", ["get", "clase_cas"], "Camino"],
     layout: { "line-join": "round", "line-cap": "round" },
     paint: { "line-color": "#829397", "line-width": roadCasingWidth, "line-opacity": 0.92 } });
   addLayer({ id: "festalfas-road-network", type: "line", source: "penyera-cv05-roads",
-    filter: ["!=", ["get", "nivel"], "camino"],
+    filter: ["!=", ["get", "clase_cas"], "Camino"],
     layout: { "line-join": "round", "line-cap": "round" },
     paint: { "line-color": roadColorByLevel, "line-width": roadLineWidth, "line-opacity": 1 } });
   // Los caminos se representan con trazo discontinuo y sin capa de contorno,
   // para diferenciarlos claramente de calles y carreteras.
   addLayer({ id: "festalfas-path-network", type: "line", source: "penyera-cv05-roads",
-    filter: ["==", ["get", "nivel"], "camino"],
+    filter: ["==", ["get", "clase_cas"], "Camino"],
     layout: { "line-join": "round", "line-cap": "butt", "line-dasharray": [2, 2] },
     paint: { "line-color": "#a99f83", "line-width": ["interpolate", ["linear"], ["zoom"], 13, 1.15, 15, 1.55, 18, 2.1, 20, 2.7, 22, 3.2], "line-opacity": 0.95 } });
 
@@ -174,7 +174,6 @@ function addOfficialCv05Layers(map: any, adminData?: any) {
   addLayer({ id: "penyera-parking-fill", type: "fill", source: "penyera-cv05-parking", minzoom: 13,
     filter: ["==", ["geometry-type"], "Polygon"],
     paint: { "fill-color": "#e2e3d9", "fill-opacity": 1, "fill-antialias": true } });
-  addLayer({ id: "penyera-parking-outline", type: "line", source: "penyera-cv05-parking", minzoom: 13,
     filter: ["==", ["geometry-type"], "Polygon"],
     layout: { "line-join": "round", "line-cap": "round" },
     paint: { "line-color": "#829397", "line-width": ["interpolate", ["linear"], ["zoom"], 13, 1.3, 16, 2.0, 19, 3.0, 22, 4.0], "line-opacity": 1 } });
@@ -196,11 +195,11 @@ function addOfficialCv05Layers(map: any, adminData?: any) {
   // Calles nuevas o modificadas desde el editor: mismo acabado cálido que
   // la red viaria personalizada, por encima de las capas base.
   addLayer({ id: "penyera-admin-roads-casing", type: "line", source: "penyera-admin-map-features",
-    filter: ["==", ["get", "tipo"], "calle"],
+    filter: ["==", ["get", "tipo"], "Urbano"],
     paint: { "line-color": "#c8c0b3", "line-width": ["interpolate", ["linear"], ["zoom"], 12.5, 1.1, 15, 2.6, 18, 5.2],
       "line-opacity": 0.98, "line-join": "round", "line-cap": "round" } });
   addLayer({ id: "penyera-admin-roads-fill", type: "line", source: "penyera-admin-map-features",
-    filter: ["==", ["get", "tipo"], "calle"],
+    filter: ["==", ["get", "tipo"], "Urbano"],
     paint: { "line-color": "#fffdf7", "line-width": ["interpolate", ["linear"], ["zoom"], 12.5, 0.55, 15, 1.45, 18, 3.2],
       "line-opacity": 1, "line-join": "round", "line-cap": "round" } });
 
@@ -354,7 +353,7 @@ function restoreCarpaLayerOrder(map: any) {
   // Recolocar primero las calles sobre todos los rellenos y después
   // recuperar los símbolos (nombres) por encima de ellas.
   ["festalfas-road-network-casing", "festalfas-road-network", "festalfas-path-network",
-    "penyera-parking-fill", "penyera-parking-outline"].forEach((id) => {
+    "penyera-parking-fill"].forEach((id) => {
     if (map.getLayer(id)) map.moveLayer(id);
   });
   haloIds.forEach((id: string) => { if (map.getLayer(id)) map.moveLayer(id); });
@@ -533,7 +532,6 @@ export default function FestMap({
           });
         };
         instance.on("click", "penyera-parking-fill", (event: any) => { event.preventDefault?.(); showMapFeaturePopup(event, "parking"); });
-        instance.on("click", "penyera-parking-outline", (event: any) => { event.preventDefault?.(); showMapFeaturePopup(event, "parking"); });
         instance.on("mouseenter", "penyera-parking-fill", () => { instance.getCanvas().style.cursor = "pointer"; });
         instance.on("mouseleave", "penyera-parking-fill", () => { instance.getCanvas().style.cursor = ""; });
       });
