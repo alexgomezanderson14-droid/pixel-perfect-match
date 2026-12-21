@@ -87,25 +87,26 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
     if (!map.getLayer(layer.id)) map.addLayer(layer, before);
   };
 
-  // Red viaria propia: trazos grises discretos como la referencia visual.
-  // Jerarquía por atributos del GeoJSON; las etiquetas se añaden después y quedan encima.
-  const roadColor = ["match", ["get", "dtipo_vial"],
-    "Avinguda", "#858b90", "Avenida", "#858b90",
-    "Carretera", ["match", ["get", "clase_cas"], "Autopista", "#626a70", "Carretera convencional", "#777f85", "#969ca1"],
-    "Itinerario europeo", "#626a70",
-    "Carrer", "#aeb3b7", "Calle", "#aeb3b7", "Passeig", "#9da3a8",
-    "Cami", "#b8bdc0", "Vial camino", "#c1c5c7", "Sendero", "#c7cbcd",
-    ["match", ["get", "clase_cas"], "Autopista", "#626a70", "Carretera convencional", "#858b90", "Urbano", "#aeb3b7", "#c1c5c7"]];
+  // Red viaria propia desde roads.geojson. Trazos grises claramente visibles,
+  // con jerarquía tomada de las propiedades reales clase_cas/dtipo_vial.
+  const roadColor = ["match", ["get", "clase_cas"],
+    "Autopista", "#69737a",
+    "Carretera convencional", "#8a9399",
+    "Urbano", "#aeb5b9",
+    "Camino", "#c2c7ca",
+    "#aeb5b9"];
   addLayer({ id: "penyera-cv05-roads-casing", type: "line", source: "penyera-cv05-roads",
-    minzoom: 12,
-    paint: { "line-color": "#f8f7f3",
-      "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1.35, 14, 2.1, 16, 3.2, 18, 4.8],
-      "line-opacity": 0.96, "line-join": "round", "line-cap": "round" } });
+    paint: {
+      "line-color": "#f8f6f0",
+      "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.6, 12, 2.2, 14, 3.2, 16, 4.6, 18, 6.2],
+      "line-opacity": 1, "line-join": "round", "line-cap": "round"
+    } });
   addLayer({ id: "penyera-cv05-roads-fill", type: "line", source: "penyera-cv05-roads",
-    minzoom: 12,
-    paint: { "line-color": roadColor,
-      "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.75, 14, 1.25, 16, 2.0, 18, 3.2],
-      "line-opacity": 0.96, "line-join": "round", "line-cap": "round" } });
+    paint: {
+      "line-color": roadColor,
+      "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.0, 12, 1.6, 14, 2.4, 16, 3.6, 18, 5.0],
+      "line-opacity": 1, "line-join": "round", "line-cap": "round"
+    } });
 
   if (!managed) {
     // Terreno y vegetación en 2D, por debajo de las huellas de edificios.
@@ -321,6 +322,8 @@ function restoreCarpaLayerOrder(map: any) {
   });
   // Las capas de edificios se recolocan aquí, por lo que las calles deben
   // moverse justo después para que no queden tapadas por sus rellenos.
+  // Recolocar primero las calles sobre todos los rellenos y después
+  // recuperar los símbolos (nombres) por encima de ellas.
   ["penyera-cv05-roads-casing", "penyera-cv05-roads-fill"].forEach((id) => {
     if (map.getLayer(id)) map.moveLayer(id);
   });
