@@ -95,14 +95,6 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
   // Jerarquía real por tipo de vía: autopistas > avenidas > calles > caminos.
   // El ancho varía por nivel y aumenta progresivamente con el zoom, evitando
   // que calles pequeñas se conviertan en trazos gruesos al acercarse.
-  const roadWidthAtZoom = (zoom: number, casing = false) => [
-    "match", ["get", "nivel"],
-    "autopista", casing ? zoom : zoom,
-    "avenida", casing ? zoom : zoom,
-    "calle", casing ? zoom : zoom,
-    "camino", casing ? zoom : zoom,
-    casing ? zoom : zoom
-  ];
   const roadLineWidth = ["interpolate", ["linear"], ["zoom"],
     13, ["match", ["get", "nivel"], "autopista", 2.0, "avenida", 1.45, "calle", 0.95, "camino", 0.62, 0.9],
     16, ["match", ["get", "nivel"], "autopista", 3.0, "avenida", 2.15, "calle", 1.35, "camino", 0.82, 1.25],
