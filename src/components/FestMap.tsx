@@ -551,6 +551,7 @@ export default function FestMap({
         catch (error) { console.warn("No se pudieron aplicar algunos estilos del mapa; se mantienen los marcadores.", error); }
         let collection: any = null;
         let parkingSettings: Record<string, boolean> = {};
+        let parkingNotices: Record<string, string> = {};
         try {
           const response = await fetch("/api/map-features", { cache: "no-store" });
           if (response.ok) collection = await response.json();
@@ -559,6 +560,7 @@ export default function FestMap({
           const response = await fetch("/api/parking-settings", { cache: "no-store" });
           if (response.ok) { const result = await response.json(); if (result?.settings && typeof result.settings === "object") parkingSettings = result.settings; }
         } catch { /* Si no hay ajustes guardados, todos los aparcamientos permanecen activos. */ }
+        try { const response = await fetch("/api/parking-notices", { cache: "no-store" }); if (response.ok) { const result = await response.json(); if (result?.notices && typeof result.notices === "object") parkingNotices = result.notices; } } catch { /* Avisos opcionales. */ }
         if (cancelled || !map.current) return;
         try { addOfficialCv05Layers(instance, collection, parkingSettings); }
         catch (error) { console.warn("No se pudieron cargar algunas capas cartográficas locales.", error); }
@@ -577,8 +579,10 @@ export default function FestMap({
           const subtitle = kind === "parking" ? "Aparcamiento" : String(p.especie || p.tipo || "Árbol urbano");
           const description = String(p.descripcion || p.detalle || (kind === "parking" ? "Zona destinada al estacionamiento." : "Elemento de arbolado urbano."));
           const parkingLocation = kind === "parking" ? `<div style="margin-top:8px;padding:8px 10px;border-radius:11px;background:#f2f6f3;font-size:11px;color:#40575e;"><strong>Ubicación:</strong> ${Number(event.lngLat.lat).toFixed(5)}, ${Number(event.lngLat.lng).toFixed(5)}</div>` : "";
+          const parkingWarningText = kind === "parking" ? String(parkingNotices[String(p.fid ?? feature.id ?? "")] || "").trim() : "";
+          const parkingWarning = parkingWarningText ? `<div style="margin-top:9px;padding:10px 11px;border-radius:12px;background:#fff0f0;border:1px solid #efb1b1;color:#a32121;font-size:12px;line-height:1.45;"><strong style="display:block;margin-bottom:3px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;">Aviso importante</strong>${esc(parkingWarningText)}</div>` : "";
           const extra = kind === "parking"
-            ? `<div style="margin-top:8px;padding:8px 10px;border-radius:11px;background:#f2f6f3;font-size:11px;color:#40575e;"><strong>Plazas:</strong> ${p.plazas !== null && p.plazas !== undefined && p.plazas !== "" ? esc(String(p.plazas)) : "No indicado en los datos"}</div>${p.tipo ? `<div style="margin-top:6px;font-size:11px;color:#52666b;"><strong>Tipo:</strong> ${esc(String(p.tipo))}</div>` : ""}${parkingLocation}`
+            ? `<div style="margin-top:8px;padding:8px 10px;border-radius:11px;background:#f2f6f3;font-size:11px;color:#40575e;"><strong>Plazas:</strong> ${p.plazas !== null && p.plazas !== undefined && p.plazas !== "" ? esc(String(p.plazas)) : "No indicado en los datos"}</div>${parkingWarning}${p.tipo ? `<div style="margin-top:6px;font-size:11px;color:#52666b;"><strong>Tipo:</strong> ${esc(String(p.tipo))}</div>` : ""}${parkingLocation}`
             : (p.tipo ? `<div style="margin-top:6px;font-size:11px;color:#52666b;"><strong>Tipo:</strong> ${esc(String(p.tipo))}</div>` : "");
           const html = `<article style="width:100%;overflow:hidden;border-radius:21px;background:#fff;color:#173f52;font-family:inherit;"><header style="padding:16px 48px 14px 16px;background:linear-gradient(125deg,#173f52 0%,#285d68 72%,#527b72 140%);color:#fff;"><div style="font-size:9px;font-weight:850;letter-spacing:.16em;text-transform:uppercase;color:#ffffffb8;">${esc(subtitle)}</div><div style="margin-top:5px;font-size:19px;font-weight:900;line-height:1.12;">${esc(title)}</div></header><div style="padding:13px 14px 14px;"><p style="margin:0;color:#52666b;font-size:12px;line-height:1.5;">${esc(description)}</p>${extra}</div></article>`;
           const popup = new api.Popup({ offset: 16, closeButton: true, maxWidth: "310px", className: "fest-carpa-popup" }).setLngLat(event.lngLat).setHTML(html).addTo(instance);
@@ -708,6 +712,17 @@ export default function FestMap({
   }, [selectedCategory, mapReady]);
 
   useEffect(() => {
+    if (!mapReady) return;
+    Object.entries(markers.current).forEach(([id, marker]) => {
+      const place = lugares.find((item) => String(item.id) === String(id));
+      if (place?.categoria !== "recinto" || !marker?.getElement) return;
+      const element = marker.getElement() as HTMLElement;
+      element.style.filter = selectedCategory === "recinto" ? "drop-shadow(0 0 3px rgba(255,79,163,.95)) drop-shadow(0 0 7px rgba(134,91,255,.82)) drop-shadow(0 0 11px rgba(53,217,232,.72))" : "";
+      element.style.zIndex = selectedCategory === "recinto" ? "4" : "";
+    });
+  }, [selectedCategory, lugares, mapReady]);
+
+  useEffect(() => {
     const instance = map.current;
     const api = mapApi.current;
     if (!mapReady || !instance || !api) return;
@@ -744,7 +759,7 @@ export default function FestMap({
       const element = document.createElement("div");
       element.className = "festalfas-map-marker";
       element.innerHTML = markerHtml;
-      if (l.categoria === "recinto") {
+      if (l.categoria === "recinto" && selectedCategoryRef.current === "recinto") {
         element.style.filter = "drop-shadow(0 0 3px rgba(255,79,163,.95)) drop-shadow(0 0 7px rgba(134,91,255,.82)) drop-shadow(0 0 11px rgba(53,217,232,.72))";
         element.style.zIndex = "4";
       }
