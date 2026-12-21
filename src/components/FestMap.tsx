@@ -48,7 +48,7 @@ const icons: Record<string, string> = { penya: "★", actuacion: "♪", evento: 
 const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 
-function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
+function addOfficialCv05Layers(map: any, adminData?: any) {
   const base = "/map-data/";
   // Evita que el navegador reutilice GeoJSON antiguos tras cada publicación.
   const mapDataVersion = Date.now();
@@ -504,7 +504,7 @@ export default function FestMap({
           if (response.ok) collection = await response.json();
         } catch { /* Si la capa editable no responde, se conserva la cartografía local. */ }
         if (cancelled || !map.current) return;
-        try { addOfficialCv05Layers(instance, Boolean(collection?.managed), collection); }
+        try { addOfficialCv05Layers(instance, collection); }
         catch (error) { console.warn("No se pudieron cargar algunas capas cartográficas locales.", error); }
         try { addOfficialStreetLabels(instance); }
         catch (error) { console.warn("No se pudieron cargar las etiquetas de calles.", error); }
