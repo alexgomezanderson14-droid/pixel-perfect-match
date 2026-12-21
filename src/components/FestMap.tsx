@@ -48,7 +48,7 @@ const icons: Record<string, string> = { penya: "★", actuacion: "♪", evento: 
 const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 
-function addOfficialCv05Layers(map: any, adminData?: any) {
+function addOfficialCv05Layers(map: any, adminData?: any, parkingSettings: Record<string, boolean> = {}) {
   const base = "/map-data/";
   // Evita que el navegador reutilice GeoJSON antiguos tras cada publicación.
   const mapDataVersion = Date.now();
@@ -313,6 +313,14 @@ function addOfficialCv05Layers(map: any, adminData?: any) {
       map.addImage("festalfas-parking-icon", context.getImageData(0, 0, 64, 64), { pixelRatio: 2 });
     }
   }
+  const disabledParkingIds = Object.entries(parkingSettings).filter(([, active]) => active === false).map(([id]) => id);
+  const activeParkingFilter: any = disabledParkingIds.length
+    ? ["!", ["in", ["to-string", ["get", "fid"]], ["literal", disabledParkingIds]]]
+    : ["==", ["geometry-type"], "Polygon"];
+  if (map.getLayer("penyera-parking-highlight")) map.setFilter("penyera-parking-highlight", activeParkingFilter);
+  addLayer({ id: "penyera-parking-active-highlight", type: "fill", source: "penyera-cv05-parking", minzoom: 13,
+    filter: activeParkingFilter,
+    paint: { "fill-color": "#e5ad4b", "fill-opacity": 0.42, "fill-antialias": true } }, beforeBuildings);
   addLayer({
     id: "penyera-parking-symbols",
     type: "symbol",
@@ -328,6 +336,7 @@ function addOfficialCv05Layers(map: any, adminData?: any) {
       "visibility": "none"
     }
   });
+  if (map.getLayer("penyera-parking-symbols")) map.setFilter("penyera-parking-symbols", activeParkingFilter);
 }
 
 function addOfficialStreetLabels(map: any) {
@@ -541,12 +550,17 @@ export default function FestMap({
         try { applyFestAlfasCartography(instance); }
         catch (error) { console.warn("No se pudieron aplicar algunos estilos del mapa; se mantienen los marcadores.", error); }
         let collection: any = null;
+        let parkingSettings: Record<string, boolean> = {};
         try {
           const response = await fetch("/api/map-features", { cache: "no-store" });
           if (response.ok) collection = await response.json();
         } catch { /* Si la capa editable no responde, se conserva la cartografía local. */ }
+        try {
+          const response = await fetch("/api/parking-settings", { cache: "no-store" });
+          if (response.ok) { const result = await response.json(); if (result?.settings && typeof result.settings === "object") parkingSettings = result.settings; }
+        } catch { /* Si no hay ajustes guardados, todos los aparcamientos permanecen activos. */ }
         if (cancelled || !map.current) return;
-        try { addOfficialCv05Layers(instance, collection); }
+        try { addOfficialCv05Layers(instance, collection, parkingSettings); }
         catch (error) { console.warn("No se pudieron cargar algunas capas cartográficas locales.", error); }
         try { addOfficialStreetLabels(instance); }
         catch (error) { console.warn("No se pudieron cargar las etiquetas de calles.", error); }
@@ -670,16 +684,20 @@ export default function FestMap({
   useEffect(() => {
     const instance = map.current;
     if (!mapReady || !instance) return;
-    // El parking nunca se oculta: el filtro solo cambia su énfasis visual.
+    // Todos los polígonos permanecen visibles; solo los aparcamientos activos
+    // reciben el resaltado cuando se selecciona el filtro.
     if (instance.getLayer("penyera-parking-fill")) {
       instance.setLayoutProperty("penyera-parking-fill", "visibility", "visible");
-      instance.setPaintProperty("penyera-parking-fill", "fill-color",
-        selectedCategory === "parking" ? "#e5ad4b" : "#d7d2c4");
-      instance.setPaintProperty("penyera-parking-fill", "fill-opacity",
-        selectedCategory === "parking" ? 0.78 : 0.40);
+      instance.setPaintProperty("penyera-parking-fill", "fill-color", "#d7d2c4");
+      instance.setPaintProperty("penyera-parking-fill", "fill-opacity", 0.40);
+    }
+    if (instance.getLayer("penyera-parking-active-highlight")) {
+      instance.setLayoutProperty("penyera-parking-active-highlight", "visibility",
+        selectedCategory === "parking" ? "visible" : "none");
     }
     if (instance.getLayer("penyera-parking-highlight")) {
-      instance.setLayoutProperty("penyera-parking-highlight", "visibility", "visible");
+      instance.setLayoutProperty("penyera-parking-highlight", "visibility",
+        selectedCategory === "parking" ? "visible" : "none");
       instance.setPaintProperty("penyera-parking-highlight", "line-opacity",
         selectedCategory === "parking" ? 0.95 : 0);
     }
