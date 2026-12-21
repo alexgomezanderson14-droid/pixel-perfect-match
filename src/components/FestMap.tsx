@@ -195,11 +195,11 @@ function addOfficialCv05Layers(map: any, adminData?: any) {
   // Calles nuevas o modificadas desde el editor: mismo acabado cálido que
   // la red viaria personalizada, por encima de las capas base.
   addLayer({ id: "penyera-admin-roads-casing", type: "line", source: "penyera-admin-map-features",
-    filter: ["==", ["get", "tipo"], "Urbano"],
+    filter: ["==", ["get", "tipo"], "calle"],
     paint: { "line-color": "#c8c0b3", "line-width": ["interpolate", ["linear"], ["zoom"], 12.5, 1.1, 15, 2.6, 18, 5.2],
       "line-opacity": 0.98, "line-join": "round", "line-cap": "round" } });
   addLayer({ id: "penyera-admin-roads-fill", type: "line", source: "penyera-admin-map-features",
-    filter: ["==", ["get", "tipo"], "Urbano"],
+    filter: ["==", ["get", "tipo"], "calle"],
     paint: { "line-color": "#fffdf7", "line-width": ["interpolate", ["linear"], ["zoom"], 12.5, 0.55, 15, 1.45, 18, 3.2],
       "line-opacity": 1, "line-join": "round", "line-cap": "round" } });
 
@@ -621,7 +621,7 @@ export default function FestMap({
     if (!mapReady || !instance) return;
     // Las zonas de parking forman parte de la cartografía permanente,
     // no dependen de que el usuario active un filtro de categoría.
-    ["penyera-parking-fill", "penyera-parking-outline"].forEach((id) => {
+    ["penyera-parking-fill"].forEach((id) => {
       if (instance.getLayer(id)) instance.setLayoutProperty(id, "visibility", "visible");
     });
   }, [selectedCategory, mapReady]);
