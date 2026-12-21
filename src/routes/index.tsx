@@ -1706,14 +1706,12 @@ function Home() {
                 <button type="button" onClick={() => { mapScrollPositionRef.current = window.scrollY; setMapFullscreen(true); }} aria-label="Ampliar mapa a pantalla completa" className="absolute left-3 top-3 z-[1200] rounded-full border border-white/70 bg-white/95 px-4 py-2 text-sm font-bold text-[#173f52] shadow-lg">⛶ Pantalla completa</button>
               ) : (
                 <>
-                  <button type="button" onClick={() => setMapFullscreen(false)} className="absolute left-4 top-[max(1rem,env(safe-area-inset-top))] z-[100000] rounded-full border border-white bg-white px-5 py-3 text-sm font-bold text-[#173f52] shadow-xl">✕ Cerrar mapa</button>
-                  <div className="absolute left-3 right-3 top-[max(4.5rem,calc(env(safe-area-inset-top)+4rem))] z-[99999] flex justify-center pointer-events-none">
-                    <div className="pointer-events-auto flex max-w-full gap-2 overflow-x-auto rounded-2xl border border-white/70 bg-white/90 p-2 shadow-xl backdrop-blur-xl">
-                      {cats.map((c) => (
-                        <Chip key={c} active={cat === c} onClick={() => setCat(cat === c ? null : c)}>
-                          <span className={`h-2.5 w-2.5 rounded-full ${catBg[c]}`} />{ui.categorias[c]}
-                        </Chip>
-                      ))}
+                  <div className="absolute left-4 right-3 top-[max(1rem,env(safe-area-inset-top))] z-[100000] flex min-w-0 items-start gap-2 pointer-events-none">
+                    <button type="button" onClick={() => setMapFullscreen(false)} className="pointer-events-auto shrink-0 rounded-full border border-white bg-white px-5 py-3 text-sm font-bold text-[#173f52] shadow-xl">✕ Cerrar mapa</button>
+                    <div className="pointer-events-auto min-w-0 max-w-[calc(100vw-12rem)] flex-1 overflow-x-auto rounded-2xl border border-white/70 bg-white/90 p-2 shadow-xl backdrop-blur-xl">
+                      <div className="flex w-max gap-2">
+                        {cats.map((c) => (<Chip key={c} active={cat === c} onClick={() => setCat(cat === c ? null : c)}><span className={`h-2.5 w-2.5 rounded-full ${catBg[c]}`} />{ui.categorias[c]}</Chip>))}
+                      </div>
                     </div>
                   </div>
                 </>
