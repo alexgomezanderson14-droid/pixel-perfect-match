@@ -4,9 +4,9 @@ import FestMap from "@/components/FestMap";
 type Feature = { type:"Feature"; id:string; geometry:{type:string;coordinates:any}; properties:{tipo:string;nombre:string;descripcion?:string;origen?:string;[key:string]:any} };
 type Collection = { type:"FeatureCollection"; features:Feature[] };
 const EMPTY:Collection={type:"FeatureCollection",features:[]};
-const parkingCapacityByName=(value:string):number|null=>{const n=value.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();const rows:[string[],number][]=[
+const parkingCapacityByName=(value:string):number|null=>{const n=value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();const rows:[string[],number][]=[
 [["marina baixa","frente al ayuntamiento"],30],[["casa de cultura"],60],[["les coves"],80],[["els xipres","xipres"],60],[["gabriel miro"],30],[["patacos","ferreria"],280],[["constitucio","ies l arabi"],120],[["camí de la mar","pau gasol"],80],[["corts valencianes"],100],[["polideportivo","la bolleta"],150],[["isaac albeniz","mercadillo"],400],[["camí del faro"],100],[["tras consum","zona comercial"],195],[["andres segovia"],560],[["sant miquel","centro social"],40],[["sant pere","centro de salud"],30]
-];const hit=rows.find(([terms])=>terms.some(term=>n.includes(term.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase())));return hit?.[1]??null;};
+];const hit=rows.find(([terms])=>terms.some(term=>n.includes(term.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase())));return hit?.[1]??null;};
 
 const TYPES=[
   {value:"pino",label:"Pino",geometry:"Point"},{value:"palmera",label:"Palmera",geometry:"Point"},{value:"frondoso",label:"Árbol frondoso",geometry:"Point"},{value:"cipres",label:"Ciprés",geometry:"Point"},{value:"servicio",label:"Servicio o elemento",geometry:"Point"},
