@@ -738,12 +738,16 @@ export default function FestMap({
     // Todos los polígonos permanecen visibles; solo los aparcamientos activos
     // reciben el resaltado cuando se selecciona el filtro.
     const bathroomsVisibility = selectedCategory === "bano" ? "visible" : "none";
-    ["festalfas-public-bathrooms-fill", "festalfas-public-bathrooms-outline"].forEach((id) => {
+    ["festalfas-public-bathrooms-fill"].forEach((id) => {
       if (instance.getLayer(id)) instance.setLayoutProperty(id, "visibility", bathroomsVisibility);
     });
     const servicesVisibility = selectedCategory === "servicio" ? "visible" : "none";
-    ["festalfas-public-services-fill", "festalfas-public-services-outline"].forEach((id) => {
+    ["festalfas-public-services-fill"].forEach((id) => {
       if (instance.getLayer(id)) instance.setLayoutProperty(id, "visibility", servicesVisibility);
+    });
+    // Mantener ambos resaltados sobre cualquier capa incorporada después.
+    ["festalfas-public-bathrooms-fill", "festalfas-public-services-fill"].forEach((id) => {
+      if (instance.getLayer(id)) instance.moveLayer(id);
     });
     if (instance.getLayer("penyera-parking-fill")) {
       instance.setLayoutProperty("penyera-parking-fill", "visibility", "visible");
