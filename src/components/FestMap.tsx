@@ -615,6 +615,7 @@ export default function FestMap({
           return;
         }
         const overlayLayers = [
+          ...(selectedCategoryRef.current === "parking" ? [] : [
           "penyera-carpa-halo-pink",
           "penyera-carpa-halo-violet",
           "penyera-carpa-halo-cyan",
@@ -632,6 +633,7 @@ export default function FestMap({
           "penyera-carpa-murcia-walls",
           "penyera-carpa-murcia-roof",
           "penyera-carpa-murcia-ridge",
+          ]),
         ].filter((id) => instance.getLayer(id));
         if (overlayLayers.length) {
           const hits = instance.queryRenderedFeatures(event.point, { layers: overlayLayers });
@@ -1024,10 +1026,15 @@ export default function FestMap({
     add({id:layerIds[6],type:"fill",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-color":"#d0c4b5","fill-outline-color":"#b9aa98","fill-opacity":1}});
     add({id:layerIds[7],type:"fill",source:sourceId,filter:["==",["get","kind"],"roof"],paint:{"fill-color":["get","tone"],"fill-outline-color":"#d7cfc4","fill-opacity":1}});
     add({id:layerIds[8],type:"fill",source:sourceId,filter:["==",["get","kind"],"ridge"],paint:{"fill-color":"#c9bba8","fill-outline-color":"#a99985","fill-opacity":1}});
+    const showCarpaHalo = selectedCategoryRef.current === "recinto";
+    [[layerIds[0],0.78],[layerIds[1],0.68],[layerIds[2],0.60],[layerIds[3],0.22]].forEach(([id,opacity]) => {
+      if (instance.getLayer(String(id))) instance.setPaintProperty(String(id),"line-opacity",showCarpaHalo ? Number(opacity) : 0);
+    });
     restoreCarpaLayerOrder(instance);
     if (!(instance as any).__penyeraCarpaEvents) {
       (instance as any).__penyeraCarpaEvents = true;
       instance.on("click","penyera-carpa-roofs",(event:any)=>{
+        if (selectedCategoryRef.current === "parking") return;
         event.preventDefault?.();
         const upcoming=carpaEventRef.current;
         const eventDate=upcoming?.dia ? new Date(String(upcoming.dia).slice(0,10)+"T12:00:00") : null;
@@ -1170,6 +1177,10 @@ export default function FestMap({
        addMurciaLayer({id:layerIds[5],type:"fill",source:sourceId,filter:["==",["get","kind"],"wall"],paint:{"fill-color":"#d9d0c4","fill-outline-color":"#c7b9a8","fill-opacity":1}});
        addMurciaLayer({id:layerIds[6],type:"fill",source:sourceId,filter:["==",["get","kind"],"roof"],paint:{"fill-color":["get","tone"],"fill-outline-color":"#e4ddd3","fill-opacity":1}});
        addMurciaLayer({id:layerIds[7],type:"fill",source:sourceId,filter:["==",["get","kind"],"ridge"],paint:{"fill-color":"#c9bba8","fill-outline-color":"#a99985","fill-opacity":1}});
+      const showMurciaHalo = selectedCategoryRef.current === "recinto";
+      [[layerIds[0],0.58],[layerIds[1],0.52],[layerIds[2],0.46],[layerIds[3],0.10]].forEach(([id,opacity]) => {
+        if (instance.getLayer(String(id))) instance.setPaintProperty(String(id),"line-opacity",showMurciaHalo ? Number(opacity) : 0);
+      });
       restoreCarpaLayerOrder(instance);
       if (carpaMurciaEditMode && onCarpaMurciaConfigChange) {
         const make = (label:string,symbol:string,color:string) => { const node=document.createElement("button");node.type="button";node.title=label;node.setAttribute("aria-label",label);node.textContent=symbol;node.style.cssText="width:34px;height:34px;border:2px solid white;border-radius:50%;background:"+color+";color:white;font-size:19px;font-weight:800;box-shadow:0 2px 9px #0006;cursor:grab;display:flex;align-items:center;justify-content:center;touch-action:none;";return node; };
