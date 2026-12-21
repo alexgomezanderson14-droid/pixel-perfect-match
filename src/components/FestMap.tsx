@@ -87,28 +87,26 @@ function addOfficialCv05Layers(map: any, managed = false, adminData?: any) {
     if (!map.getLayer(layer.id)) map.addLayer(layer, before);
   };
 
-  // Red viaria completa desde roads.geojson (normalizada en roads-render.geojson).
-  // Una única capa sin filtros evita que ninguna categoría desaparezca por
-  // diferencias de clasificación; el color y grosor salen de clase_cas.
-  const roadWidth = ["interpolate", ["linear"], ["zoom"],
-    13, 2.8, 14, 3.8, 15, 4.8, 16, 5.8, 18, 7.2];
-  const roadWidthByClass = ["match", ["get", "clase_cas"],
-    "Autopista", ["+", roadWidth, 3.0],
-    "Carretera convencional", ["+", roadWidth, 1.8],
-    "Urbano", roadWidth,
-    "Camino", ["max", 2.2, ["-", roadWidth, 1.0]],
-    roadWidth];
-  const roadColorByClass = ["match", ["get", "clase_cas"],
-    "Autopista", "#626d74",
-    "Carretera convencional", "#7f898f",
-    "Urbano", "#9da5aa",
-    "Camino", "#b7bdc0",
-    "#929ba0"];
+  // Red viaria propia derivada de roads.geojson. El GeoJSON renderizado
+  // incluye "nivel": autopista, avenida, calle o camino.
+  // IMPORTANTE: las expresiones de zoom deben ser la expresión raíz de
+  // line-width en MapLibre; no se anidan dentro de match/+ porque eso invalida
+  // el estilo y puede impedir que se dibujen las carreteras.
+  const roadCasingWidth = ["interpolate", ["linear"], ["zoom"],
+    13, 2.8, 14, 3.6, 15, 4.4, 16, 5.2, 18, 6.4];
+  const roadLineWidth = ["interpolate", ["linear"], ["zoom"],
+    13, 1.5, 14, 2.0, 15, 2.6, 16, 3.2, 18, 4.2];
+  const roadColorByLevel = ["match", ["get", "nivel"],
+    "autopista", "#59666e",
+    "avenida", "#78858c",
+    "calle", "#9aa4aa",
+    "camino", "#b4bdc1",
+    "#89949a"];
   addLayer({ id: "festalfas-road-network-casing", type: "line", source: "penyera-cv05-roads",
-    paint: { "line-color": "#f8f6f0", "line-width": ["+", roadWidthByClass, 2.0],
+    paint: { "line-color": "#f8f6f0", "line-width": roadCasingWidth,
       "line-opacity": 1, "line-join": "round", "line-cap": "round" } });
   addLayer({ id: "festalfas-road-network", type: "line", source: "penyera-cv05-roads",
-    paint: { "line-color": roadColorByClass, "line-width": roadWidthByClass,
+    paint: { "line-color": roadColorByLevel, "line-width": roadLineWidth,
       "line-opacity": 1, "line-join": "round", "line-cap": "round" } });
 
   if (!managed) {
