@@ -48,7 +48,7 @@ const icons: Record<string, string> = { penya: "★", actuacion: "♪", evento: 
 const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 
-function addOfficialCv05Layers(map: any, adminData?: any, parkingSettings: Record<string, boolean> = {}) {
+function addOfficialCv05Layers(map: any, adminData?: any, parkingSettings: Record<string, any> = {}) {
   const base = "/map-data/";
   // Evita que el navegador reutilice GeoJSON antiguos tras cada publicación.
   const mapDataVersion = Date.now();
@@ -322,7 +322,7 @@ function addOfficialCv05Layers(map: any, adminData?: any, parkingSettings: Recor
       map.addImage("festalfas-parking-icon", context.getImageData(0, 0, 64, 64), { pixelRatio: 2 });
     }
   }
-  const disabledParkingIds = Object.entries(parkingSettings).filter(([, active]) => active === false).map(([id]) => id);
+  const disabledParkingIds = Object.entries(parkingSettings).filter(([, value]) => value === false || (value && typeof value === "object" && (value as any).active === false)).map(([id]) => id);
   const activeParkingFilter: any = disabledParkingIds.length
     ? ["!", ["in", ["to-string", ["get", "fid"]], ["literal", disabledParkingIds]]]
     : ["==", ["geometry-type"], "Polygon"];
@@ -596,8 +596,8 @@ export default function FestMap({
         try { applyFestAlfasCartography(instance); }
         catch (error) { console.warn("No se pudieron aplicar algunos estilos del mapa; se mantienen los marcadores.", error); }
         let collection: any = null;
-        let parkingSettings: Record<string, boolean> = {};
-        let parkingNotices: Record<string, string> = {};
+        let parkingSettings: Record<string, any> = {};
+        let parkingNotices: Record<string, any> = {};
         try {
           const response = await fetch("/api/map-features", { cache: "no-store" });
           if (response.ok) collection = await response.json();
@@ -635,14 +635,20 @@ export default function FestMap({
           const feature = event.features?.[0];
           if (!feature) return;
           const p = feature.properties || {};
-          const title = String(p.nombre || p.name || (kind === "parking" ? "Aparcamiento" : kind === "bathroom" ? "Baño público" : kind === "service" ? "Servicio público" : "Árbol"));
+          const parkingId = String(p.fid ?? feature.id ?? "");
+          const parkingConfigRaw = kind === "parking" ? parkingSettings[parkingId] : null;
+          const parkingConfig = parkingConfigRaw && typeof parkingConfigRaw === "object" ? parkingConfigRaw : {};
+          const title = String(parkingConfig.name || p.nombre || p.name || (kind === "parking" ? "Aparcamiento" : kind === "bathroom" ? "Baño público" : kind === "service" ? "Servicio público" : "Árbol"));
           const subtitle = kind === "parking" ? "Aparcamiento" : kind === "bathroom" ? "Baño público" : kind === "service" ? "Servicio público" : String(p.especie || p.tipo || "Árbol urbano");
           const description = String(p.descripcion || p.detalle || (kind === "parking" ? "Zona destinada al estacionamiento." : kind === "bathroom" ? "Instalación de aseos públicos." : kind === "service" ? "Instalación o equipamiento de servicio público." : "Elemento de arbolado urbano."));
-          const parkingLocation = kind === "parking" ? `<div style="margin-top:8px;padding:8px 10px;border-radius:11px;background:#f2f6f3;font-size:11px;color:#40575e;"><strong>Ubicación:</strong> ${Number(event.lngLat.lat).toFixed(5)}, ${Number(event.lngLat.lng).toFixed(5)}</div>` : "";
-          const parkingWarningText = kind === "parking" ? String(parkingNotices[String(p.fid ?? feature.id ?? "")] || "").trim() : "";
-          const parkingWarning = parkingWarningText ? `<div style="margin-top:9px;padding:10px 11px;border-radius:12px;background:#fff0f0;border:1px solid #efb1b1;color:#a32121;font-size:12px;line-height:1.45;"><strong style="display:block;margin-bottom:3px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;">Aviso importante</strong>${esc(parkingWarningText)}</div>` : "";
+          const parkingLocation = kind === "parking" && String(parkingConfig.location || "").trim() ? `<div style="margin-top:8px;padding:8px 10px;border-radius:11px;background:#f2f6f3;font-size:11px;color:#40575e;"><strong>Ubicación:</strong> ${esc(String(parkingConfig.location))}</div>` : "";
+          const today = new Date().toISOString().slice(0, 10);
+          const rawNotices = kind === "parking" ? parkingNotices[parkingId] : null;
+          const activeNotices = Array.isArray(rawNotices) ? rawNotices.filter((notice: any) => notice && notice.active !== false && notice.startDate <= today && notice.endDate >= today && String(notice.text || "").trim()) : (typeof rawNotices === "string" && rawNotices.trim() ? [{ text: rawNotices }] : []);
+          const parkingWarning = activeNotices.map((notice: any) => `<div style="margin-top:9px;padding:10px 11px;border-radius:12px;background:#fff0f0;border:1px solid #efb1b1;color:#a32121;font-size:12px;line-height:1.45;"><strong style="display:block;margin-bottom:3px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;">Aviso temporal</strong>${esc(String(notice.text))}</div>`).join("");
+          const plazas = parkingConfig.plazas ?? p.plazas;
           const extra = kind === "parking"
-            ? `<div style="margin-top:8px;padding:8px 10px;border-radius:11px;background:#f2f6f3;font-size:11px;color:#40575e;"><strong>Plazas:</strong> ${p.plazas !== null && p.plazas !== undefined && p.plazas !== "" ? esc(String(p.plazas)) : "No indicado en los datos"}</div>${parkingWarning}${p.tipo ? `<div style="margin-top:6px;font-size:11px;color:#52666b;"><strong>Tipo:</strong> ${esc(String(p.tipo))}</div>` : ""}${parkingLocation}`
+            ? `<div style="margin-top:8px;padding:8px 10px;border-radius:11px;background:#f2f6f3;font-size:11px;color:#40575e;"><strong>Plazas:</strong> ${plazas !== null && plazas !== undefined && plazas !== "" ? esc(String(plazas)) : "No indicado en los datos"}</div>${parkingWarning}${p.tipo ? `<div style="margin-top:6px;font-size:11px;color:#52666b;"><strong>Tipo:</strong> ${esc(String(p.tipo))}</div>` : ""}${parkingLocation}`
             : (p.tipo ? `<div style="margin-top:6px;font-size:11px;color:#52666b;"><strong>Tipo:</strong> ${esc(String(p.tipo))}</div>` : "");
           const html = `<article style="width:100%;overflow:hidden;border-radius:21px;background:#fff;color:#173f52;font-family:inherit;"><header style="padding:16px 48px 14px 16px;background:linear-gradient(125deg,#173f52 0%,#285d68 72%,#527b72 140%);color:#fff;"><div style="font-size:9px;font-weight:850;letter-spacing:.16em;text-transform:uppercase;color:#ffffffb8;">${esc(subtitle)}</div><div style="margin-top:5px;font-size:19px;font-weight:900;line-height:1.12;">${esc(title)}</div></header><div style="padding:13px 14px 14px;"><p style="margin:0;color:#52666b;font-size:12px;line-height:1.5;">${esc(description)}</p>${extra}</div></article>`;
           const popup = new api.Popup({ offset: 16, closeButton: true, maxWidth: "310px", className: "fest-carpa-popup" }).setLngLat(event.lngLat).setHTML(html).addTo(instance);
