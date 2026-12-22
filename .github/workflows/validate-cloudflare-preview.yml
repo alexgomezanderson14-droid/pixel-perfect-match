@@ -14,10 +14,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -45,10 +41,6 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       FESTALFAS_ADMIN_PASSWORD: ${{ secrets.FESTALFAS_ADMIN_PASSWORD }}
       FESTALFAS_SESSION_SECRET: ${{ secrets.FESTALFAS_SESSION_SECRET }}
-      VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -57,19 +49,11 @@ jobs:
       - name: Verify deployment credentials
         run: |
           missing=0
-          for name in CLOUDFLARE_API_TOKEN FESTALFAS_ADMIN_PASSWORD FESTALFAS_SESSION_SECRET SUPABASE_URL SUPABASE_PUBLISHABLE_KEY; do
+          for name in CLOUDFLARE_API_TOKEN FESTALFAS_ADMIN_PASSWORD FESTALFAS_SESSION_SECRET; do
             if [ -z "${!name}" ]; then echo "::error::Falta el secreto de GitHub $name"; missing=1; fi
           done
           if [ "$missing" -ne 0 ]; then
             echo "Añade los secretos requeridos en Settings → Secrets and variables → Actions. No se ha desplegado nada."
-            exit 1
-          fi
-          if [ "$SUPABASE_URL" = "https://example.supabase.co" ] || [[ "$SUPABASE_URL" != https://* ]]; then
-            echo "::error::SUPABASE_URL no contiene la URL real del proyecto."
-            exit 1
-          fi
-          if [[ "$SUPABASE_PUBLISHABLE_KEY" == *"dummy"* ]]; then
-            echo "::error::SUPABASE_PUBLISHABLE_KEY no puede ser una clave de prueba."
             exit 1
           fi
           if [ "${#FESTALFAS_ADMIN_PASSWORD}" -lt 16 ]; then
@@ -92,8 +76,6 @@ jobs:
         run: |
           printf '%s' "$FESTALFAS_ADMIN_PASSWORD" | bunx wrangler@4.176.0 secret put FESTALFAS_ADMIN_PASSWORD --config wrangler.jsonc
           printf '%s' "$FESTALFAS_SESSION_SECRET" | bunx wrangler@4.176.0 secret put FESTALFAS_SESSION_SECRET --config wrangler.jsonc
-          printf '%s' "$SUPABASE_URL" | bunx wrangler@4.176.0 secret put SUPABASE_URL --config wrangler.jsonc
-          printf '%s' "$SUPABASE_PUBLISHABLE_KEY" | bunx wrangler@4.176.0 secret put SUPABASE_PUBLISHABLE_KEY --config wrangler.jsonc
       - name: Verify deployed preview and D1 public API
         run: |
           curl --fail --silent --show-error "https://festalfas-preview.penyera.workers.dev/api/public-data" -o /tmp/festalfas-public.json
