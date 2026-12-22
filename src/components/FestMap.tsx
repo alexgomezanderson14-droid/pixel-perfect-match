@@ -342,10 +342,14 @@ function addOfficialCv05Layers(map: any, adminData?: any, parkingSettings: Recor
   const activeParkingFilter: any = disabledParkingIds.length
     ? ["!", ["in", parkingFeatureKey, ["literal", disabledParkingIds]]]
     : ["==", ["geometry-type"], "Polygon"];
+  // Reaplicar el filtro también a las capas ya creadas: los ajustes llegan
+  // después de la primera carga y, si no se actualiza este relleno, los
+  // aparcamientos desactivados conservan el resaltado ámbar aunque pierdan la P.
   if (map.getLayer("penyera-parking-highlight")) map.setFilter("penyera-parking-highlight", activeParkingFilter);
   addLayer({ id: "penyera-parking-active-highlight", type: "fill", source: "penyera-cv05-parking", minzoom: 13,
     filter: activeParkingFilter,
     paint: { "fill-color": "#e5ad4b", "fill-opacity": 0.42, "fill-antialias": true } }, beforeBuildings);
+  if (map.getLayer("penyera-parking-active-highlight")) map.setFilter("penyera-parking-active-highlight", activeParkingFilter);
   addLayer({
     id: "penyera-parking-symbols",
     type: "symbol",
