@@ -92,7 +92,7 @@ function addOfficialCv05Layers(map: any, adminData?: any, parkingSettings: Recor
   // Los polígonos de aparcamiento son pequeños; una tolerancia de simplificación
   // alta elimina sus contornos y puede hacer que desaparezcan al teselar el GeoJSON.
   if (!map.getSource("penyera-cv05-parking")) map.addSource("penyera-cv05-parking", {
-    type: "geojson", data: mapDataUrl("parking.geojson"), tolerance: 0, buffer: 128, maxzoom: 22,
+    type: "geojson", data: mapDataUrl("parking.geojson"), generateId: true, tolerance: 0, buffer: 128, maxzoom: 22,
   });
   // Parking se dibuja antes que las zonas verdes y los edificios para que
   // quede como una capa cartográfica de fondo, sin tapar esos elementos.
@@ -336,8 +336,11 @@ function addOfficialCv05Layers(map: any, adminData?: any, parkingSettings: Recor
     }
   }
   const disabledParkingIds = Object.entries(parkingSettings).filter(([, value]) => value === false || (value && typeof value === "object" && (value as any).active === false)).map(([id]) => id);
+  // En el GeoJSON hay polígonos sin fid. MapLibre genera IDs estables por índice;
+  // reservamos el rango 1.000.000+ para que nunca colisione con los fid existentes.
+  const parkingFeatureKey: any = ["to-string", ["coalesce", ["get", "fid"], ["+", 1000000, ["id"]]]];
   const activeParkingFilter: any = disabledParkingIds.length
-    ? ["!", ["in", ["to-string", ["get", "fid"]], ["literal", disabledParkingIds]]]
+    ? ["!", ["in", parkingFeatureKey, ["literal", disabledParkingIds]]]
     : ["==", ["geometry-type"], "Polygon"];
   if (map.getLayer("penyera-parking-highlight")) map.setFilter("penyera-parking-highlight", activeParkingFilter);
   addLayer({ id: "penyera-parking-active-highlight", type: "fill", source: "penyera-cv05-parking", minzoom: 13,
@@ -560,7 +563,8 @@ export default function FestMap({
     const instance = map.current;
     if (!instance || !mapReady || !instance.getLayer("festalfas-admin-parking-selected")) return;
     const value = selectedParkingId ? String(selectedParkingId) : "__none__";
-    try { instance.setFilter("festalfas-admin-parking-selected", ["==", ["to-string", ["get", "fid"]], value]); } catch { /* La capa puede no estar lista durante el primer render. */ }
+    const featureKey: any = ["to-string", ["coalesce", ["get", "fid"], ["+", 1000000, ["id"]]]];
+    try { instance.setFilter("festalfas-admin-parking-selected", ["==", featureKey, value]); } catch { /* La capa puede no estar lista durante el primer render. */ }
     if (selectedParkingId && instance.getLayer("festalfas-admin-parking-selected")) {
       instance.moveLayer("festalfas-admin-parking-selected");
     }
@@ -717,7 +721,7 @@ export default function FestMap({
           const feature = event.features?.[0];
           if (!feature) return;
           const p = feature.properties || {};
-          const parkingId = String(p.fid ?? feature.id ?? "");
+          const parkingId = String(p.fid ?? (feature.id != null ? 1000000 + Number(feature.id) : ""));
           const parkingConfigRaw = kind === "parking" ? parkingSettings[parkingId] : null;
           const parkingConfig = parkingConfigRaw && typeof parkingConfigRaw === "object" ? parkingConfigRaw : {};
           const title = String(parkingConfig.name || p.nombre || p.name || (kind === "parking" ? "Aparcamiento" : kind === "bathroom" ? "Baño público" : kind === "service" ? "Servicio público" : "Árbol"));
@@ -770,7 +774,7 @@ export default function FestMap({
           if (!feature) return;
           event.preventDefault?.();
           const p = feature.properties || {};
-          parkingPickRef.current?.({ id: String(p.fid ?? feature.id ?? ""), name: String(p.nombre || p.name || "Aparcamiento"), plazas: p.plazas ?? null, type: p.tipo ? String(p.tipo) : "" });
+          parkingPickRef.current?.({ id: String(p.fid ?? (feature.id != null ? 1000000 + Number(feature.id) : "")), name: String(p.nombre || p.name || "Aparcamiento"), plazas: p.plazas ?? null, type: p.tipo ? String(p.tipo) : "" });
         };
         const pickAdminFacility = (kind: "bathroom" | "service") => (event: any) => {
           if (!mapEditingRef.current) return;
@@ -823,7 +827,7 @@ export default function FestMap({
           if (parkingHits.length) {
             const feature = parkingHits[0];
             const properties = feature.properties || {};
-            const id = String(properties.fid ?? feature.id ?? "");
+            const id = String(properties.fid ?? (feature.id != null ? 1000000 + Number(feature.id) : ""));
             if (id) {
               parkingPickRef.current?.({
                 id,
