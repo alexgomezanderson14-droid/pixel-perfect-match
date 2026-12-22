@@ -405,7 +405,7 @@ async function ensureContentTables(db: D1Database): Promise<void> {
 }
 async function handleContentApi(request: Request, env: CloudflareEnv): Promise<Response | null> {
   const url = new URL(request.url);
-  if (!["/api/admin-data", "/api/events/proposals", "/api/admin-login", "/api/admin-session", "/api/admin-logout", "/api/map-features", "/api/parking-settings", "/api/parking-notices", "/api/map-facility-settings", "/api/penya-profile", "/api/penya-settings", "/api/penya-proposals"].includes(url.pathname)) return null;
+  if (!["/api/admin-data", "/api/events/proposals", "/api/admin-login", "/api/admin-session", "/api/admin-logout", "/api/map-features", "/api/parking-settings", "/api/parking-notices", "/api/map-facility-settings", "/api/penya-profile", "/api/penya-settings", "/api/penya-awards", "/api/penya-proposals"].includes(url.pathname)) return null;
   if (url.pathname === "/api/admin-session") {
     const email = await getAdminSessionEmail(request, env);
     return jsonResponse(email ? { authenticated: true, email } : { authenticated: false }, 200);
@@ -478,6 +478,35 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
     } catch (error) {
       console.error("[penya settings read]", error);
       return jsonResponse({ error: "No se han podido cargar los ajustes de esta peña." }, 500);
+    }
+  }
+  if (url.pathname === "/api/penya-awards") {
+    const keys = ["penyes_premios_json", "penyes_premios_omitidos_json"] as const;
+    if (request.method === "GET") {
+      if (!(await getAdminSessionEmail(request, env))) return jsonResponse({ error: "Acceso reservado a administración." }, 401);
+      const rows = await env.DB.prepare("SELECT clave,valor FROM site_content WHERE clave IN (?,?)").bind(...keys).all<{ clave: string; valor: string }>();
+      return jsonResponse({ site_content: rows.results ?? [] });
+    }
+    if (request.method !== "POST") return jsonResponse({ error: "Método no permitido." }, 405);
+    if (request.headers.get("origin") !== url.origin) return jsonResponse({ error: "Solicitud no permitida." }, 403);
+    if (!(await getAdminSessionEmail(request, env))) return jsonResponse({ error: "Acceso reservado a administración." }, 401);
+    try {
+      const body = await request.json() as { awards?: unknown; omitted?: unknown };
+      if (!Array.isArray(body.awards) || body.awards.length > 2000 || !Array.isArray(body.omitted) || body.omitted.length > 1000) return jsonResponse({ error: "Los datos del palmarés no son válidos." }, 400);
+      const awards = body.awards.filter((item: any) => item && typeof item.id === "string" && item.id.length <= 120 && typeof item.penya_id === "string" && item.penya_id.length <= 120 && Number.isInteger(Number(item.year)) && Number(item.year) >= 2026 && Number(item.year) <= 2100 && typeof item.competition === "string" && item.competition.trim().length > 0 && item.competition.length <= 100 && Number.isInteger(Number(item.position)) && Number(item.position) > 0 && Number(item.position) <= 99);
+      if (awards.length !== body.awards.length) return jsonResponse({ error: "Hay premios con datos incompletos o no válidos." }, 400);
+      const omitted = [...new Set(body.omitted.map(value => String(value)).filter(value => /^[a-zA-Z0-9_-]{1,120}$/.test(value)))];
+      const values = [JSON.stringify(awards), JSON.stringify(omitted)];
+      for (let index = 0; index < keys.length; index++) {
+        await env.DB.prepare("INSERT INTO site_content (clave,valor,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor,updated_at=CURRENT_TIMESTAMP").bind(keys[index], values[index]).run();
+      }
+      const saved = await env.DB.prepare("SELECT clave,valor FROM site_content WHERE clave IN (?,?)").bind(...keys).all<{ clave: string; valor: string }>();
+      const confirmed = new Map((saved.results ?? []).map(row => [row.clave, row.valor]));
+      if (confirmed.get(keys[0]) !== values[0] || confirmed.get(keys[1]) !== values[1]) return jsonResponse({ error: "Cloudflare no ha confirmado el guardado del palmarés." }, 503);
+      return jsonResponse({ ok: true, verified: true });
+    } catch (error) {
+      console.error("[penya awards]", error);
+      return jsonResponse({ error: "No se ha podido guardar el palmarés." }, 500);
     }
   }
   if (url.pathname === "/api/penya-profile") {
