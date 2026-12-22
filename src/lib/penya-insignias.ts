@@ -1,4 +1,3 @@
-import type { PenyaAward } from "@/components/PenyaAwards";
 export type PenyaInsigniaKind = "redonda" | "cuadrada" | "playback";
 export type PenyaInsignia = { url?: string; path?: string; name?: string; halo?: string };
 export type PenyaInsigniaMap = Record<string, PenyaInsignia>;
@@ -15,7 +14,7 @@ export function loadPenyaInsignias(): Promise<PenyaInsigniaMap> {
    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as PenyaInsigniaMap : {};
   })
   .catch((): PenyaInsigniaMap => ({}));
- return cached;
+ return cached!;
 }
 export async function savePenyaInsignias(value: PenyaInsigniaMap) {
  const response = await fetch("/api/penya-insignias", {
