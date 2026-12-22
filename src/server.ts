@@ -566,6 +566,18 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
       if (!Array.isArray(body.awards) || body.awards.length > 2000 || !Array.isArray(body.omitted) || body.omitted.length > 1000) return jsonResponse({ error: "Los datos del palmarés no son válidos." }, 400);
       const awards = body.awards.filter((item: any) => item && typeof item.id === "string" && item.id.length <= 120 && typeof item.penya_id === "string" && item.penya_id.length <= 120 && Number.isInteger(Number(item.year)) && Number(item.year) >= 2026 && Number(item.year) <= 2100 && typeof item.competition === "string" && item.competition.trim().length > 0 && item.competition.length <= 100 && Number.isInteger(Number(item.position)) && Number(item.position) > 0 && Number(item.position) <= 99);
       if (awards.length !== body.awards.length) return jsonResponse({ error: "Hay premios con datos incompletos o no válidos." }, 400);
+      const occupiedAwardPlaces = new Set<string>();
+      for (const award of awards as any[]) {
+        const competitionName = String(award.competition).normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("es").replace(/[^a-z0-9]/g, "");
+        const competitionKey = competitionName.includes("desfile") || competitionName.includes("humor") ? "desfile-del-humor"
+          : competitionName.includes("playback") ? "playbacks"
+          : competitionName.includes("paella") && competitionName.includes("migany") ? "paellas-mig-any"
+          : competitionName.includes("paella") && competitionName.includes("albir") ? "paellas-albir"
+          : competitionName.includes("paella") ? "paellas-fiestas" : competitionName;
+        const placeKey = [Number(award.year), competitionKey, Number(award.position)].join("|");
+        if (occupiedAwardPlaces.has(placeKey)) return jsonResponse({ error: `El ${award.position}º puesto de ${award.year} en «${award.competition}» ya está asignado. No se pueden repetir puestos dentro del mismo concurso y año.` }, 409);
+        occupiedAwardPlaces.add(placeKey);
+      }
       const omitted = [...new Set(body.omitted.map(value => String(value)).filter(value => /^[a-zA-Z0-9_-]{1,120}$/.test(value)))];
       const values = [JSON.stringify(awards), JSON.stringify(omitted)];
       for (let index = 0; index < keys.length; index++) {
