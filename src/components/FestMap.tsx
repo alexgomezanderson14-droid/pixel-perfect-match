@@ -194,13 +194,13 @@ function addOfficialCv05Layers(map: any, adminData?: any, parkingSettings: Recor
     paint: { "fill-color": "#e6ad4e", "fill-opacity": 0.82 } }); 
   addLayer({ id: "festalfas-public-bathrooms-symbols", type: "symbol", source: "festalfas-public-bathrooms", minzoom: 14,
     filter: ["!=", ["get", "active"], false],
-    layout: { "icon-image": "penyera-public-wc-icon", "icon-size": ["interpolate", ["linear"], ["zoom"], 14, 0.48, 17, 0.68, 20, 0.82],
+    layout: { "icon-image": "penyera-public-wc-icon", "icon-size": ["interpolate", ["linear"], ["zoom"], 14, 0.72, 17, 0.98, 20, 1.18],
       "icon-anchor": "center", "icon-allow-overlap": true, "icon-ignore-placement": true, "visibility": "none" } });
-  // En Servicios.alfas.geojson: fid 1 corresponde a Policía Local y fid 2 al Centro de Salud.
+  // En Servicios.alfas.geojson: fid 1 corresponde al Centro de Salud y fid 2 a Policía Local.
   addLayer({ id: "festalfas-public-services-symbols", type: "symbol", source: "festalfas-public-services", minzoom: 14,
     filter: ["!=", ["get", "active"], false],
-    layout: { "icon-image": ["match", ["get", "fid"], 2, "penyera-public-health-icon", "penyera-public-police-icon"],
-      "icon-size": ["interpolate", ["linear"], ["zoom"], 14, 0.48, 17, 0.68, 20, 0.82],
+    layout: { "icon-image": ["match", ["get", "fid"], 1, "penyera-public-health-icon", "penyera-public-police-icon"],
+      "icon-size": ["interpolate", ["linear"], ["zoom"], 14, 0.72, 17, 0.98, 20, 1.18],
       "icon-anchor": "center", "icon-allow-overlap": true, "icon-ignore-placement": true, "visibility": "none" } });
 
   // Instalaciones deportivas del GeoJSON actualizado.
