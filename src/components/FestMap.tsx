@@ -63,9 +63,9 @@ const getOfficialParkingCapacity = (name: string) => { const n=normalizeParkingN
 
 function addOfficialCv05Layers(map: any, adminData?: any, parkingSettings: Record<string, any> = {}) {
   const base = "/map-data/";
-  // Evita que el navegador reutilice GeoJSON antiguos tras cada publicación.
-  const mapDataVersion = Date.now();
-  const mapDataUrl = (file: string) => `${base}${file}?v=${mapDataVersion}`;
+  // Mantiene URLs estables para que el navegador reutilice la caché HTTP
+  // y valide cambios mediante ETag cuando se publiquen nuevos GeoJSON.
+  const mapDataUrl = (file: string) => `${base}${file}`;
   const styleLayers = map.getStyle().layers;
   const buildingLayer = styleLayers.find((layer: any) => layer.type === "fill" &&
     (layer["source-layer"] === "building" || layer["source-layer"] === "buildings") &&
@@ -624,26 +624,38 @@ export default function FestMap({
         if (cancelled || !map.current) return;
         try { applyFestAlfasCartography(instance); }
         catch (error) { console.warn("No se pudieron aplicar algunos estilos del mapa; se mantienen los marcadores.", error); }
-        let collection: any = null;
+        let collection: any = { type: "FeatureCollection", features: [] };
         let parkingSettings: Record<string, any> = {};
         let parkingNotices: Record<string, any> = {};
         let facilitySettings: Record<string, any> = {};
-        try { const response = await fetch("/api/map-facility-settings", { cache: "no-store" }); if (response.ok) { const result = await response.json(); if (result?.settings && typeof result.settings === "object") facilitySettings = result.settings; } } catch { /* Ajustes opcionales. */ }
 
-        try {
-          const response = await fetch("/api/map-features", { cache: "no-store" });
-          if (response.ok) collection = await response.json();
-        } catch { /* Si la capa editable no responde, se conserva la cartografía local. */ }
-        try {
-          const response = await fetch("/api/parking-settings", { cache: "no-store" });
-          if (response.ok) { const result = await response.json(); if (result?.settings && typeof result.settings === "object") parkingSettings = result.settings; }
-        } catch { /* Si no hay ajustes guardados, todos los aparcamientos permanecen activos. */ }
-        try { const response = await fetch("/api/parking-notices", { cache: "no-store" }); if (response.ok) { const result = await response.json(); if (result?.notices && typeof result.notices === "object") parkingNotices = result.notices; } } catch { /* Avisos opcionales. */ }
+        // Dibuja primero la cartografía local: no esperamos a las APIs de ajustes.
+        // Así edificios, calles y aparcamientos empiezan a descargarse en paralelo.
+        try { addOfficialCv05Layers(instance, collection, parkingSettings); }
+        catch (error) { console.warn("No se pudieron iniciar las capas cartográficas locales.", error); }
+
+        // Las cuatro APIs son independientes; consultarlas en paralelo evita
+        // sumar sus latencias antes de mostrar la cartografía.
+        const [facilityResult, featuresResult, parkingResult, noticesResult] = await Promise.all([
+          fetch("/api/map-facility-settings", { cache: "no-store" }).then(async (response) => response.ok ? response.json() : null).catch(() => null),
+          fetch("/api/map-features", { cache: "no-store" }).then(async (response) => response.ok ? response.json() : null).catch(() => null),
+          fetch("/api/parking-settings", { cache: "no-store" }).then(async (response) => response.ok ? response.json() : null).catch(() => null),
+          fetch("/api/parking-notices", { cache: "no-store" }).then(async (response) => response.ok ? response.json() : null).catch(() => null),
+        ]);
+        if (facilityResult?.settings && typeof facilityResult.settings === "object") facilitySettings = facilityResult.settings;
+        if (featuresResult?.features || featuresResult?.type === "FeatureCollection") collection = featuresResult;
+        if (parkingResult?.settings && typeof parkingResult.settings === "object") parkingSettings = parkingResult.settings;
+        if (noticesResult?.notices && typeof noticesResult.notices === "object") parkingNotices = noticesResult.notices;
         if (cancelled || !map.current) return;
-        try { addOfficialCv05Layers(instance, collection, parkingSettings);
+
+        // Actualiza únicamente los datos dinámicos una vez recibidos los ajustes.
+        try { addOfficialCv05Layers(instance, collection, parkingSettings); }
+        catch (error) { console.warn("No se pudieron actualizar los ajustes cartográficos.", error); }
         try {
           for (const [kind, file, source] of [["bathroom","Baños.geojson","festalfas-public-bathrooms"],["service","Servicios.alfas.geojson","festalfas-public-services"]] as const) {
-            const response = await fetch("/map-data/" + encodeURIComponent(file), { cache: "no-store" });
+            // Son archivos públicos e inmutables entre publicaciones: se permite
+            // la caché HTTP del navegador en lugar de forzar una descarga completa.
+            const response = await fetch("/map-data/" + encodeURIComponent(file));
             if (!response.ok) continue;
             const sourceData = await response.json();
             const features = (Array.isArray(sourceData?.features) ? sourceData.features : []).map((feature: any, index: number) => {
@@ -654,7 +666,6 @@ export default function FestMap({
             instance.getSource(source)?.setData({ type: "FeatureCollection", features });
           }
         } catch (error) { console.warn("No se pudieron aplicar los ajustes de baños y servicios.", error); }
-        } catch (error) { console.warn("No se pudieron cargar algunas capas cartográficas locales.", error); }
         // Capa superior exclusiva del editor: permite seleccionar polígonos aunque
         // edificios/vegetación estén dibujados encima del relleno normal.
         try {
