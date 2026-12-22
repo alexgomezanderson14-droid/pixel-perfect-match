@@ -69,12 +69,10 @@ jobs:
         run: node scripts/prepare-map-data.mjs
       - name: Build the Cloudflare preview app
         run: bun run build
-      - name: Deploy only the preview Worker
-        run: bunx wrangler@4.176.0 deploy --config wrangler.jsonc
-      - name: Configure preview Worker runtime secrets
+      - name: Deploy preview Worker with its runtime secrets
         run: |
-          printf '%s' "$FESTALFAS_ADMIN_PASSWORD" | bunx wrangler@4.176.0 secret put FESTALFAS_ADMIN_PASSWORD --config wrangler.jsonc
-          printf '%s' "$FESTALFAS_SESSION_SECRET" | bunx wrangler@4.176.0 secret put FESTALFAS_SESSION_SECRET --config wrangler.jsonc
+          node -e "require('node:fs').writeFileSync('/tmp/festalfas-preview-secrets.json', JSON.stringify({FESTALFAS_ADMIN_PASSWORD:process.env.FESTALFAS_ADMIN_PASSWORD,FESTALFAS_SESSION_SECRET:process.env.FESTALFAS_SESSION_SECRET}), {mode:0o600})"
+          bunx wrangler@4.176.0 deploy --config wrangler.jsonc --secrets-file /tmp/festalfas-preview-secrets.json
       - name: Verify deployed preview and D1 public API
         run: |
           curl --fail --silent --show-error "https://festalfas-preview.penyera.workers.dev/api/public-data" -o /tmp/festalfas-public.json
