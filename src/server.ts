@@ -280,18 +280,12 @@ async function restoreLegacyPenyaContent(db: D1Database): Promise<void> {
   const parseStored = <T,>(raw: string | undefined, fallback: T): T => {
     try { return raw ? JSON.parse(raw) as T : fallback; } catch { return fallback; }
   };
-  const currentAwards = parseStored<Array<{ id: string } & Record<string, unknown>>>(stored.get("penyes_premios_json"), []);
-  const awardsById = new Map<string, (typeof legacy.awards)[number]>();
-  for (const award of legacy.awards) awardsById.set(award.id, award);
-  for (const award of currentAwards) {
-    if (award && typeof award.id === "string") awardsById.set(award.id, award as (typeof legacy.awards)[number]);
-  }
-  const currentOmitted = parseStored<string[]>(stored.get("penyes_premios_omitidos_json"), []);
+  // Los premios son contenido editable: nunca se deben volver a sembrar desde
+  // el respaldo histórico, porque una eliminación explícita debe ser definitiva.
+  // Se conservan intactos los valores actuales de premios y omisiones en D1.
   const currentInsignias = parseStored<Record<string, unknown>>(stored.get("penyes_insignias_json"), {});
   const mergedInsignias = { ...legacy.insignias, ...currentInsignias };
   const content = [
-    ["penyes_premios_json", JSON.stringify([...awardsById.values()])],
-    ["penyes_premios_omitidos_json", JSON.stringify([...new Set([...legacy.omitted, ...currentOmitted])])],
     ["penyes_insignias_json", JSON.stringify(mergedInsignias)],
     ["premios_sin_premios_imagen_url", stored.get("premios_sin_premios_imagen_url") || legacy.noAwardsImage],
     ["premios_sin_premios_imagen_scale", stored.get("premios_sin_premios_imagen_scale") || legacy.noAwardsScale],
