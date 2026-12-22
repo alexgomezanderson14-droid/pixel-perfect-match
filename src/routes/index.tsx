@@ -1511,6 +1511,7 @@ function Home() {
       }];
     });
     const extraMapPoints = mapPoints.filter((point:any) => point.activo !== false &&
+      point.categoria !== "evento" && point.categoria !== "actuacion" &&
       !(point.categoria === "penya" && usedPenyaPointIds.has(String(point.id ?? point.penya_id ?? normalizePenyaName(point.nombre)))));
     return [
       ...lugaresFijos,
