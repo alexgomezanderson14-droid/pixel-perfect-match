@@ -8,7 +8,7 @@ function resolveMediaUrl(value: unknown): string {
   if (/^(https?:|data:|blob:)/i.test(raw) || raw.startsWith("/")) return raw;
   const path = raw.replace(/^\/+/, "");
   if (/^(penyes|eventos|actuaciones|noticias|site)\//i.test(path)) return "/media/" + path.split("/").map(encodeURIComponent).join("/");
-  return supabase.storage.from("penyes").getPublicUrl(path).data.publicUrl;
+  return "/media/penyes/" + path.split("/").map(encodeURIComponent).join("/");
 }
 
 type PhotoBlock = { id: string; url: string; title: string; featured: boolean; visible: boolean; zoom: number; positionX: number; positionY: number; legacy?: boolean };
