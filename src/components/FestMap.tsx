@@ -808,11 +808,41 @@ export default function FestMap({
         const target = event.originalEvent?.target as HTMLElement | null;
         if (target?.closest(".maplibregl-marker")) return;
         if (mapEditingRef.current) {
-          // Si el clic ha alcanzado un polígono de aparcamiento, lo gestiona
-          // el listener específico de esa capa; no crear además un punto nuevo.
-          const adminHitLayers = ["festalfas-admin-parking-hit", "festalfas-admin-parking-hit-line", "festalfas-admin-bathroom-hit", "festalfas-admin-service-hit"].filter(layer => instance.getLayer(layer));
-          const adminHit = adminHitLayers.length ? instance.queryRenderedFeatures(event.point, { layers: adminHitLayers }) : [];
-          if (adminHit.length) return;
+          // Fallback de selección: algunos polígonos pequeños pueden no
+          // disparar el listener de capa en todos los navegadores. Consultamos
+          // también la capa cartográfica visible y seleccionamos por su fid.
+          const parkingHitLayers = [
+            "festalfas-admin-parking-hit",
+            "festalfas-admin-parking-hit-line",
+            "penyera-parking-fill",
+            "penyera-parking-active-highlight",
+          ].filter(layer => instance.getLayer(layer));
+          const parkingHits = parkingHitLayers.length
+            ? instance.queryRenderedFeatures(event.point, { layers: parkingHitLayers })
+            : [];
+          if (parkingHits.length) {
+            const feature = parkingHits[0];
+            const properties = feature.properties || {};
+            const id = String(properties.fid ?? feature.id ?? "");
+            if (id) {
+              parkingPickRef.current?.({
+                id,
+                name: String(properties.nombre || properties.name || "Aparcamiento"),
+                plazas: properties.plazas ?? null,
+                type: properties.tipo ? String(properties.tipo) : "",
+              });
+            }
+            return;
+          }
+          // Los baños y servicios conservan su selección por capa específica.
+          const facilityHitLayers = [
+            "festalfas-admin-bathroom-hit",
+            "festalfas-admin-service-hit",
+          ].filter(layer => instance.getLayer(layer));
+          const facilityHits = facilityHitLayers.length
+            ? instance.queryRenderedFeatures(event.point, { layers: facilityHitLayers })
+            : [];
+          if (facilityHits.length) return;
           pickRef.current?.(event.lngLat.lat, event.lngLat.lng);
           return;
         }
