@@ -526,6 +526,31 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
       return jsonResponse({ error: "No se han podido cargar los ajustes de esta peña." }, 500);
     }
   }
+  if (url.pathname === "/api/penya-insignias") {
+    if (request.method !== "POST") return jsonResponse({ error: "Método no permitido." }, 405);
+    if (request.headers.get("origin") !== url.origin) return jsonResponse({ error: "Solicitud no permitida." }, 403);
+    if (!(await getAdminSessionEmail(request, env))) return jsonResponse({ error: "Acceso reservado a administración." }, 401);
+    try {
+      const body = await request.json() as { insignias?: unknown };
+      if (!body.insignias || typeof body.insignias !== "object" || Array.isArray(body.insignias)) return jsonResponse({ error: "El catálogo de insignias no es válido." }, 400);
+      const entries = Object.entries(body.insignias as Record<string, unknown>);
+      if (entries.length > 100 || JSON.stringify(body.insignias).length > 200000) return jsonResponse({ error: "El catálogo de insignias supera el tamaño permitido." }, 413);
+      for (const [key, raw] of entries) {
+        if (!/^(redonda|cuadrada|playback)_\d{1,2}$/.test(key) || !raw || typeof raw !== "object") return jsonResponse({ error: "Hay una insignia no válida." }, 400);
+        const item = raw as Record<string, unknown>;
+        if (item.url !== undefined && (typeof item.url !== "string" || item.url.length > 2048 || !/^(https:\/\/|\/)/i.test(item.url))) return jsonResponse({ error: "La dirección de una insignia no es válida." }, 400);
+        if (item.path !== undefined && (typeof item.path !== "string" || item.path.length > 500)) return jsonResponse({ error: "La ruta de una insignia no es válida." }, 400);
+      }
+      const value = JSON.stringify(body.insignias);
+      await env.DB.prepare("INSERT INTO site_content (clave,valor,updated_at) VALUES ('penyes_insignias_json',?,CURRENT_TIMESTAMP) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor,updated_at=CURRENT_TIMESTAMP").bind(value).run();
+      const saved = await env.DB.prepare("SELECT valor FROM site_content WHERE clave='penyes_insignias_json'").first<{ valor: string }>();
+      if (saved?.valor !== value) return jsonResponse({ error: "Cloudflare no ha confirmado el guardado de las insignias." }, 503);
+      return jsonResponse({ ok: true, verified: true });
+    } catch (error) {
+      console.error("[penya insignias]", error);
+      return jsonResponse({ error: "No se han podido guardar las insignias." }, 500);
+    }
+  }
   if (url.pathname === "/api/penya-awards") {
     const keys = ["penyes_premios_json", "penyes_premios_omitidos_json"] as const;
     if (request.method === "GET") {
