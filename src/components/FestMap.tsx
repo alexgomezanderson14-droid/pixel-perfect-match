@@ -191,7 +191,17 @@ function addOfficialCv05Layers(map: any, adminData?: any, parkingSettings: Recor
   addLayer({ id: "festalfas-public-bathrooms-fill", type: "fill", source: "festalfas-public-bathrooms", minzoom: 14, filter: ["!=", ["get", "active"], false],
     paint: { "fill-color": "#4bb9c7", "fill-opacity": 0.82 } });
   addLayer({ id: "festalfas-public-services-fill", type: "fill", source: "festalfas-public-services", minzoom: 14, filter: ["!=", ["get", "active"], false],
-    paint: { "fill-color": "#e6ad4e", "fill-opacity": 0.82 } });
+    paint: { "fill-color": "#e6ad4e", "fill-opacity": 0.82 } }); 
+  addLayer({ id: "festalfas-public-bathrooms-symbols", type: "symbol", source: "festalfas-public-bathrooms", minzoom: 14,
+    filter: ["!=", ["get", "active"], false],
+    layout: { "icon-image": "penyera-public-wc-icon", "icon-size": ["interpolate", ["linear"], ["zoom"], 14, 0.48, 17, 0.68, 20, 0.82],
+      "icon-anchor": "center", "icon-allow-overlap": true, "icon-ignore-placement": true, "visibility": "none" } });
+  // En Servicios.alfas.geojson: fid 1 corresponde a Policía Local y fid 2 al Centro de Salud.
+  addLayer({ id: "festalfas-public-services-symbols", type: "symbol", source: "festalfas-public-services", minzoom: 14,
+    filter: ["!=", ["get", "active"], false],
+    layout: { "icon-image": ["match", ["get", "fid"], 2, "penyera-public-health-icon", "penyera-public-police-icon"],
+      "icon-size": ["interpolate", ["linear"], ["zoom"], 14, 0.48, 17, 0.68, 20, 0.82],
+      "icon-anchor": "center", "icon-allow-overlap": true, "icon-ignore-placement": true, "visibility": "none" } });
 
   // Instalaciones deportivas del GeoJSON actualizado.
   addLayer({ id: "penyera-sports-fill", type: "fill", source: "penyera-cv05-sports",
@@ -335,6 +345,35 @@ function addOfficialCv05Layers(map: any, adminData?: any, parkingSettings: Recor
       map.addImage("festalfas-parking-icon", context.getImageData(0, 0, 64, 64), { pixelRatio: 2 });
     }
   }
+  // Iconos de instalaciones públicas: WC, centro de salud y Policía Local.
+  // Se dibujan como distintivos compactos y legibles sobre sus polígonos.
+  const drawFacilityIcon = (imageId: string, kind: "wc" | "health" | "police") => {
+    if (map.hasImage(imageId)) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = 64; canvas.height = 64;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.shadowColor = "rgba(18,45,58,.28)"; ctx.shadowBlur = 7; ctx.shadowOffsetY = 3;
+    ctx.fillStyle = kind === "wc" ? "#168da0" : kind === "health" ? "#d94c55" : "#245b83";
+    ctx.beginPath(); ctx.arc(32, 30, 25, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowColor = "transparent"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    if (kind === "wc") {
+      ctx.font = "900 22px Arial, sans-serif"; ctx.fillText("WC", 32, 31);
+    } else if (kind === "health") {
+      ctx.fillRect(27, 14, 10, 32); ctx.fillRect(16, 25, 32, 10);
+    } else {
+      ctx.beginPath(); ctx.moveTo(32, 12); ctx.lineTo(48, 18); ctx.lineTo(45, 37);
+      ctx.quadraticCurveTo(41, 47, 32, 51); ctx.quadraticCurveTo(23, 47, 19, 37);
+      ctx.lineTo(16, 18); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#245b83"; ctx.font = "900 23px Arial, sans-serif"; ctx.fillText("★", 32, 31);
+    }
+    map.addImage(imageId, ctx.getImageData(0, 0, 64, 64), { pixelRatio: 2 });
+  };
+  drawFacilityIcon("penyera-public-wc-icon", "wc");
+  drawFacilityIcon("penyera-public-health-icon", "health");
+  drawFacilityIcon("penyera-public-police-icon", "police");
+
   const disabledParkingIds = Object.entries(parkingSettings).filter(([, value]) => value === false || (value && typeof value === "object" && (value as any).active === false)).map(([id]) => id);
   // En el GeoJSON hay polígonos sin fid. MapLibre genera IDs estables por índice;
   // reservamos el rango 1.000.000+ para que nunca colisione con los fid existentes.
@@ -944,6 +983,12 @@ export default function FestMap({
     if (instance.getLayer("festalfas-public-services-fill")) {
       instance.setLayoutProperty("festalfas-public-services-fill", "visibility", servicesVisibility);
     }
+    if (instance.getLayer("festalfas-public-bathrooms-symbols")) {
+      instance.setLayoutProperty("festalfas-public-bathrooms-symbols", "visibility", bathroomsVisibility);
+    }
+    if (instance.getLayer("festalfas-public-services-symbols")) {
+      instance.setLayoutProperty("festalfas-public-services-symbols", "visibility", servicesVisibility);
+    }
     // Mantener ambos resaltados al final del orden de dibujo. Reaplicar también
     // al quedar el mapa inactivo, por si otra capa se incorpora después.
     const enforcePublicFacilityHighlights = () => {
@@ -951,6 +996,8 @@ export default function FestMap({
       const desired: Array<[string, string]> = [
         ["festalfas-public-bathrooms-fill", current === "bano" ? "visible" : "none"],
         ["festalfas-public-services-fill", current === "servicio" ? "visible" : "none"],
+        ["festalfas-public-bathrooms-symbols", current === "bano" ? "visible" : "none"],
+        ["festalfas-public-services-symbols", current === "servicio" ? "visible" : "none"],
       ];
       desired.forEach(([id, visibility]) => {
         if (!instance.getLayer(id)) return;
