@@ -512,6 +512,7 @@ function Home() {
   const [mapPoints, setMapPoints] = useState<Lugar[]>([]);
   const [cat, setCat] = useState<Categoria | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
+  const [mapFocusCoordinate, setMapFocusCoordinate] = useState<{lat:number;lng:number}|null>(null);
   const [penyes, setPenyes] = useState<PenyaDb[]>([]);
   const [penyaPhotos, setPenyaPhotos] = useState<any[]>([]);
   const [misPenyes, setMisPenyes] = useState<string[]>([]);
@@ -1515,8 +1516,6 @@ function Home() {
       ...lugaresFijos,
       ...extraMapPoints,
       ...penyaMarkers,
-      ...actos.filter((a) => validCoordinates(a.lat, a.lng) && eventoSigueActivo(a,now)).map((a) => ({ id: "acto-" + a.id, categoria: a.tipo as Categoria, nombre: a.titulo, descripcion: a.descripcion || a.lugar || "", lat: Number(a.lat), lng: Number(a.lng), dia:a.dia, hora:a.hora, detalleId:"acto-"+a.id })),
-      ...eventosActivos.filter((e) => validCoordinates(e.lat, e.lng)).map((e) => ({ id: "evento-" + e.id, categoria: "evento" as const, nombre: e.titulo, descripcion: e.descripcion || e.lugar || "", lat: Number(e.lat), lng: Number(e.lng), dia:e.dia, hora:e.hora, detalleId:"evento-"+e.id })),
     ];
   }, [penyes, actos, eventosActivos, mapPoints, now, penyaProfileLogoSettings, penyaCardSettings, mayoralesPenyaId]);
 
@@ -1609,16 +1608,17 @@ function Home() {
     </div>
   </button>;
 
-  const goMap = (id?: string) => {
+  const goMap = (id?: string, coordinate?: {lat:number;lng:number}) => {
     if (!id) return;
     setCurrentPage("home");
-    const mapCategory:Categoria|null=id.startsWith("evento-")?"evento":id.startsWith("acto-")?(actos.find((item:any)=>"acto-"+item.id===id)?.tipo??null):"penya";
-    setCat(mapCategory);
+    setMapShouldLoad(true);
+    setCat(coordinate ? null : "penya");
     setQ("");
     setFocus(null);
+    setMapFocusCoordinate(coordinate || null);
     requestAnimationFrame(() => requestAnimationFrame(() => {
       document.getElementById("mapa")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      setFocus(id);
+      if (!coordinate) setFocus(id);
     }));
   };
   const closePenyaDetail = () => {
@@ -1698,11 +1698,16 @@ function Home() {
             <div><p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-primary">Apunta la fecha</p><h2 id="proxima-actividad-title" className="mt-1 text-xl font-extrabold text-primary sm:text-2xl">Lo próximo en las fiestas</h2></div>
             <button type="button" onClick={() => { setCurrentPage("eventos"); window.scrollTo({top:0,behavior:"smooth"}); }} className="rounded-full bg-primary px-4 py-2 text-xs font-bold text-primary-foreground sm:text-sm">Ver programa completo →</button>
           </div>
-          <div className="grid gap-2 p-3 sm:grid-cols-3 sm:gap-3 sm:p-4">
-            {proximasActividades.map((item:any)=><button type="button" key={item._origen+"-"+item.id} onClick={() => { setCurrentPage(item._origen==="penya"?"eventos":"eventos"); if(item._origen==="programa") setDia(item.dia); setFilterDay("all"); window.scrollTo({top:0,behavior:"smooth"}); }} className="flex min-w-0 items-center gap-3 rounded-2xl bg-primary/[.045] p-3 text-left transition hover:bg-primary/10">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-primary text-sm font-extrabold text-primary-foreground">{item.hora||"★"}</span>
-              <span className="min-w-0"><span className="block text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{fmtDia(item.dia)} · {item._origen==="penya"?"Plan de una peña":"Programa oficial"}</span><span className="mt-1 block line-clamp-2 text-sm font-extrabold leading-snug text-primary">{item.titulo}</span>{item.lugar&&<span className="mt-1 block truncate text-[11px] text-muted-foreground">📍 {item.lugar}</span>}</span>
-            </button>)}
+          <div className="grid gap-2 p-3 sm:grid-cols-2 sm:gap-3 sm:p-4 lg:grid-cols-3">
+            {proximasActividades.map((item:any)=>{
+              const thumb=item.imagen_url||item.imagen||item.foto_url||item.foto||"";
+              const hasLocation=Number.isFinite(Number(item.lat))&&Number.isFinite(Number(item.lng))&&item.lat!=null&&item.lng!=null;
+              return <button type="button" key={item._origen+"-"+item.id} onClick={() => hasLocation ? goMap((item._origen==="penya"?"evento-":"acto-")+item.id,{lat:Number(item.lat),lng:Number(item.lng)}) : (setCurrentPage("eventos"),setFilterDay("all"),window.scrollTo({top:0,behavior:"smooth"}))} className="flex min-w-0 items-center gap-3 rounded-2xl border border-primary/10 bg-primary/[.045] p-3 text-left transition hover:bg-primary/10">
+                <span className="grid h-[68px] w-[68px] shrink-0 place-items-center overflow-hidden rounded-xl bg-primary/10 text-primary">{thumb?<img src={thumb} alt="" loading="lazy" className="h-full w-full object-cover"/>:<span className="text-2xl">★</span>}</span>
+                <span className="min-w-0 flex-1"><span className="block text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{item._origen==="penya"?"Plan de una peña":"Programa oficial"} · {fmtDia(item.dia)}</span><span className="mt-1 block line-clamp-2 text-sm font-extrabold leading-snug text-primary">{item.titulo}</span><span className="mt-2 block text-xs font-extrabold text-[#b18432]">◷ {item.hora||"Hora por confirmar"}</span></span>
+                <span className="max-w-[34%] shrink-0 self-end text-right text-[10px] font-semibold leading-snug text-muted-foreground sm:text-xs">{item.lugar?<><span className="mb-1 block text-base">📍</span><span className="line-clamp-2">{item.lugar}</span></>:<span>Ubicación por confirmar</span>}</span>
+              </button>;
+            })}
           </div>
         </section>}
         <section id="mapa" className="scroll-mt-24">
@@ -1734,7 +1739,7 @@ function Home() {
               )}
               <ClientOnly fallback={<div className="h-full animate-pulse bg-muted" />}>
                 <Suspense fallback={<div className="h-full animate-pulse bg-muted" />}>
-                  {mapShouldLoad ? <FestMap lugares={visibles} hideBuildings={false} selectedCategory={cat} focusPrimaryRecinto={cat === "recinto"} primaryRecinto={{lat:Number(siteContent["recinto_principal_lat"] || siteContent["carpa_lat"] || 38.580445),lng:Number(siteContent["recinto_principal_lng"] || siteContent["carpa_lng"] || -0.102545)}} carpaEnabled={siteContent["carpa_mapa_activa"] !== "false"} carpaConfig={{lat:Number(siteContent["carpa_lat"]||38.580445),lng:Number(siteContent["carpa_lng"]||-0.102545),rotation:Number(siteContent["carpa_rotation"]||0),width:Number(siteContent["carpa_width"]||20),length:Number(siteContent["carpa_length"]||50)}} carpaMurciaEnabled={carpaMurciaConfig.enabled===true} carpaMurciaConfig={carpaMurciaConfig} carpaUpcomingEvent={carpaUpcomingEvent} focusId={focus} onPenyaClick={(id) => { setPenyaDetailFullscreen(false); setMapPenyaPreview(true); setSelectedPenya(penyes.find((p) => String(p.id) === String(id)) ?? null); }} onItemClick={(id)=>{setCurrentPage("eventos");setFilterDay("all");setFilterCategory(id.startsWith("acto-")?"actuaciones":"penyes");window.scrollTo({top:0,behavior:"smooth"});}} /> : <div className="h-full animate-pulse bg-gradient-to-br from-[#e8efed] to-[#d5e1df]" aria-label="El mapa se cargará al acercarte" />}
+                  {mapShouldLoad ? <FestMap lugares={visibles} hideBuildings={false} selectedCategory={cat} focusPrimaryRecinto={cat === "recinto"} primaryRecinto={{lat:Number(siteContent["recinto_principal_lat"] || siteContent["carpa_lat"] || 38.580445),lng:Number(siteContent["recinto_principal_lng"] || siteContent["carpa_lng"] || -0.102545)}} carpaEnabled={siteContent["carpa_mapa_activa"] !== "false"} carpaConfig={{lat:Number(siteContent["carpa_lat"]||38.580445),lng:Number(siteContent["carpa_lng"]||-0.102545),rotation:Number(siteContent["carpa_rotation"]||0),width:Number(siteContent["carpa_width"]||20),length:Number(siteContent["carpa_length"]||50)}} carpaMurciaEnabled={carpaMurciaConfig.enabled===true} carpaMurciaConfig={carpaMurciaConfig} carpaUpcomingEvent={carpaUpcomingEvent} focusId={focus} focusCoordinate={mapFocusCoordinate} onPenyaClick={(id) => { setPenyaDetailFullscreen(false); setMapPenyaPreview(true); setSelectedPenya(penyes.find((p) => String(p.id) === String(id)) ?? null); }} onItemClick={(id)=>{setCurrentPage("eventos");setFilterDay("all");setFilterCategory(id.startsWith("acto-")?"actuaciones":"penyes");window.scrollTo({top:0,behavior:"smooth"});}} /> : <div className="h-full animate-pulse bg-gradient-to-br from-[#e8efed] to-[#d5e1df]" aria-label="El mapa se cargará al acercarte" />}
                 </Suspense>
               </ClientOnly>
             </div>
@@ -1809,12 +1814,13 @@ function Home() {
                 const dateLabel = date.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"});
                 const label = item._agendaOrigen==="penya" ? "Evento de peña" : item.tipo==="actuacion" ? "Actuación" : "Evento oficial";
                 const isSaved = savedEventIds.includes(item._agendaId);
-                return <article id={item._agendaId} key={item._agendaId} className="group relative mx-auto w-full min-w-0">
+                const hasCoordinates = item.lat != null && item.lng != null && Number.isFinite(Number(item.lat)) && Number.isFinite(Number(item.lng));
+                return <article id={item._agendaId} key={item._agendaId} role={hasCoordinates?"button":undefined} tabIndex={hasCoordinates?0:undefined} onClick={()=>hasCoordinates&&goMap(item._agendaId,{lat:Number(item.lat),lng:Number(item.lng)})} onKeyDown={event=>{if(hasCoordinates&&(event.key==="Enter"||event.key===" ")){event.preventDefault();goMap(item._agendaId,{lat:Number(item.lat),lng:Number(item.lng)});}}} className={"group relative mx-auto w-full min-w-0 "+(hasCoordinates?"cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-[#c6a24b]/60":"")}>
                   <div className="relative aspect-square overflow-hidden rounded-[1.65rem] border-[5px] border-white bg-[#073d4a] shadow-[0_12px_34px_rgba(7,48,61,.16)] transition-transform duration-300 ease-out group-hover:-translate-y-1">
                     {image ? <img src={image} alt={item.titulo || "Cartel del evento"} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover"/> : <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#062d35] via-[#075b6d] to-[#16a8c8] px-7 pb-20 pt-10 text-center"><h2 className="text-3xl font-black uppercase leading-tight tracking-tight text-white sm:text-4xl">{item.titulo}</h2></div>}
                     <div className="absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-black via-black/75 via-55% to-transparent"/>
                     <div className="absolute left-3 top-3 rounded-full border border-[#ffe08a] bg-[#ffe08a] px-3 py-1.5 text-xs font-black tabular-nums text-[#382400] shadow-md">{date.toLocaleDateString("es-ES",{day:"2-digit",month:"short"}).replace(".","").toUpperCase()}</div>
-                    <button type="button" onClick={()=>void toggleSavedEvent(item._agendaId)} aria-label={isSaved?"Quitar de eventos guardados":"Guardar evento"} aria-pressed={isSaved} className={"absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full border border-white/80 shadow-md transition "+(isSaved?"bg-[#e84d83] text-white":"bg-white/95 text-[#173f52]")}><svg viewBox="0 0 24 24" className="h-5 w-5" fill={isSaved?"currentColor":"none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-4-6 4z"/></svg></button>
+                    <button type="button" onClick={event=>{event.stopPropagation();void toggleSavedEvent(item._agendaId);}} aria-label={isSaved?"Quitar de eventos guardados":"Guardar evento"} aria-pressed={isSaved} className={"absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full border border-white/80 shadow-md transition "+(isSaved?"bg-[#e84d83] text-white":"bg-white/95 text-[#173f52]")}><svg viewBox="0 0 24 24" className="h-5 w-5" fill={isSaved?"currentColor":"none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-4-6 4z"/></svg></button>
                     <div className="absolute inset-x-4 bottom-4 text-white">
                       <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-white/80">{label} · {item.hora || "Hora por confirmar"}</p>
                       <h2 className="mt-1 line-clamp-2 text-xl font-black leading-tight drop-shadow sm:text-2xl">{item.titulo}</h2>
@@ -1823,7 +1829,7 @@ function Home() {
                     </div>
                   </div>
                   {item.descripcion && <p className="px-2 pt-2 text-xs leading-relaxed text-muted-foreground line-clamp-2">{item.descripcion}</p>}
-                  {item.lat != null && item.lng != null && <button type="button" onClick={()=>goMap(item._agendaId)} className="ml-2 mt-1 text-[10px] font-extrabold text-primary underline underline-offset-2 sm:text-xs">Ver ubicación ↗</button>}
+                  {item.lat != null && item.lng != null && <button type="button" onClick={event=>{event.stopPropagation();goMap(item._agendaId,{lat:Number(item.lat),lng:Number(item.lng)});}} className="ml-2 mt-1 text-[10px] font-extrabold text-primary underline underline-offset-2 sm:text-xs">Ver ubicación ↗</button>}
                 </article>;
               })}
             </div> : <div className="rounded-2xl border border-dashed border-border p-6 text-sm text-muted-foreground">{showSavedEvents ? "Todavía no has guardado ningún evento. Pulsa el marcador de una tarjeta para añadirlo aquí." : eventsSearch ? "No hay eventos publicados que coincidan con la búsqueda." : "Todavía no hay eventos publicados en la agenda."}</div>;
