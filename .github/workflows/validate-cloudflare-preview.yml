@@ -86,7 +86,14 @@ jobs:
           PENYA_IMAGE_URL=$(node -e "const d=JSON.parse(require('node:fs').readFileSync('/tmp/festalfas-public.json','utf8')); const p=d.penyes.find(x=>String(x.foto_url||'').startsWith('https://')); process.stdout.write(p?.foto_url||'')")
           curl --fail --silent --show-error "$PENYA_IMAGE_URL" -o /tmp/festalfas-penya.jpg
           test -s /tmp/festalfas-penya.jpg
-          echo "Portada y una imagen de peña descargan correctamente desde el almacenamiento original."
+          node -e "const d=JSON.parse(require('node:fs').readFileSync('/tmp/festalfas-public.json','utf8'));const c=Object.fromEntries(d.site_content.map(x=>[x.clave,x.valor]));const p=d.penyes.find(x=>String(x.nombre||'').toLowerCase()==='enredats');const photos=d.penya_fotos.filter(x=>p&&String(x.penya_id)===String(p.id));const awards=JSON.parse(c.penyes_premios_json||'[]');const badges=JSON.parse(c.penyes_insignias_json||'{}');if(!p||photos.length<4||awards.length<23||Object.keys(badges).length<17)throw new Error('No se han recuperado todos los premios, insignias o las cuatro fotos de Enredats');console.log('Recuperación verificada:',JSON.stringify({enredats:p.nombre,fotos:photos.length,premios:awards.length,insignias:Object.keys(badges).length}));"
+          ENREDATS_PHOTO_URL=$(node -e "const d=JSON.parse(require('node:fs').readFileSync('/tmp/festalfas-public.json','utf8'));const p=d.penyes.find(x=>String(x.nombre||'').toLowerCase()==='enredats');const f=d.penya_fotos.find(x=>p&&String(x.penya_id)===String(p.id));process.stdout.write(f?.url||'')")
+          curl --fail --silent --show-error "$ENREDATS_PHOTO_URL" -o /tmp/enredats-gallery.jpg
+          test -s /tmp/enredats-gallery.jpg
+          BADGE_URL=$(node -e "const d=JSON.parse(require('node:fs').readFileSync('/tmp/festalfas-public.json','utf8'));const c=Object.fromEntries(d.site_content.map(x=>[x.clave,x.valor]));const b=Object.values(JSON.parse(c.penyes_insignias_json||'{}'))[0];process.stdout.write(b?.url||'')")
+          curl --fail --silent --show-error "$BADGE_URL" -o /tmp/penya-award-badge.png
+          test -s /tmp/penya-award-badge.png
+          echo "Premios, insignias y galería de Enredats recuperados; sus imágenes responden correctamente."
           curl --fail --silent --show-error "https://festalfas-preview.penyera.workers.dev/" -o /tmp/festalfas-home.html
           grep -qi "PENYERA" /tmp/festalfas-home.html
           curl --fail --silent --show-error "https://festalfas-preview.penyera.workers.dev/map-data/roads-render.geojson" -o /tmp/festalfas-roads-render.geojson
