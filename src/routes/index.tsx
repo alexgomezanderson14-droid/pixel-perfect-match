@@ -417,11 +417,37 @@ function Home() {
   const penyaScrollEndTimerRef = useRef<number | null>(null);
   const penyaCarouselSignatureRef = useRef("");
   const [eventsSearch, setEventsSearch] = useState("");
+  const [savedEventIds, setSavedEventIds] = useState<string[]>([]);
+  const [showSavedEvents, setShowSavedEvents] = useState(false);
   const [filterDay, setFilterDay] = useState<"upcoming"|"today"|"tomorrow"|"all">("upcoming");
   const [filterCategory, setFilterCategory] = useState<"all"|"programa"|"actuaciones"|"penyes">("all");
   const [currentPage, setCurrentPage] = useState<"home"|"noticias"|"buscar"|"eventos"|"mapa"|"penyes"|"info">("home");
   const [settingsClosing, setSettingsClosing] = useState(false);
   const [accountUser, setAccountUser] = useState<any>(null);
+  useEffect(() => {
+    const localKey = "penyera-eventos-guardados";
+    let localIds: string[] = [];
+    try { const parsed = JSON.parse(safeLocalStorageGet(localKey) || "[]"); if (Array.isArray(parsed)) localIds = parsed.map(String); } catch { localIds = []; }
+    const accountIds = Array.isArray(accountUser?.user_metadata?.penyera_saved_events) ? accountUser.user_metadata.penyera_saved_events.map(String) : [];
+    const merged = [...new Set([...accountIds, ...localIds])].slice(0, 500);
+    setSavedEventIds(merged);
+    try { window.localStorage.setItem(localKey, JSON.stringify(merged)); } catch { /* El guardado en cuenta sigue disponible. */ }
+    if (accountUser?.id && merged.some((id) => !accountIds.includes(id))) {
+      void supabase.auth.updateUser({ data: { penyera_saved_events: merged } }).then(({ data, error }) => {
+        if (!error && data.user) setAccountUser(data.user);
+      });
+    }
+  }, [accountUser?.id]);
+  const toggleSavedEvent = async (eventId: string) => {
+    const next = savedEventIds.includes(eventId) ? savedEventIds.filter((id) => id !== eventId) : [...savedEventIds, eventId].slice(-500);
+    setSavedEventIds(next);
+    try { window.localStorage.setItem("penyera-eventos-guardados", JSON.stringify(next)); } catch { /* La selección sigue activa en memoria. */ }
+    if (accountUser?.id) {
+      const { data, error } = await supabase.auth.updateUser({ data: { penyera_saved_events: next } });
+      if (error) setAccountMessage("No se ha podido sincronizar tus eventos guardados. Se conservarán en este dispositivo.");
+      else if (data.user) setAccountUser(data.user);
+    }
+  };
   const [profileDraft, setProfileDraft] = useState({ nombre_completo: "", nombre_visible: "", telefono: "", localidad: "", referencia_festera: "", avatar_url: "" });
   const [profileAvatarFile, setProfileAvatarFile] = useState<File | null>(null);
   const [profileLoaded, setProfileLoaded] = useState(false);
@@ -1744,6 +1770,7 @@ function Home() {
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">Descubre las próximas actividades, encuentros y propuestas de las peñas.</p>
           </header>
           <label className="mb-4 block"><span className="sr-only">Buscar eventos</span><input type="search" value={eventsSearch} onChange={e=>setEventsSearch(e.target.value)} placeholder="Buscar eventos por nombre, peña o lugar…" className="w-full rounded-2xl border border-border bg-card px-4 py-3 text-base shadow-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"/></label>
+          <div className="mb-5 flex items-center justify-between gap-3"><p className="text-xs font-semibold text-muted-foreground">{showSavedEvents ? "Tus eventos guardados" : "Próximos planes para disfrutar"}</p><button type="button" onClick={()=>setShowSavedEvents(value=>!value)} aria-pressed={showSavedEvents} className={"inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-extrabold transition "+(showSavedEvents?"border-[#173f52] bg-[#173f52] text-white":"border-border bg-card text-[#173f52]")}><span aria-hidden="true">▣</span>{showSavedEvents?"Ver todos los eventos":"Guardados"}<span className="rounded-full bg-black/10 px-2 py-0.5 tabular-nums">{savedEventIds.length}</span></button></div>
           <details className="glass mb-6 rounded-2xl p-3 sm:p-4">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-bold text-primary"><span className="flex min-w-0 items-center gap-2"><span>☷ Filtros</span><span className="truncate text-xs font-medium text-muted-foreground">{({upcoming:"Próximos eventos",today:"Hoy",tomorrow:"Mañana",all:"Todos los días"} as const)[filterDay]} · {({all:"Todas las categorías",programa:"Programa oficial",actuaciones:"Actuaciones",penyes:"Eventos de peñas"} as const)[filterCategory]}</span></span><span className="shrink-0 text-sm">⌄</span></summary>
             <div className="mt-3 space-y-3 border-t border-border/60 pt-3">
@@ -1772,7 +1799,7 @@ function Home() {
                 || (filterCategory==="programa" && item._agendaOrigen==="oficial" && item.tipo==="evento")
                 || (filterCategory==="actuaciones" && item._agendaOrigen==="oficial" && (item.tipo==="actuacion" || /tardeo|mañaneo|mananeo|nocheo|festes? al carrer|fiestas? en la calle/i.test(item.titulo||"")));
               const dayOk = filterDay==="all" || filterDay==="upcoming" || day===(filterDay==="today"?todayKey:tomorrowKey);
-              return typeOk && dayOk && (!term || text.includes(term));
+              return typeOk && (showSavedEvents ? savedEventIds.includes(item._agendaId) : dayOk) && (!term || text.includes(term));
             }).sort((a:any,b:any)=>normalizarFecha(a)-normalizarFecha(b));
             return agenda.length ? <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {agenda.map((item:any)=>{
@@ -1781,25 +1808,25 @@ function Home() {
                 const date = new Date(String(item.dia).slice(0,10)+"T12:00:00");
                 const dateLabel = date.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"});
                 const label = item._agendaOrigen==="penya" ? "Evento de peña" : item.tipo==="actuacion" ? "Actuación" : "Evento oficial";
-                return <article id={item._agendaId} key={item._agendaId} className="group relative mx-auto w-full max-w-[760px] min-w-0">
-                  <div className="relative overflow-hidden rounded-[1.65rem] border-[5px] border-white bg-[#073d4a] shadow-[0_12px_34px_rgba(7,48,61,.16)] transition-transform duration-500 ease-out group-hover:-translate-y-1">
-                    {image ? <img src={image} alt={item.titulo || "Cartel del evento"} loading="lazy" decoding="async" className="block h-auto max-h-[440px] min-h-[210px] w-full object-contain"/> : <div className="flex aspect-[1.55/1] items-center justify-center bg-gradient-to-br from-[#062d35] via-[#075b6d] to-[#16a8c8] px-8 py-12 text-center"><h2 className="text-3xl font-black uppercase leading-tight tracking-tight text-white sm:text-5xl">{item.titulo}</h2></div>}
-                    <div className="absolute left-4 top-4 rounded-full border border-white/80 bg-white px-3.5 py-1.5 text-xs font-black tabular-nums text-[#071b20] shadow-sm sm:left-5 sm:top-5 sm:px-4 sm:py-2 sm:text-sm">{item.hora || "Hora por confirmar"}</div>
-                    {!image && <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/25 via-transparent to-transparent"/>}
-                  </div>
-                  <div className="flex items-start justify-between gap-3 px-2 pb-1 pt-3 sm:px-4 sm:pt-4">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-primary/70 sm:text-xs">{label} · {dateLabel}</p>
-                      <h2 className="mt-1 text-lg font-extrabold leading-tight text-[#173f52] sm:text-xl">{item.titulo}</h2>
-                      {item.lugar && <p className="mt-1 text-xs font-semibold text-muted-foreground sm:text-sm">📍 {item.lugar}</p>}
-                      {item.descripcion && <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground sm:text-sm">{item.descripcion}</p>}
+                const isSaved = savedEventIds.includes(item._agendaId);
+                return <article id={item._agendaId} key={item._agendaId} className="group relative mx-auto w-full min-w-0">
+                  <div className="relative aspect-square overflow-hidden rounded-[1.65rem] border-[5px] border-white bg-[#073d4a] shadow-[0_12px_34px_rgba(7,48,61,.16)] transition-transform duration-300 ease-out group-hover:-translate-y-1">
+                    {image ? <img src={image} alt={item.titulo || "Cartel del evento"} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover"/> : <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#062d35] via-[#075b6d] to-[#16a8c8] px-7 pb-20 pt-10 text-center"><h2 className="text-3xl font-black uppercase leading-tight tracking-tight text-white sm:text-4xl">{item.titulo}</h2></div>}
+                    <div className="absolute inset-x-0 bottom-0 h-[48%] bg-gradient-to-t from-black/90 via-black/55 to-transparent"/>
+                    <div className="absolute left-3 top-3 rounded-full border border-white/80 bg-white px-3 py-1.5 text-xs font-black tabular-nums text-[#071b20] shadow-sm">{date.toLocaleDateString("es-ES",{day:"2-digit",month:"short"}).replace(".","").toUpperCase()}</div>
+                    <button type="button" onClick={()=>void toggleSavedEvent(item._agendaId)} aria-label={isSaved?"Quitar de eventos guardados":"Guardar evento"} aria-pressed={isSaved} className={"absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full border border-white/80 shadow-md transition "+(isSaved?"bg-[#e84d83] text-white":"bg-white/95 text-[#173f52]")}><svg viewBox="0 0 24 24" className="h-5 w-5" fill={isSaved?"currentColor":"none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-4-6 4z"/></svg></button>
+                    <div className="absolute inset-x-4 bottom-4 text-white">
+                      <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-white/80">{label} · {item.hora || "Hora por confirmar"}</p>
+                      <h2 className="mt-1 line-clamp-2 text-xl font-black leading-tight drop-shadow sm:text-2xl">{item.titulo}</h2>
+                      {item.lugar && <p className="mt-1 truncate text-xs font-semibold text-white/90 sm:text-sm">📍 {item.lugar}</p>}
+                      {penya && <p className="mt-1 truncate text-[10px] font-bold text-white/80">{penya.nombre}</p>}
                     </div>
-                    {penya && <div className="flex max-w-[28%] shrink-0 flex-col items-center gap-1 text-center"><div className="h-10 w-10 overflow-hidden rounded-full border-2 border-white bg-white shadow-sm sm:h-12 sm:w-12">{(penya as any).foto && <img src={(penya as any).foto} alt="" className="h-full w-full object-cover"/>}</div><span className="line-clamp-2 text-[9px] font-extrabold leading-tight text-[#173f52] sm:text-[10px]">{penya.nombre}</span></div>}
                   </div>
-                  {item.lat != null && item.lng != null && <button type="button" onClick={()=>goMap(item._agendaId)} className="ml-2 mt-1 text-[10px] font-extrabold text-primary underline underline-offset-2 sm:ml-4 sm:text-xs">Ver ubicación ↗</button>}
+                  {item.descripcion && <p className="px-2 pt-2 text-xs leading-relaxed text-muted-foreground line-clamp-2">{item.descripcion}</p>}
+                  {item.lat != null && item.lng != null && <button type="button" onClick={()=>goMap(item._agendaId)} className="ml-2 mt-1 text-[10px] font-extrabold text-primary underline underline-offset-2 sm:text-xs">Ver ubicación ↗</button>}
                 </article>;
               })}
-            </div> : <div className="rounded-2xl border border-dashed border-border p-6 text-sm text-muted-foreground">{eventsSearch ? "No hay eventos publicados que coincidan con la búsqueda." : "Todavía no hay eventos publicados en la agenda."}</div>;
+            </div> : <div className="rounded-2xl border border-dashed border-border p-6 text-sm text-muted-foreground">{showSavedEvents ? "Todavía no has guardado ningún evento. Pulsa el marcador de una tarjeta para añadirlo aquí." : eventsSearch ? "No hay eventos publicados que coincidan con la búsqueda." : "Todavía no hay eventos publicados en la agenda."}</div>;
           })()}
         </section>
       </main>}
