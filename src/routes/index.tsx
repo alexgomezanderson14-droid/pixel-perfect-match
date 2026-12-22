@@ -143,15 +143,6 @@ function instagramUrl(value?: string | null) {
   return raw.startsWith("http") ? raw : "https://www.instagram.com/" + raw;
 }
 
-function safeHttpUrl(value: unknown): string | null {
-  const raw = String(value ?? "").trim();
-  if (!raw) return null;
-  try {
-    const url = new URL(/^https?:\/\//i.test(raw) ? raw : "https://" + raw);
-    return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : null;
-  } catch { return null; }
-}
-
 async function shareWebsite() {
   const url = window.location.href;
   const title = "Fiestas de l'Alfàs del Pi";
@@ -545,19 +536,19 @@ function Home() {
     const frame = window.requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "auto" }));
     return () => window.cancelAnimationFrame(frame);
   }, [currentPage, noticiaSeleccionada]);
-  // Bloquea el desplazamiento del documento mientras haya una ventana modal abierta.
-  // El contenido de la propia ventana conserva su scroll interno.
+  // El bloqueo se activa/desactiva solo al pasar de cero a uno o de uno a cero
+  // modales. Así no se restaura un overflow:hidden antiguo al cerrar una foto.
+  const modalOpen = Boolean(
+    mapPenyaPreview || mapFullscreen || penyaGalleryOpen ||
+    fotoAmpliada !== null || penyaFotoAmpliada !== null ||
+    noticiaSeleccionada || brandInfoOpen || showWelcomePreview ||
+    managingPenyaPhotos || editingPenyaProfile || showPenyaJoinDialog ||
+    eventFormPenya || form || Boolean(selectedPenya)
+  );
   useEffect(() => {
-    const modalOpen = Boolean(
-      mapPenyaPreview || mapFullscreen || penyaGalleryOpen ||
-      fotoAmpliada !== null || penyaFotoAmpliada !== null ||
-      noticiaSeleccionada || brandInfoOpen || showWelcomePreview ||
-      managingPenyaPhotos || editingPenyaProfile || showPenyaJoinDialog ||
-      eventFormPenya || form || Boolean(selectedPenya)
-    );
-    if (!modalOpen) return;
     const html = document.documentElement;
     const body = document.body;
+    if (!modalOpen) return;
     const previousHtmlOverflow = html.style.overflow;
     const previousBodyOverflow = body.style.overflow;
     const previousHtmlOverscroll = html.style.overscrollBehavior;
@@ -566,36 +557,25 @@ function Home() {
     body.style.overflow = "hidden";
     html.style.overscrollBehavior = "none";
     body.style.overscrollBehavior = "none";
-
-    // Un único controlador gestiona el bloqueo de scroll de todos los diálogos.
-    // Evita que dos efectos restauren valores distintos al cerrar una vista completa.
+    return () => {
+      html.style.overflow = previousHtmlOverflow;
+      body.style.overflow = previousBodyOverflow;
+      html.style.overscrollBehavior = previousHtmlOverscroll;
+      body.style.overscrollBehavior = previousBodyOverscroll;
+    };
+  }, [modalOpen]);
+  useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      if (mapFullscreen) {
-        setMapFullscreen(false);
-        return;
-      }
+      if (mapFullscreen) { setMapFullscreen(false); return; }
       if (selectedPenya && penyaDetailFullscreen) {
         setSelectedPenya(null);
         setPenyaDetailFullscreen(false);
       }
     };
     window.addEventListener("keydown", closeOnEscape);
-
-    return () => {
-      window.removeEventListener("keydown", closeOnEscape);
-      html.style.overflow = previousHtmlOverflow;
-      body.style.overflow = previousBodyOverflow;
-      html.style.overscrollBehavior = previousHtmlOverscroll;
-      body.style.overscrollBehavior = previousBodyOverscroll;
-    };
-  }, [
-    mapPenyaPreview, mapFullscreen, penyaGalleryOpen, fotoAmpliada,
-    penyaFotoAmpliada, noticiaSeleccionada, brandInfoOpen,
-    showWelcomePreview, managingPenyaPhotos, editingPenyaProfile,
-    showPenyaJoinDialog, eventFormPenya, form,
-    selectedPenya, penyaDetailFullscreen
-  ]);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [mapFullscreen, selectedPenya, penyaDetailFullscreen]);
   useEffect(() => {
     if (currentPage !== "home" || mapShouldLoad) return;
     const target = mapViewportRef.current;
