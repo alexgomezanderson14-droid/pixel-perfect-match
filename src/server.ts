@@ -275,23 +275,29 @@ async function restoreLegacyPenyaContent(db: D1Database): Promise<void> {
     await db.prepare("INSERT OR IGNORE INTO penya_fotos (id,penya_id,url,descripcion,destacada,visible,created_at) VALUES (?,?,?,?,?,?,?)")
       .bind(photo.id,penyaId,photo.url,photo.descripcion,photo.destacada,photo.visible,photo.created_at).run();
   }
+  const storedRows = await db.prepare("SELECT clave,valor FROM site_content WHERE clave IN ('penyes_premios_json','penyes_premios_omitidos_json','penyes_insignias_json','premios_sin_premios_imagen_url','premios_sin_premios_imagen_scale')").all<{ clave: string; valor: string }>();
+  const stored = new Map((storedRows.results ?? []).map(row => [row.clave, row.valor]));
+  const parseStored = <T,>(raw: string | undefined, fallback: T): T => {
+    try { return raw ? JSON.parse(raw) as T : fallback; } catch { return fallback; }
+  };
+  const currentAwards = parseStored<Array<{ id: string } & Record<string, unknown>>>(stored.get("penyes_premios_json"), []);
+  const awardsById = new Map<string, (typeof legacy.awards)[number]>();
+  for (const award of legacy.awards) awardsById.set(award.id, award);
+  for (const award of currentAwards) {
+    if (award && typeof award.id === "string") awardsById.set(award.id, award as (typeof legacy.awards)[number]);
+  }
+  const currentOmitted = parseStored<string[]>(stored.get("penyes_premios_omitidos_json"), []);
+  const currentInsignias = parseStored<Record<string, unknown>>(stored.get("penyes_insignias_json"), {});
+  const mergedInsignias = { ...legacy.insignias, ...currentInsignias };
   const content = [
-    ["penyes_premios_json", JSON.stringify(legacy.awards), "[]"],
-    ["penyes_premios_omitidos_json", JSON.stringify(legacy.omitted), "[]"],
-    ["penyes_insignias_json", JSON.stringify(legacy.insignias), "{}"],
-    ["premios_sin_premios_imagen_url", legacy.noAwardsImage, ""],
-    ["premios_sin_premios_imagen_scale", legacy.noAwardsScale, ""],
+    ["penyes_premios_json", JSON.stringify([...awardsById.values()])],
+    ["penyes_premios_omitidos_json", JSON.stringify([...new Set([...legacy.omitted, ...currentOmitted])])],
+    ["penyes_insignias_json", JSON.stringify(mergedInsignias)],
+    ["premios_sin_premios_imagen_url", stored.get("premios_sin_premios_imagen_url") || legacy.noAwardsImage],
+    ["premios_sin_premios_imagen_scale", stored.get("premios_sin_premios_imagen_scale") || legacy.noAwardsScale],
   ] as const;
-  for (const [key,value,emptyValue] of content) {
-    const current = await db.prepare("SELECT valor FROM site_content WHERE clave=?").bind(key).first<{ valor: string }>();
-    let isEmpty = !current || !String(current.valor ?? "").trim();
-    if (current && !isEmpty) {
-      try {
-        const parsed = JSON.parse(current.valor);
-        isEmpty = Array.isArray(parsed) ? parsed.length === 0 : (parsed && typeof parsed === "object" ? Object.keys(parsed).length === 0 : false);
-      } catch { isEmpty = current.valor === emptyValue; }
-    }
-    if (isEmpty) {
+  for (const [key,value] of content) {
+    if (stored.get(key) !== value) {
       await db.prepare("INSERT INTO site_content (clave,valor,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor,updated_at=CURRENT_TIMESTAMP").bind(key,value).run();
     }
   }
