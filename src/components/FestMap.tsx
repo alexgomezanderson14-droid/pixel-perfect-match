@@ -786,49 +786,49 @@ export default function FestMap({
           const serviceName = normalizeParkingName(title);
           const isHealthCenter = kind === 'service' && (serviceFid === 1 || serviceName.includes('centro de salud'));
           const isLocalPolice = kind === 'service' && (serviceFid === 2 || serviceName.includes('policia local') || serviceName.includes('oficina policia'));
-          const serviceInfo = isHealthCenter ? `<div style="margin-top:12px;display:grid;gap:10px;color:#23434b;">
-            <div style="padding:13px;border-radius:15px;background:#edf8f7;border:1px solid #d2e9e6;">
-              <div style="font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#287b78;">📍 DÓNDE ESTÁ</div>
-              <div style="margin-top:5px;font-size:16px;font-weight:850;line-height:1.3;">C/ Príncipes de España, 6</div>
+          const serviceInfo = isHealthCenter ? `<div style="margin-top:8px;display:grid;gap:7px;color:#23434b;">
+            <div style="padding:9px 10px;border-radius:12px;background:#edf8f7;border:1px solid #d2e9e6;">
+              <div style="font-size:9px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:#287b78;">📍 Dirección</div>
+              <div style="margin-top:3px;font-size:14px;font-weight:850;line-height:1.25;">C/ Príncipes de España, 6</div>
             </div>
-            <div style="padding:13px;border-radius:15px;background:#f2f6fb;border:1px solid #dce6f2;">
-              <div style="font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#315b91;">☎️ LLAMAR</div>
-              <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
-                <a href="tel:966870080" style="padding:10px 12px;border-radius:10px;background:#176b91;color:#fff;font-size:15px;font-weight:900;text-decoration:none;">966 870 080</a>
-                <a href="tel:966870082" style="padding:10px 12px;border-radius:10px;background:#176b91;color:#fff;font-size:15px;font-weight:900;text-decoration:none;">966 870 082</a>
+            <div style="padding:9px 10px;border-radius:12px;background:#f2f6fb;border:1px solid #dce6f2;">
+              <div style="font-size:9px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:#315b91;">☎️ Teléfonos</div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
+                <a href="tel:966870080" style="padding:7px 9px;border-radius:9px;background:#176b91;color:#fff;font-size:13px;font-weight:900;text-decoration:none;">966 870 080</a>
+                <a href="tel:966870082" style="padding:7px 9px;border-radius:9px;background:#176b91;color:#fff;font-size:13px;font-weight:900;text-decoration:none;">966 870 082</a>
               </div>
             </div>
-            <div style="padding:13px;border-radius:15px;background:#fff8e9;border:1px solid #f0e2bd;">
-              <div style="font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#93651c;">🕒 HORARIO</div>
-              <div style="margin-top:7px;font-size:14px;line-height:1.5;"><strong>Habitual</strong><br/>Lunes a viernes · 08:00–21:00</div>
-              <div style="margin-top:7px;font-size:14px;line-height:1.5;"><strong>Verano (julio–septiembre)</strong><br/>Lunes a viernes · 08:00–15:00</div>
-              <div style="margin-top:7px;font-size:14px;line-height:1.5;"><strong>Atención continuada</strong><br/>Noches desde las 15:00 y fines de semana/festivos · 24 h</div>
+            <div style="padding:9px 10px;border-radius:12px;background:#fff8e9;border:1px solid #f0e2bd;">
+              <div style="font-size:9px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:#93651c;">🕒 Horario</div>
+              <div style="margin-top:5px;font-size:12px;line-height:1.4;"><strong>Habitual:</strong> L–V, 08:00–21:00</div>
+              <div style="margin-top:3px;font-size:12px;line-height:1.4;"><strong>Verano (jul–sep):</strong> L–V, 08:00–15:00</div>
+              <div style="margin-top:3px;font-size:12px;line-height:1.4;"><strong>Atención continuada:</strong> noches desde 15:00 y fines de semana/festivos, 24 h</div>
             </div>
-            <div style="padding:10px 13px;border-radius:12px;background:#fff0ef;color:#9b3029;font-size:14px;font-weight:850;">Emergencias: <a href="tel:112" style="color:#b42318;font-size:17px;font-weight:950;">112</a></div>
-          </div>` : isLocalPolice ? `<div style="margin-top:12px;display:grid;gap:10px;color:#23405c;">
-            <div style="padding:13px;border-radius:15px;background:#f2f6fb;border:1px solid #dce6f2;">
-              <div style="font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#315b91;">📍 DÓNDE ESTÁ</div>
-              <div style="margin-top:5px;font-size:16px;font-weight:850;line-height:1.3;">C/ Elx, 1</div>
+            <div style="padding:8px 10px;border-radius:11px;background:#fff0ef;color:#9b3029;font-size:12px;font-weight:850;">Emergencias: <a href="tel:112" style="color:#b42318;font-size:15px;font-weight:950;">112</a></div>
+          </div>` : isLocalPolice ? `<div style="margin-top:8px;display:grid;gap:7px;color:#23405c;">
+            <div style="padding:9px 10px;border-radius:12px;background:#f2f6fb;border:1px solid #dce6f2;">
+              <div style="font-size:9px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:#315b91;">📍 Dirección</div>
+              <div style="margin-top:3px;font-size:14px;font-weight:850;line-height:1.25;">C/ Elx, 1</div>
             </div>
-            <div style="padding:13px;border-radius:15px;background:#edf4ff;border:1px solid #d8e4f5;">
-              <div style="font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#315b91;">☎️ LLAMAR A POLICÍA LOCAL</div>
-              <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
-                <a href="tel:965887100" style="padding:10px 12px;border-radius:10px;background:#315b91;color:#fff;font-size:15px;font-weight:900;text-decoration:none;">965 887 100</a>
-                <a href="tel:965887200" style="padding:10px 12px;border-radius:10px;background:#315b91;color:#fff;font-size:15px;font-weight:900;text-decoration:none;">965 887 200</a>
+            <div style="padding:9px 10px;border-radius:12px;background:#edf4ff;border:1px solid #d8e4f5;">
+              <div style="font-size:9px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:#315b91;">☎️ Teléfonos</div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
+                <a href="tel:965887100" style="padding:7px 9px;border-radius:9px;background:#315b91;color:#fff;font-size:13px;font-weight:900;text-decoration:none;">965 887 100</a>
+                <a href="tel:965887200" style="padding:7px 9px;border-radius:9px;background:#315b91;color:#fff;font-size:13px;font-weight:900;text-decoration:none;">965 887 200</a>
               </div>
             </div>
-            <div style="padding:12px 13px;border-radius:14px;background:#eef8f0;border:1px solid #d6eadb;font-size:15px;line-height:1.45;"><strong>🕒 Servicio 24 horas</strong><br/>Todos los días, a cualquier hora.</div>
-            <div style="padding:12px 13px;border-radius:14px;background:#fff0ef;color:#9b3029;font-size:14px;font-weight:850;">Emergencias: <a href="tel:112" style="color:#b42318;font-size:17px;font-weight:950;">112</a></div>
-            <div style="padding:12px 13px;border-radius:14px;background:#f5f6f8;font-size:14px;line-height:1.4;"><strong>Email</strong><br/><a href="mailto:policia@alfas.com" style="color:#245b9a;font-weight:850;text-decoration:underline;">policia@alfas.com</a></div>
+            <div style="padding:9px 10px;border-radius:12px;background:#eef8f0;border:1px solid #d6eadb;font-size:12px;line-height:1.35;"><strong>🕒 Servicio 24 horas</strong> · Todos los días</div>
+            <div style="padding:8px 10px;border-radius:11px;background:#fff0ef;color:#9b3029;font-size:12px;font-weight:850;">Emergencias: <a href="tel:112" style="color:#b42318;font-size:15px;font-weight:950;">112</a></div>
+            <div style="padding:8px 10px;border-radius:11px;background:#f5f6f8;font-size:12px;"><strong>Email:</strong> <a href="mailto:policia@alfas.com" style="color:#245b9a;font-weight:850;text-decoration:underline;">policia@alfas.com</a></div>
           </div>` : '';
           const extra = kind === 'parking' ? `<div style="margin-top:11px;display:flex;align-items:center;gap:12px;padding:12px;border-radius:15px;background:linear-gradient(135deg,#eaf4f5,#f4f7f2);border:1px solid #d6e5e3;"><div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:76px;min-height:70px;padding:7px 10px;border-radius:13px;background:#176b91;color:#fff;"><strong style="font-size:27px;font-weight:900;line-height:1;">${plazas !== null && plazas !== undefined && plazas !== '' ? esc(String(plazas)) : '—'}</strong><span style="margin-top:4px;font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;">plazas</span></div><div style="min-width:0;"><strong style="display:block;font-size:12px;color:#173f52;">Capacidad</strong><span style="display:block;margin-top:3px;font-size:10px;line-height:1.4;color:#60747a;">${plazas !== null && plazas !== undefined && plazas !== '' ? (capacitySource ? `Fuente: ${esc(capacitySource)}` : 'Dato indicado') : 'Plazas sin confirmar'}</span></div></div>${parkingWarning}${p.tipo ? `<div style="margin-top:8px;font-size:11px;color:#52666b;"><strong>Tipo:</strong> ${esc(String(p.tipo))}</div>` : ''}${parkingLocation}` : serviceInfo || (p.tipo ? `<div style="margin-top:6px;font-size:11px;color:#52666b;"><strong>Tipo:</strong> ${esc(String(p.tipo))}</div>` : '');
           const headerIcon = kind === "parking" ? "P" : kind === "bathroom" ? "WC" : isHealthCenter ? "✚" : isLocalPolice ? "🚓" : "＋";
-          const html = `<article style="width:100%;overflow:hidden;border-radius:21px;background:#fff;color:#173f52;font-family:inherit;"><header style="display:flex;align-items:center;gap:11px;padding:15px 48px 14px 15px;background:linear-gradient(125deg,#173f52 0%,#285d68 72%,#527b72 140%);color:#fff;"><span style="display:flex;align-items:center;justify-content:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;background:rgba(255,255,255,.16);font-size:${kind === "bathroom" ? "13px" : "20px"};font-weight:900;">${headerIcon}</span><div style="min-width:0;"><div style="font-size:9px;font-weight:850;letter-spacing:.16em;text-transform:uppercase;color:#ffffffb8;">${esc(subtitle)}</div><div style="margin-top:4px;font-size:18px;font-weight:900;line-height:1.12;">${esc(title)}</div></div></header><div style="padding:13px 14px 14px;"><p style="margin:0;color:#52666b;font-size:14px;line-height:1.5;">${esc(description)}</p>${extra}</div></article>`;
-          const popup = new api.Popup({ offset: 16, closeButton: true, maxWidth: "350px", className: "fest-carpa-popup" }).setLngLat(event.lngLat).setHTML(html).addTo(instance);
+          const html = `<article style="width:100%;max-height:calc(100dvh - 110px);overflow-y:auto;overflow-x:hidden;border-radius:18px;background:#fff;color:#173f52;font-family:inherit;"><header style="display:flex;align-items:center;gap:11px;padding:15px 48px 14px 15px;background:linear-gradient(125deg,#173f52 0%,#285d68 72%,#527b72 140%);color:#fff;"><span style="display:flex;align-items:center;justify-content:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;background:rgba(255,255,255,.16);font-size:${kind === "bathroom" ? "13px" : "20px"};font-weight:900;">${headerIcon}</span><div style="min-width:0;"><div style="font-size:9px;font-weight:850;letter-spacing:.16em;text-transform:uppercase;color:#ffffffb8;">${esc(subtitle)}</div><div style="margin-top:4px;font-size:18px;font-weight:900;line-height:1.12;">${esc(title)}</div></div></header><div style="padding:13px 14px 14px;"><p style="margin:0;color:#52666b;font-size:14px;line-height:1.5;">${esc(description)}</p>${extra}</div></article>`;
+          const popup = new api.Popup({ offset: 16, closeButton: true, maxWidth: "310px", className: "fest-carpa-popup" }).setLngLat(event.lngLat).setHTML(html).addTo(instance);
           popup.on("open", () => {
             const root = popup.getElement() as HTMLElement | null;
             const box = root?.querySelector(".maplibregl-popup-content") as HTMLElement | null;
-            if (box) { box.style.padding = "0"; box.style.borderRadius = "23px"; box.style.background = "#fff"; box.style.overflow = "hidden"; box.style.boxShadow = "0 16px 42px rgba(20,45,54,.22)"; box.style.border = "0"; }
+            if (box) { box.style.padding = "0"; box.style.borderRadius = "18px"; box.style.background = "#fff"; box.style.overflowX = "hidden"; box.style.overflowY = "auto"; box.style.maxHeight = "calc(100dvh - 110px)"; box.style.boxShadow = "0 12px 32px rgba(20,45,54,.20)"; box.style.border = "0"; box.style.boxSizing = "border-box"; }
             const tip = root?.querySelector(".maplibregl-popup-tip") as HTMLElement | null; if (tip) tip.style.display = "none";
             const close = root?.querySelector(".maplibregl-popup-close-button") as HTMLButtonElement | null;
             if (close) { close.style.top = "10px"; close.style.right = "10px"; close.style.width = "27px"; close.style.height = "27px"; close.style.borderRadius = "50%"; close.style.background = "rgba(255,255,255,.2)"; close.style.color = "#fff"; close.style.fontSize = "20px"; }
