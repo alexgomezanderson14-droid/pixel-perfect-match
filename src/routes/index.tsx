@@ -33,7 +33,7 @@ function resolvePenyaMediaUrl(value: unknown): string {
   if (/^(penyes|eventos|actuaciones|noticias|site)\//i.test(path)) {
     return "/media/" + path.split("/").map(encodeURIComponent).join("/");
   }
-  return supabase.storage.from("penyes").getPublicUrl(path).data.publicUrl;
+  return "/media/penyes/" + path.split("/").map(encodeURIComponent).join("/");
 }
 
 function resolveSiteMediaUrl(value: unknown): string {
