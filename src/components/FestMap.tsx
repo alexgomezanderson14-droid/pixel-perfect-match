@@ -389,32 +389,43 @@ function addOfficialStreetLabels(map: any) {
 }
 
 function applyFestAlfasCartography(map: any) {
-  // El mapa base CARTO/Voyager incluye geometría viaria derivada de OSM.
-  // FestAlfàs debe mostrar exclusivamente la red local de roads.geojson y
-  // las calles añadidas desde administración. Por eso se ocultan todas las
-  // capas geométricas de transporte/carreteras del estilo base, no solo una
-  // combinación concreta de source-layer y type.
-  map.getStyle().layers.slice().forEach((layer: any) => {
+  // El fondo propio de PENYERA sustituye el terreno genérico del estilo base.
+  // Así no aparecen ríos, canales, lagos u otras geometrías OSM que no forman
+  // parte de la cartografía local verificada.
+  const baseLayers = map.getStyle().layers.slice();
+  const firstLayerId = baseLayers[0]?.id;
+  const background = baseLayers.find((layer: any) => layer.type === "background");
+  if (background) {
+    map.setPaintProperty(background.id, "background-color", "#f3f0e8");
+  } else {
+    map.addLayer({ id: "penyera-neutral-background", type: "background", paint: { "background-color": "#f3f0e8" } }, firstLayerId);
+  }
+
+  // La cartografía local (roads.geojson, edificios y zonas clasificadas) es
+  // la única fuente de geometría visible. Se ocultan las capas base de agua,
+  // hidrografía, transporte y edificios; no se modifican los GeoJSON propios.
+  baseLayers.forEach((layer: any) => {
     const sourceLayer = String(layer["source-layer"] || "").toLowerCase();
     const layerId = String(layer.id || "").toLowerCase();
     const isBaseBuilding = ["building", "buildings"].includes(sourceLayer) ||
       /^building(?:-|$)/i.test(layerId);
-    if (layer.type === "fill-extrusion" || isBaseBuilding) {
-      map.removeLayer(layer.id);
-      return;
-    }
-
+    const isWaterGeometry = layer.type !== "symbol" &&
+      /water|waterway|river|stream|canal|lake|reservoir|wetland|ocean|sea|flood/.test(sourceLayer + " " + layerId);
     const isTransportSource = /transport|road|highway|street|bridge|tunnel|ferry|rail|path|cycleway|pedestrian/.test(sourceLayer);
     const isTransportLayer = /(^|[-_])(road|roads|highway|street|streets|transport|bridge|tunnel|ferry|rail|path|cycleway|pedestrian)([-_]|$)/.test(layerId);
+    if (layer.type === "fill-extrusion" || isBaseBuilding || isWaterGeometry) {
+      map.setLayoutProperty(layer.id, "visibility", "none");
+      return;
+    }
     const isBaseRoadGeometry = layer.type !== "symbol" && (isTransportSource || isTransportLayer);
     if (isBaseRoadGeometry) {
       map.setLayoutProperty(layer.id, "visibility", "none");
       return;
     }
-
-    if (layer.type !== "fill") return;
-    if (sourceLayer === "landcover") map.setPaintProperty(layer.id, "fill-color", "#cfe3bf");
-    if (sourceLayer === "park") map.setPaintProperty(layer.id, "fill-color", "#c5dfb2");
+    if (layer.type === "fill") {
+      if (sourceLayer === "landcover") map.setPaintProperty(layer.id, "fill-color", "#cfe3bf");
+      if (sourceLayer === "park") map.setPaintProperty(layer.id, "fill-color", "#c5dfb2");
+    }
   });
 }
 
