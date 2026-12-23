@@ -1790,6 +1790,11 @@ function Home() {
                   <span className="mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-white/75 text-3xl shadow-sm" aria-hidden="true">⌖</span>
                   <h3 className="text-xl font-extrabold text-[#173f52]">Mapa de La Nucía</h3>
                   <p className="mt-2 max-w-md text-sm leading-relaxed text-[#52666b]">Aquí se mostrarán las calles, peñas, recintos, servicios y puntos de interés de La Nucía con el mismo diseño y las mismas herramientas que el mapa de l’Alfàs del Pi.</p>
+                  <div className="mt-5 w-full max-w-sm rounded-2xl border border-white/80 bg-white/80 p-4 text-left shadow-sm">
+                    <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-[#8a9b98]">Primera ubicación de Mayorales</p>
+                    <p className="mt-1 font-extrabold text-[#173f52]">{mayoralesLaNucia.penya}</p>
+                    <p className="mt-1 text-sm text-[#52666b]">📍 {mayoralesLaNucia.direccion}</p>
+                  </div>
                 </div>
               ) : (
                 <ClientOnly fallback={<div className="h-full animate-pulse bg-muted" />}>
