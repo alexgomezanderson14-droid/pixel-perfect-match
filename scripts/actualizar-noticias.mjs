@@ -1,15 +1,18 @@
 import { readFile, writeFile } from "node:fs/promises";
 
-const MIN_DATE = "2026-10-20";
+const MIN_DATE = "2026-12-23";
 const SOURCES = [
-  { name: "Ayuntamiento de l’Alfàs del Pi", type: "oficial", archive: "https://www.lalfas.es/concejalias/fiestas/", prefixes: ["https://www.lalfas.es/"] },
-  { name: "Ayuntamiento de l’Alfàs del Pi", type: "oficial", archive: "https://www.lalfas.es/fiestas/", prefixes: ["https://www.lalfas.es/"] },
-  { name: "Ayuntamiento de l’Alfàs del Pi", type: "oficial", archive: "https://www.lalfas.es/concejalias/seguridad-ciudadana/", prefixes: ["https://www.lalfas.es/"] },
-  { name: "Ayuntamiento de l’Alfàs del Pi", type: "oficial", archive: "https://www.lalfas.es/concejalias/sanidad/", prefixes: ["https://www.lalfas.es/"] },
-  { name: "Ayuntamiento de l’Alfàs del Pi", type: "oficial", archive: "https://www.lalfas.es/concejalias/cultura/", prefixes: ["https://www.lalfas.es/"] },
-  { name: "Ayuntamiento de l’Alfàs del Pi", type: "oficial", archive: "https://www.lalfas.es/concejalias/alcaldia/", prefixes: ["https://www.lalfas.es/"] },
-  { name: "Ayuntamiento de l’Alfàs del Pi", type: "oficial", archive: "https://www.lalfas.es/concejalias/juventud/", prefixes: ["https://www.lalfas.es/"] },
-  { name: "Cadena SER · Radio Benidorm", type: "externa", archive: "https://cadenaser.com/tag/lalfas_del_pi/a/", prefixes: ["https://cadenaser.com/comunitat-valenciana/"] },
+  { name: "Ayuntamiento de l’Alfàs del Pi", type: "oficial", municipio: "alfas", archive: "https://www.lalfas.es/concejalias/fiestas/", prefixes: ["https://www.lalfas.es/"] },
+  { name: "Ayuntamiento de l’Alfàs del Pi", type: "oficial", municipio: "alfas", archive: "https://www.lalfas.es/fiestas/", prefixes: ["https://www.lalfas.es/"] },
+  { name: "Ayuntamiento de l’Alfàs del Pi", type: "oficial", municipio: "alfas", archive: "https://www.lalfas.es/concejalias/seguridad-ciudadana/", prefixes: ["https://www.lalfas.es/"] },
+  { name: "Ayuntamiento de l’Alfàs del Pi", type: "oficial", municipio: "alfas", archive: "https://www.lalfas.es/concejalias/sanidad/", prefixes: ["https://www.lalfas.es/"] },
+  { name: "Ayuntamiento de l’Alfàs del Pi", type: "oficial", municipio: "alfas", archive: "https://www.lalfas.es/concejalias/cultura/", prefixes: ["https://www.lalfas.es/"] },
+  { name: "Ayuntamiento de l’Alfàs del Pi", type: "oficial", municipio: "alfas", archive: "https://www.lalfas.es/concejalias/alcaldia/", prefixes: ["https://www.lalfas.es/"] },
+  { name: "Ayuntamiento de l’Alfàs del Pi", type: "oficial", municipio: "alfas", archive: "https://www.lalfas.es/concejalias/juventud/", prefixes: ["https://www.lalfas.es/"] },
+  { name: "Ayuntamiento de La Nucía", type: "oficial", municipio: "la-nucia", archive: "https://lanucia.es/Actualidad", prefixes: ["https://lanucia.es/", "https://www.lanucia.es/"] },
+  { name: "Ayuntamiento de La Nucía", type: "oficial", municipio: "la-nucia", archive: "https://lanucia.es/LaNucia/Fiestas", prefixes: ["https://lanucia.es/", "https://www.lanucia.es/"] },
+  { name: "Cadena SER · Radio Benidorm", type: "externa", municipio: "alfas", archive: "https://cadenaser.com/tag/lalfas_del_pi/a/", prefixes: ["https://cadenaser.com/comunitat-valenciana/"] },
+  { name: "Cadena SER · Radio Benidorm", type: "externa", municipio: "la-nucia", archive: "https://cadenaser.com/tag/la_nucia/a/", prefixes: ["https://cadenaser.com/comunitat-valenciana/"] },
   { name: "ViveBenidorm", type: "externa", archive: "https://www.vivebenidorm.com/", prefixes: ["https://www.vivebenidorm.com/"] },
   { name: "Marina Baixa Digital", type: "externa", archive: "https://marinabaixadigital.es/sec/fiestas", prefixes: ["https://marinabaixadigital.es/"] },
   { name: "Información", type: "externa", archive: "https://www.informacion.es/benidorm/", prefixes: ["https://www.informacion.es/benidorm/"] },
@@ -317,9 +320,11 @@ async function wordpressArticle(pageUrl) {
 function isLocalFestiveNews(item = {}) {
   const text = [item.titulo, item.resumen, item.contenido, item.autor, item.fuente, item.fuente_url].filter(Boolean).join(" ");
   if (!TERMS.test(text)) return false;
-  const local = /l.?alf[aà]s|alfaz|l.?albir|albir|cubata|cobre\s*bario\s*t[aá]ntalo|mayorales|mejorales|penya|peña/i.test(text);
-  const municipal = /(?:^|\.)lalfas\.es\//i.test(String(item.fuente_url || ""));
-  return local || municipal;
+  const url = String(item.fuente_url || "");
+  const municipio = String(item.municipio || item.localidad || "").toLowerCase();
+  const isNucia = municipio === "la-nucia" || /la\\s*nuc[ií]a|nuc[ií]a/i.test(text) || /(?:^|\\.)lanucia\\.es\\//i.test(url);
+  const isAlfas = municipio === "alfas" || /l.?alf[aà]s|alfaz|l.?albir|albir|cubata|cobre\\s*bario\\s*t[aá]ntalo|mayorales|mejorales/i.test(text) || /(?:^|\\.)lalfas\\.es\\//i.test(url);
+  return isNucia || isAlfas;
 }
 function tokens(item) {
   return new Set((String(item.titulo || "") + " " + String(item.resumen || ""))
@@ -342,7 +347,7 @@ if (!Array.isArray(previous)) previous = [];
 const candidates = new Map();
 const officialSource = SOURCES.find(source => source.name.startsWith("Ayuntamiento"));
 const sourceForUrl = (url, preferredName = "") =>
-  SOURCES.find(source => preferredName && source.name === preferredName) ||
+  SOURCES.find(source => preferredName && source.name === preferredName && source.prefixes.some(prefix => url.startsWith(prefix))) ||
   SOURCES.find(source => source.prefixes.some(prefix => url.startsWith(prefix))) ||
   officialSource;
 for (const seed of SEED_URLS) {
