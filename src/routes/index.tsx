@@ -118,10 +118,10 @@ function CountdownFiestas() {
     const timer = window.setInterval(() => setRestante(calcular()), 1000);
     return () => window.clearInterval(timer);
   }, []);
-  return <div className="mb-4 inline-flex items-center gap-2 rounded-2xl border border-white/35 bg-black/35 px-3 py-2 text-center text-white shadow-lg backdrop-blur-md sm:gap-3 sm:px-4 sm:py-3" aria-label="Cuenta atrás hasta el anuncio oficial del comienzo de las fiestas: 6 de noviembre de 2027 a las 13:00">
-    {([["dias", "DÍAS"], ["horas", "H"], ["minutos", "MIN"], ["segundos", "SEG"]] as const).map(([key, label], index) => <div key={key} className="flex min-w-[2.5rem] flex-col sm:min-w-[3.5rem]">
-      <span className="text-xl font-extrabold tabular-nums leading-none sm:text-3xl">{String(restante[key]).padStart(2, "0")}</span>
-      <span className="mt-1 text-[8px] font-bold tracking-wider text-white/80 sm:text-[10px]">{label}</span>
+  return <div className="inline-flex items-center gap-1.5 text-center text-white sm:gap-2.5" aria-label="Cuenta atrás hasta el anuncio oficial del comienzo de las fiestas: 6 de noviembre de 2027 a las 13:00">
+    {([["dias", "DÍAS"], ["horas", "H"], ["minutos", "MIN"], ["segundos", "SEG"]] as const).map(([key, label]) => <div key={key} className="flex min-w-[1.8rem] flex-col sm:min-w-[2.3rem]">
+      <span className="text-sm font-extrabold tabular-nums leading-none sm:text-lg">{String(restante[key]).padStart(2, "0")}</span>
+      <span className="mt-0.5 text-[7px] font-bold tracking-wider text-white/85 sm:text-[8px]">{label}</span>
     </div>)}
   </div>;
 }
@@ -1708,9 +1708,8 @@ function Home() {
             <div className="mb-3 h-[7px] w-full max-w-36 rounded-full bg-[#2587a8] shadow-[0_1px_5px_rgba(0,0,0,0.25)]" aria-hidden="true" />
             <p className="rise mt-0 max-w-xl text-sm font-medium text-on-image/90 sm:text-lg">{siteContent["hero_subtitulo"] || edicion.subtitulo}</p>
           </div>
-          <div className="justify-self-end rounded-2xl border border-white/25 bg-black/25 px-4 py-3 text-right text-white shadow-xl backdrop-blur-md sm:px-5 sm:py-4">
-            <p className="rise text-xs font-extrabold uppercase tracking-[.22em] text-white sm:text-sm">Festes 2027</p>
-            <p className="rise mt-1 mb-2 text-[10px] font-medium tracking-wide text-white/75 sm:text-xs">Cuenta atrás para el comienzo de las fiestas</p>
+          <div className="absolute bottom-8 right-3 flex flex-col items-end text-right text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)] sm:bottom-14 sm:right-5">
+            <p className="rise mb-1 text-[10px] font-extrabold uppercase tracking-[.18em] sm:text-xs">Festes 2027</p>
             <CountdownFiestas />
           </div>
         </div>
