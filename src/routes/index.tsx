@@ -38,10 +38,12 @@ function resolvePenyaMediaUrl(value: unknown): string {
 function resolveSiteMediaUrl(value: unknown): string {
   const raw = String(value ?? "").trim();
   if (!raw) return "";
-  if (/^https?:\/\//i.test(raw) || raw.startsWith("/")) return raw;
+  if (/^(https?:|data:|blob:)/i.test(raw) || raw.startsWith("/")) return raw;
   const path = raw.replace(/^\/+/, "");
-  const mediaPath = path.includes("/") ? path : "site/" + path;
-  return "/media/" + mediaPath.split("/").map(encodeURIComponent).join("/");
+  // Las rutas antiguas guardadas por el panel son claves del bucket Supabase.
+  // Las nuevas subidas B2 ya llegan como URL absoluta o /media/...
+  try { return supabase.storage.from("penyes").getPublicUrl(path).data.publicUrl || ""; }
+  catch { return ""; }
 }
 
 const FestMap = lazy(() => import("@/components/FestMap"));
@@ -1823,7 +1825,7 @@ function Home() {
                 <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{siteContent["mayorales_texto"] || "La mayoralía de 2027 ya está confirmada: la peña CuBaTa será la encargada de representar y organizar las fiestas del próximo año. ¡Enhorabuena!"}</p>
                 <img className="mx-auto mt-5 h-auto w-full max-w-2xl object-contain" src="/cubata-logo.svg" alt="Logotipo original de la peña CuBaTa: Cobre, Bario y Tántalo" loading="lazy" />
                 {siteContent["mayorales_media_url"]?.trim() ? <div className="mt-5 overflow-hidden rounded-2xl bg-black">{/\.(mp4|webm|ogg)(\?.*)?$/i.test(siteContent["mayorales_media_url"]) ? <video className="max-h-[520px] w-full" controls playsInline preload="metadata" src={siteContent["mayorales_media_url"]} /> : <img className="max-h-[520px] w-full object-contain" src={siteContent["mayorales_media_url"]} alt="Contenido adicional de los Mayorales" loading="lazy" />}</div> : null}
-                {siteContent["mayorales_cuenta_url"]?.trim() && <a className="mt-4 inline-flex rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground" href={siteContent["mayorales_cuenta_url"]} target="_blank" rel="noreferrer">Seguir la cuenta de los Mayorales ↗</a>}
+                {(siteContent[selectedTown === "la-nucia" ? "mayorales_cuenta_url_la_nucia" : "mayorales_cuenta_url_alfas"] || (selectedTown === "alfas" ? siteContent["mayorales_cuenta_url"] : "") || "").trim() && <a className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground shadow-sm transition hover:brightness-110" href={siteContent[selectedTown === "la-nucia" ? "mayorales_cuenta_url_la_nucia" : "mayorales_cuenta_url_alfas"] || siteContent["mayorales_cuenta_url"]} target="_blank" rel="noreferrer"><span aria-hidden="true">◎</span> Instagram de los Mayorales ↗</a>}
               </>}
             </div>
           </section>
