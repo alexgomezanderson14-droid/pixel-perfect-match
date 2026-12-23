@@ -1,10 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import WelcomeArtwork from "@/components/WelcomeArtwork";
 
-type Props = { artworkSettings?: string; onContinueAsGuest: () => void; onClose?: () => void; preview?: boolean; invitationName?: string };
+type Props = { onContinueAsGuest: () => void; onClose?: () => void; preview?: boolean; invitationName?: string };
 
-export default function WelcomeGate({ artworkSettings = "", onContinueAsGuest, onClose, preview = false, invitationName = "" }: Props) {
+export default function WelcomeGate({ onContinueAsGuest, onClose, preview = false, invitationName = "" }: Props) {
   const [isLeaving, setIsLeaving] = useState(false);
   const [mode, setMode] = useState<"welcome" | "email">(invitationName ? "email" : "welcome");
   const [accountMode, setAccountMode] = useState<"login" | "register">(invitationName ? "register" : "login");
@@ -61,7 +60,6 @@ export default function WelcomeGate({ artworkSettings = "", onContinueAsGuest, o
         <img src="/penyera-isotipo.svg" alt="PENYERA" />
       </div>
 
-      <div className="welcome-gate-art"><WelcomeArtwork settings={artworkSettings} /></div>
 
             <div className="welcome-gate-intro">
         <p className="welcome-gate-eyebrow">PENYERA · L’ALFÀS DEL PI</p>
