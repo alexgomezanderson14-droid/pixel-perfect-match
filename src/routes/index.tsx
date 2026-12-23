@@ -1695,17 +1695,24 @@ function Home() {
       <section className="home-hero relative left-1/2 flex min-h-[100svh] w-screen max-w-none -translate-x-1/2 items-end overflow-hidden" style={{backgroundImage:"url("+heroFiestas+")",backgroundSize:"cover",backgroundPosition:"center"}}>
         {heroImage && <img src={heroImage} onError={(event) => { if (event.currentTarget.src !== heroFiestas) setHeroImage(heroFiestas); }} alt="Portada de las fiestas de l'Alfàs del Pi" width={1920} height={1280} loading="eager" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-300" style={{transform:"scale("+(Number(siteContent["hero_image_scale"]||100)/100)+")"}} />}
         <div className="absolute inset-0 bg-gradient-to-t from-brown/90 via-brown/20 to-transparent" />
-        <div className="relative mx-auto w-full max-w-[min(96vw,1600px)] px-4 pb-9 sm:px-5 sm:pb-16">
-          <div className="rise relative mb-4 aspect-[988/232] w-full max-w-[min(100%,880px)] min-w-0">
-            <button type="button" onClick={() => setBrandInfoOpen(true)} aria-label="Qué significa FestAlfàs" className="absolute bottom-0 left-0 block w-[88%] max-w-full min-w-0 rounded-lg text-left sm:w-[80%] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"><img src="/penyera-logo-oficial.svg" alt="FestAlfàs" width="988" height="232" fetchPriority="high" decoding="async" className="block h-auto w-full max-w-full object-contain object-left drop-shadow-[0_4px_22px_rgba(0,0,0,0.28)]" /></button>
+        <div className="relative mx-auto grid w-full max-w-[min(96vw,1600px)] grid-cols-1 items-end gap-6 px-4 pb-9 sm:px-5 sm:pb-16 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-10">
+          <div className="min-w-0">
+            <div className="rise relative mb-4 aspect-[988/232] w-full max-w-[min(100%,880px)] min-w-0">
+              <button type="button" onClick={() => setBrandInfoOpen(true)} aria-label="Qué significa FestAlfàs" className="absolute bottom-0 left-0 block w-[88%] max-w-full min-w-0 rounded-lg text-left sm:w-[80%] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"><img src="/penyera-logo-oficial.svg" alt="FestAlfàs" width="988" height="232" fetchPriority="high" decoding="async" className="block h-auto w-full max-w-full object-contain object-left drop-shadow-[0_4px_22px_rgba(0,0,0,0.28)]" /></button>
+            </div>
+            <nav aria-label="Pueblos de PENYERA" className="mb-4 flex flex-wrap items-center gap-2">
+              <button type="button" disabled aria-current="page" title="Selector de pueblos disponible próximamente" className="cursor-not-allowed rounded-full border border-white/80 bg-white/25 px-4 py-2 text-xs font-extrabold text-white opacity-100 shadow-sm backdrop-blur-md">Alfàs</button>
+              <button type="button" disabled title="Disponible próximamente" className="cursor-not-allowed rounded-full border border-white/45 bg-black/20 px-4 py-2 text-xs font-bold text-white/75 opacity-80 backdrop-blur-md">La Nucía</button>
+              <button type="button" disabled title="Disponible próximamente" className="cursor-not-allowed rounded-full border border-white/45 bg-black/20 px-4 py-2 text-xs font-bold text-white/75 opacity-80 backdrop-blur-md">Altea</button>
+            </nav>
+            <div className="mb-3 h-[7px] w-full max-w-36 rounded-full bg-[#2587a8] shadow-[0_1px_5px_rgba(0,0,0,0.25)]" aria-hidden="true" />
+            <p className="rise mt-0 max-w-xl text-sm font-medium text-on-image/90 sm:text-lg">{siteContent["hero_subtitulo"] || edicion.subtitulo}</p>
           </div>
-          <div className="mb-3 h-[7px] w-full max-w-36 rounded-full bg-[#2587a8] shadow-[0_1px_5px_rgba(0,0,0,0.25)]" aria-hidden="true" />
-          <p className="rise mt-0 max-w-xl text-sm font-medium text-on-image/90 sm:text-lg">{siteContent["hero_subtitulo"] || edicion.subtitulo}</p>
-          <div className="mt-6 mb-2">
+          <div className="justify-self-end rounded-2xl border border-white/25 bg-black/25 px-4 py-3 text-right text-white shadow-xl backdrop-blur-md sm:px-5 sm:py-4">
             <p className="rise text-xs font-extrabold uppercase tracking-[.22em] text-white sm:text-sm">Festes 2027</p>
-            <p className="rise mt-1 text-[10px] font-medium tracking-wide text-white/75 sm:text-xs">Cuenta atrás para el comienzo de las fiestas</p>
+            <p className="rise mt-1 mb-2 text-[10px] font-medium tracking-wide text-white/75 sm:text-xs">Cuenta atrás para el comienzo de las fiestas</p>
+            <CountdownFiestas />
           </div>
-          <CountdownFiestas />
         </div>
       </section>
 
