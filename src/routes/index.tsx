@@ -6,6 +6,7 @@ import {PenyaAwardsSection,type PenyaAward,mergeSeededPenyaAwards,penyaAwardBelo
 import CopyrightFooter from "@/components/CopyrightFooter";
 import WhatsNewAnnouncement from "@/components/WhatsNewAnnouncement";
 import WelcomeGate from "@/components/WelcomeGate";
+import WelcomeArtwork from "@/components/WelcomeArtwork";
 import { noticiaCuBaTa2027 } from "@/content/noticia-cubata-2027";
 import { noticiaCestaNavidad2027 } from "@/content/noticia-cesta-navidad-2027";
 import { noticiaTardebuenaMayorales2026 } from "@/content/noticia-tardebuena-mayorales-2026";
@@ -1673,8 +1674,8 @@ function Home() {
   return (
     <div className="page-bg relative min-h-screen" style={{ "--pink": mayoralesPrimaryColor, "--primary": mayoralesPrimaryColor, "--secondary": mayoralesPrimaryColor, "--accent": mayoralesPrimaryColor, "--ring": mayoralesPrimaryColor, "--cat-penya": mayoralesPrimaryColor, "--mayorales-accent": mayoralesColor, "--background": siteContent["theme_background"] || "oklch(0.975 0.012 90)", "--gradient-page": `linear-gradient(180deg, ${siteContent["theme_background"] || "oklch(0.985 0.008 90)"}, ${siteContent["theme_background"] || "oklch(0.965 0.014 90)"})` } as React.CSSProperties}>
       {!authReady && <div className="fixed inset-0 z-[2147483600] bg-white" aria-label="Cargando PENYERA" />}
-      {authReady && !accountUser && (!guestMode || Boolean(inviteToken)) && <WelcomeGate artworkSettings={siteContent["welcome_gate_artworks_json"]||""} invitationName={inviteToken ? penyes.find(p=>String(p.id)===String(accountPenyaId))?.nombre || "" : ""} onContinueAsGuest={()=>{try{localStorage.setItem("penyera-access-mode","guest");}catch{/* La elección se mantiene durante esta visita. */}setGuestMode(true);}} />}
-      {showWelcomePreview && esAdminWeb && <WelcomeGate preview artworkSettings={siteContent["welcome_gate_artworks_json"]||""} onContinueAsGuest={()=>setShowWelcomePreview(false)} onClose={()=>setShowWelcomePreview(false)} />}
+      {authReady && !accountUser && (!guestMode || Boolean(inviteToken)) && <WelcomeGate invitationName={inviteToken ? penyes.find(p=>String(p.id)===String(accountPenyaId))?.nombre || "" : ""} onContinueAsGuest={()=>{try{localStorage.setItem("penyera-access-mode","guest");}catch{/* La elección se mantiene durante esta visita. */}setGuestMode(true);}} />}
+      {showWelcomePreview && esAdminWeb && <WelcomeGate preview onContinueAsGuest={()=>setShowWelcomePreview(false)} onClose={()=>setShowWelcomePreview(false)} />}
       {showPenyaJoinDialog && accountUser && <div className="fixed inset-0 z-[2147483601] flex items-center justify-center bg-black/55 p-4" role="dialog" aria-modal="true" aria-labelledby="penya-join-title">
         <div className="w-full max-w-md space-y-4 rounded-3xl bg-background p-6 shadow-2xl">
           <div><p className="text-xs font-extrabold uppercase tracking-wider text-primary">Comunidad PENYERA</p><h2 id="penya-join-title" className="mt-1 text-2xl font-extrabold text-primary">{inviteToken?"Te han invitado a una peña":"¿Perteneces a alguna peña?"}</h2><p className="mt-2 text-sm text-muted-foreground">{inviteToken?"Completa la solicitud para que los miembros de la peña puedan aprobar tu incorporación.":"Selecciona la peña a la que perteneces. Tu solicitud será revisada por el administrador o por un miembro aprobado."}</p></div>
@@ -1715,7 +1716,8 @@ function Home() {
       <section className="home-hero relative left-1/2 flex min-h-[100svh] w-screen max-w-none -translate-x-1/2 items-end overflow-hidden" style={{backgroundColor:"#173f52"}}>
         {heroImage && <img src={heroImage} onError={() => setHeroImage("")} alt={"Portada de "+(selectedTown === "la-nucia" ? "La Nucía" : "l’Alfàs del Pi")} width={1920} height={1280} loading="eager" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-300" style={{transform:"scale("+(Number(siteContent[selectedTown === "la-nucia" ? "hero_image_scale_la_nucia" : "hero_image_scale_alfas"]||siteContent["hero_image_scale"]||100)/100)+")"}} />}
         {heroImage && <div className="absolute inset-0 bg-gradient-to-t from-brown/90 via-brown/20 to-transparent" />}
-        <div className="relative mx-auto grid w-full max-w-[min(96vw,1600px)] grid-cols-1 items-end gap-6 px-4 pb-9 sm:px-5 sm:pb-16 lg:max-w-none lg:px-[5vw] lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-10">
+        <WelcomeArtwork settings={siteContent["welcome_gate_artworks_json"]||""} className="home-hero-artwork" />
+        <div className="relative z-20 mx-auto grid w-full max-w-[min(96vw,1600px)] grid-cols-1 items-end gap-6 px-4 pb-9 sm:px-5 sm:pb-16 lg:max-w-none lg:px-[5vw] lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-10">
           <div className="min-w-0">
             <div className="rise relative mb-4 aspect-[988/232] w-full max-w-[min(100%,880px)] min-w-0">
               <button type="button" onClick={() => setBrandInfoOpen(true)} aria-label="Qué significa PENYERA" className="absolute bottom-0 left-0 block w-[88%] max-w-full min-w-0 rounded-lg text-left sm:w-[80%] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"><img src="/penyera-logo-oficial.svg" alt="PENYERA" width="988" height="232" fetchPriority="high" decoding="async" className="block h-auto w-full max-w-full object-contain object-left drop-shadow-[0_4px_22px_rgba(0,0,0,0.28)]" /></button>
