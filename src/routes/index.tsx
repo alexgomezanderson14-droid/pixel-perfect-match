@@ -548,6 +548,7 @@ function Home() {
   const [mapShouldLoad, setMapShouldLoad] = useState(false);
   const mapViewportRef = useRef<HTMLDivElement | null>(null);
   const mapScrollPositionRef = useRef<number | null>(null);
+  const penyaOpenedFromMapRef = useRef(false);
   useEffect(() => { window.scrollTo({ top: 0, behavior: "auto" }); }, [currentPage]);
   useEffect(() => {
     if (mapFullscreen || mapScrollPositionRef.current === null) return;
@@ -598,6 +599,13 @@ function Home() {
       if (selectedPenya && penyaDetailFullscreen) {
         setSelectedPenya(null);
         setPenyaDetailFullscreen(false);
+        if (penyaOpenedFromMapRef.current) {
+          penyaOpenedFromMapRef.current = false;
+          setCurrentPage("home");
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            document.getElementById("mapa")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }));
+        }
       }
     };
     window.addEventListener("keydown", closeOnEscape);
@@ -1625,6 +1633,16 @@ function Home() {
   const closePenyaDetail = () => {
     setSelectedPenya(null);
     setPenyaDetailFullscreen(false);
+    if (penyaOpenedFromMapRef.current) {
+      penyaOpenedFromMapRef.current = false;
+      setMapPenyaPreview(false);
+      setCurrentPage("home");
+      setMapShouldLoad(true);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        document.getElementById("mapa")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }));
+      return;
+    }
     const savedScrollLeft=penyaCarouselScrollLeftRef.current;
     requestAnimationFrame(()=>{
       const carousel=penyaCarouselRef.current;
@@ -1740,7 +1758,7 @@ function Home() {
               )}
               <ClientOnly fallback={<div className="h-full animate-pulse bg-muted" />}>
                 <Suspense fallback={<div className="h-full animate-pulse bg-muted" />}>
-                  {mapShouldLoad ? <FestMap lugares={visibles} hideBuildings={false} selectedCategory={cat} focusPrimaryRecinto={cat === "recinto"} primaryRecinto={{lat:Number(siteContent["recinto_principal_lat"] || siteContent["carpa_lat"] || 38.580445),lng:Number(siteContent["recinto_principal_lng"] || siteContent["carpa_lng"] || -0.102545)}} carpaEnabled={siteContent["carpa_mapa_activa"] !== "false"} carpaConfig={{lat:Number(siteContent["carpa_lat"]||38.580445),lng:Number(siteContent["carpa_lng"]||-0.102545),rotation:Number(siteContent["carpa_rotation"]||0),width:Number(siteContent["carpa_width"]||20),length:Number(siteContent["carpa_length"]||50)}} carpaMurciaEnabled={carpaMurciaConfig.enabled===true} carpaMurciaConfig={carpaMurciaConfig} carpaUpcomingEvent={carpaUpcomingEvent} focusId={focus} focusCoordinate={mapFocusCoordinate} onPenyaClick={(id) => { setPenyaDetailFullscreen(false); setMapPenyaPreview(true); setSelectedPenya(penyes.find((p) => String(p.id) === String(id)) ?? null); }} onItemClick={(id)=>{setCurrentPage("eventos");setFilterDay("all");setFilterCategory(id.startsWith("acto-")?"actuaciones":"penyes");window.scrollTo({top:0,behavior:"smooth"});}} /> : <div className="h-full animate-pulse bg-gradient-to-br from-[#e8efed] to-[#d5e1df]" aria-label="El mapa se cargará al acercarte" />}
+                  {mapShouldLoad ? <FestMap lugares={visibles} hideBuildings={false} selectedCategory={cat} focusPrimaryRecinto={cat === "recinto"} primaryRecinto={{lat:Number(siteContent["recinto_principal_lat"] || siteContent["carpa_lat"] || 38.580445),lng:Number(siteContent["recinto_principal_lng"] || siteContent["carpa_lng"] || -0.102545)}} carpaEnabled={siteContent["carpa_mapa_activa"] !== "false"} carpaConfig={{lat:Number(siteContent["carpa_lat"]||38.580445),lng:Number(siteContent["carpa_lng"]||-0.102545),rotation:Number(siteContent["carpa_rotation"]||0),width:Number(siteContent["carpa_width"]||20),length:Number(siteContent["carpa_length"]||50)}} carpaMurciaEnabled={carpaMurciaConfig.enabled===true} carpaMurciaConfig={carpaMurciaConfig} carpaUpcomingEvent={carpaUpcomingEvent} focusId={focus} focusCoordinate={mapFocusCoordinate} onPenyaClick={(id) => { penyaOpenedFromMapRef.current = true; setPenyaDetailFullscreen(false); setMapPenyaPreview(true); setSelectedPenya(penyes.find((p) => String(p.id) === String(id)) ?? null); }} onItemClick={(id)=>{setCurrentPage("eventos");setFilterDay("all");setFilterCategory(id.startsWith("acto-")?"actuaciones":"penyes");window.scrollTo({top:0,behavior:"smooth"});}} /> : <div className="h-full animate-pulse bg-gradient-to-br from-[#e8efed] to-[#d5e1df]" aria-label="El mapa se cargará al acercarte" />}
                 </Suspense>
               </ClientOnly>
             </div>
