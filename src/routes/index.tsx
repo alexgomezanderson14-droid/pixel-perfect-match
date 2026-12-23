@@ -1470,7 +1470,7 @@ function Home() {
       const placeText = String(item.lugar || "").toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
       // Un lugar escrito expresamente como "Carpa ..." se considera asignado
       // a la carpa; "parking de La Bolleta" ya no entra por proximidad textual.
-      if (/\bcarpa\b/.test(placeText)) return true;
+      if (/^(?:la\s+)?carpa(?:\s+(?:municipal|la bolleta|principal))?$/.test(placeText.trim())) return true;
       if (item.lat == null || item.lng == null) return false;
       const lat = Number(item.lat), lng = Number(item.lng);
       if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
