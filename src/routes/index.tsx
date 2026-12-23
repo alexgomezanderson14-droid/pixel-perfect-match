@@ -549,7 +549,7 @@ function Home() {
   const [heroImage, setHeroImage] = useState("");
   useEffect(() => {
     const townHeroPath = selectedTown === "la-nucia"
-      ? siteContent["hero_image_path_la_nucia"]
+      ? (siteContent["hero_image_path_la_nucia"] || "/images/la-nucia-portada.webp")
       : (siteContent["hero_image_path_alfas"] || siteContent["hero_image_path"]);
     setHeroImage(resolveSiteMediaUrl(townHeroPath));
   }, [selectedTown, siteContent]);
