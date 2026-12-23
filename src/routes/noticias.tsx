@@ -109,7 +109,7 @@ function NoticiasPage() {
         // Las noticias editadas en administración prevalecen sobre el respaldo.
         const combinadas = [...guardadas, ...noticiasRespaldo];
         const unicas = combinadas.filter((noticia, index, todas) =>
-          noticia?.id && noticia.publicado !== false && !ocultas.includes(String(noticia.id)) &&
+          noticia?.id && noticia.publicado !== false && String(noticia.fecha || "").slice(0, 10) >= "2026-11-01" && !ocultas.includes(String(noticia.id)) &&
           todas.findIndex((otra) => String(otra?.id) === String(noticia.id)) === index
         );
         setNoticias(unicas);
