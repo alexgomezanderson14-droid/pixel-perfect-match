@@ -531,7 +531,7 @@ function Home() {
   const [penyaMembership, setPenyaMembership] = useState<any | null>(null);
   // Solo las peñas guardadas en la base de datos (id UUID) admiten solicitudes;
   // las fichas del catálogo histórico (id "catalog-...") no existen en public.penyes.
-  const penyesElegibles = penyes.filter((p) => esUuidPenya(String(p.id)));
+  const penyesElegibles = penyes.filter((p) => esUuidPenya(String(p.id)) && townOfPenya(p) === selectedTown);
   const [penyaMembershipLoading, setPenyaMembershipLoading] = useState(false);
   const [penyaMemberRoster, setPenyaMemberRoster] = useState<any[]>([]);
   const [actos, setActos] = useState<any[]>([]);
@@ -540,6 +540,8 @@ function Home() {
   const [noticiaSeleccionada, setNoticiaSeleccionada] = useState<any | null>(null);
   const [fotoAmpliada, setFotoAmpliada] = useState<number | null>(null);
   const [siteContent, setSiteContent] = useState<Record<string,string>>({});
+  const penyaTownMap = useMemo(()=>{try{const parsed=JSON.parse(siteContent["admin_penyes_municipio_json"]||"{}");return parsed&&typeof parsed==="object"&&!Array.isArray(parsed)?parsed as Record<string,string>:{};}catch{return {}; }},[siteContent["admin_penyes_municipio_json"]]);
+  const townOfPenya = (penya:any) => String(penyaTownMap[String(penya?.id)] || penya?.municipio || "alfas");
   const penyaCardSettings = useMemo(()=>{try{const parsed=JSON.parse(siteContent["penyas_cards_json"]||"{}");return parsed&&typeof parsed==="object"?parsed as Record<string,{color?:string;logo_url?:string;title?:string;description?:string;logo_scale?:number;logo_x?:number;logo_y?:number}>:{ };}catch{return {}; }},[siteContent]);
   const penyaProfileLogoSettings = useMemo(()=>{try{const parsed=JSON.parse(siteContent["penyes_logos_ficha_json"]||"{}");return parsed&&typeof parsed==="object"?parsed as Record<string,{zoom?:number;x?:number;y?:number}>:{ };}catch{return {}; }},[siteContent]);
   const [heroImage, setHeroImage] = useState("");
@@ -553,6 +555,7 @@ function Home() {
   const [shareReminder, setShareReminder] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [selectedPenya, setSelectedPenya] = useState<PenyaDb | null>(null);
+  useEffect(()=>{setSelectedPenya(null);},[selectedTown]);
   const selectedPenyaFoto = selectedPenya?.foto || (selectedPenya ? resolvePenyaMediaUrl(penyaCardSettings[String(selectedPenya.id)]?.logo_url) : "");
   const selectedPenyaLogo = selectedPenyaFoto;
   const [penyaDetailFullscreen, setPenyaDetailFullscreen] = useState(false);
@@ -656,30 +659,22 @@ function Home() {
   const visibleActs = useMemo(()=>filteredActs.filter(a=>!/despertà|desperta|despertada|nit de albaes|nit d'albaes|nit de les albaes|albaes/.test(String(a.titulo||"").toLocaleLowerCase("es"))).sort((a,b)=>a.dia.localeCompare(b.dia)||(a.hora||"").localeCompare(b.hora||"")),[filteredActs]);
   const penyaMusicOptions = useMemo(()=>["Todas",...Array.from(new Set(penyes.map(p=>String(p.tipo_musica||"").trim()).filter(Boolean))).sort((a,b)=>a.localeCompare(b,"es"))],[penyes]);
   const mayoralesAnio = String(siteContent["mayorales_anio"]||"2027");
-  // Prioridad: peña configurada, etiqueta Mayorales del año vigente y, como respaldo, CuBaTa.
-  // La configuración explícita y las etiquetas de la ficha tienen prioridad; CuBaTa solo es respaldo.
+  // La mayoralía se resuelve dentro del municipio seleccionado.
   const mayoralesPenyaId = useMemo(()=>{
-    const configuredId=String(siteContent["mayorales_penya_id"]||"").trim();
-    if(configuredId&&penyes.some(p=>String(p.id)===configuredId))return configuredId;
-    try {
-      const perfiles=JSON.parse(siteContent["penyes_perfiles_json"]||"{}");
-      const tituloVigente=(value:any)=>{
-        const title=normalizarNombrePenya(value);
-        if(!title.includes("mayorales")&&!title.includes("mejorales"))return false;
-        const year=String(value||"").match(/20\d{2}/)?.[0];
-        return !year || year===mayoralesAnio;
-      };
-      const taggedPenya=penyes.find(p=>Array.isArray(perfiles?.[String(p.id)])&&perfiles[String(p.id)].some((block:any)=>block?.type==="tag"&&tituloVigente(block.title)));
-      if(taggedPenya)return String(taggedPenya.id);
-    } catch { /* Si no hay etiquetas legibles, se usa CuBaTa como respaldo de Mayorales 2027. */ }
-    const cubata=penyes.find(p=>{const name=normalizarNombrePenya(p.nombre);return name==="cubata"||name.includes("cobrebariotantalo");});
-    return cubata?String(cubata.id):"";
-  },[penyes,siteContent["penyes_perfiles_json"],siteContent["mayorales_penya_id"],mayoralesAnio]);
+    const candidates=penyes.filter(p=>townOfPenya(p)===selectedTown);
+    const configuredKey=selectedTown==="la-nucia"?"mayorales_penya_id_la_nucia":"mayorales_penya_id_alfas";
+    const configuredId=String(siteContent[configuredKey] || (selectedTown==="alfas"?siteContent["mayorales_penya_id"]:"") || "").trim();
+    if(configuredId&&candidates.some(p=>String(p.id)===configuredId))return configuredId;
+    if(selectedTown==="la-nucia"){const descontrol=candidates.find(p=>normalizarNombrePenya(p.nombre).replace(/[^a-z0-9]/g,"")==="penyadescontrol");if(descontrol)return String(descontrol.id);}
+    try{const perfiles=JSON.parse(siteContent["penyes_perfiles_json"]||"{}");const vigente=(value:any)=>{const title=normalizarNombrePenya(value);if(!title.includes("mayorales")&&!title.includes("mejorales"))return false;const year=String(value||"").match(/20\\d{2}/)?.[0];return !year||year===mayoralesAnio;};const tagged=candidates.find(p=>Array.isArray(perfiles?.[String(p.id)])&&perfiles[String(p.id)].some((block:any)=>block?.type==="tag"&&vigente(block.title)));if(tagged)return String(tagged.id);}catch{/* Sin etiquetas, se usa el respaldo municipal. */}
+    if(selectedTown==="la-nucia")return "";
+    const cubata=candidates.find(p=>{const name=normalizarNombrePenya(p.nombre);return name==="cubata"||name.includes("cobrebariotantalo");});return cubata?String(cubata.id):"";
+  },[penyes,selectedTown,penyaTownMap,siteContent["penyes_perfiles_json"],siteContent["mayorales_penya_id"],siteContent["mayorales_penya_id_alfas"],siteContent["mayorales_penya_id_la_nucia"],mayoralesAnio]);
   const mayoralesColor = String((mayoralesPenyaId && penyaCardSettings[mayoralesPenyaId]?.color) || siteContent["theme_accent"] || "#173f52");
   // El color de la peña define la identidad visual, pero los tonos semánticos se oscurecen para mantener contraste en textos y controles.
   const mayoralesPrimaryColor = `color-mix(in srgb, ${mayoralesColor} 28%, #173f52)`;
   // El directorio se recorre completo: no hay filtros ni búsqueda que oculten peñas.
-  const visiblePenyes = useMemo(()=>[...penyes].sort((a,b)=>nombrePenyaParaOrden(a.nombre).localeCompare(nombrePenyaParaOrden(b.nombre),"es",{sensitivity:"base",numeric:true})||String(a.nombre??"").localeCompare(String(b.nombre??""),"es",{sensitivity:"base"})),[penyes]);
+  const visiblePenyes = useMemo(()=>penyes.filter(p=>townOfPenya(p)===selectedTown).sort((a,b)=>nombrePenyaParaOrden(a.nombre).localeCompare(nombrePenyaParaOrden(b.nombre),"es",{sensitivity:"base",numeric:true})||String(a.nombre??"").localeCompare(String(b.nombre??""),"es",{sensitivity:"base"})),[penyes,selectedTown,penyaTownMap]);
   const searchingPenyes = false;
   // Mayorales debe abrir el carrusel como primera peña cuando se muestra el directorio sin filtros.
   // Los filtros y búsquedas conservan su orden de resultados para no ocultar la coincidencia solicitada.
