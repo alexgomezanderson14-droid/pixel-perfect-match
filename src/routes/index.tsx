@@ -1465,10 +1465,10 @@ function Home() {
     const carpaLength = Math.max(1, Number(siteContent["carpa_length"] || 50));
     const carpaRotation = Number(siteContent["carpa_rotation"] || 0) * Math.PI / 180;
     const nearby = (item: any) => {
-      const placeText = String(item.lugar || "").toLocaleLowerCase("es").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "");
+      const placeText = String(item.lugar || "").toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
       // Un lugar escrito expresamente como "Carpa ..." se considera asignado
       // a la carpa; "parking de La Bolleta" ya no entra por proximidad textual.
-      if (/\\bcarpa\\b/.test(placeText)) return true;
+      if (/\bcarpa\b/.test(placeText)) return true;
       if (item.lat == null || item.lng == null) return false;
       const lat = Number(item.lat), lng = Number(item.lng);
       if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
