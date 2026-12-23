@@ -1,6 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 
-const MIN_DATE = "2026-12-23";
+const MIN_DATE = "2026-11-01";
 const SOURCES = [
   { name: "Ayuntamiento de l’Alfàs del Pi", type: "oficial", municipio: "alfas", archive: "https://www.lalfas.es/concejalias/fiestas/", prefixes: ["https://www.lalfas.es/"] },
   { name: "Ayuntamiento de l’Alfàs del Pi", type: "oficial", municipio: "alfas", archive: "https://www.lalfas.es/fiestas/", prefixes: ["https://www.lalfas.es/"] },
