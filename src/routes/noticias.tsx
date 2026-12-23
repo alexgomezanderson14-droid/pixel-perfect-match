@@ -106,10 +106,19 @@ function NoticiasPage() {
           const parsed = typeof valorGuardado === "string" ? JSON.parse(valorGuardado) : valorGuardado;
           if (Array.isArray(parsed)) guardadas = parsed;
         }
-        // Las noticias editadas en administración prevalecen sobre el respaldo.
-        const combinadas = [...guardadas, ...noticiasRespaldo];
+        // Se incorporan también las noticias del feed automático. Las editadas
+        // en administración prevalecen y el respaldo evita que la página quede vacía.
+        let automaticas: Noticia[] = [];
+        try {
+          const response = await fetch("/noticias-automaticas.json", { cache: "no-store" });
+          if (response.ok) {
+            const parsed = await response.json();
+            if (Array.isArray(parsed)) automaticas = parsed.map((noticia) => ({ ...noticia, automatico: true }));
+          }
+        } catch { /* El contenido guardado y el respaldo siguen disponibles. */ }
+        const combinadas = [...guardadas, ...automaticas, ...noticiasRespaldo];
         const unicas = combinadas.filter((noticia, index, todas) =>
-          noticia?.id && noticia.publicado !== false && String(noticia.fecha || "").slice(0, 10) >= "2026-11-01" && !ocultas.includes(String(noticia.id)) &&
+          noticia?.id && noticia.publicado !== false && String(noticia.fecha || noticia.created_at || "").slice(0, 10) >= "2026-11-01" && !ocultas.includes(String(noticia.id)) &&
           todas.findIndex((otra) => String(otra?.id) === String(noticia.id)) === index
         );
         setNoticias(unicas);
