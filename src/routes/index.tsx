@@ -531,7 +531,6 @@ function Home() {
   const [penyaMembership, setPenyaMembership] = useState<any | null>(null);
   // Solo las peñas guardadas en la base de datos (id UUID) admiten solicitudes;
   // las fichas del catálogo histórico (id "catalog-...") no existen en public.penyes.
-  const penyesElegibles = penyes.filter((p) => esUuidPenya(String(p.id)) && townOfPenya(p) === selectedTown);
   const [penyaMembershipLoading, setPenyaMembershipLoading] = useState(false);
   const [penyaMemberRoster, setPenyaMemberRoster] = useState<any[]>([]);
   const [actos, setActos] = useState<any[]>([]);
@@ -542,6 +541,7 @@ function Home() {
   const [siteContent, setSiteContent] = useState<Record<string,string>>({});
   const penyaTownMap = useMemo(()=>{try{const parsed=JSON.parse(siteContent["admin_penyes_municipio_json"]||"{}");return parsed&&typeof parsed==="object"&&!Array.isArray(parsed)?parsed as Record<string,string>:{};}catch{return {}; }},[siteContent["admin_penyes_municipio_json"]]);
   const townOfPenya = (penya:any) => String(penyaTownMap[String(penya?.id)] || penya?.municipio || "alfas");
+  const penyesElegibles = penyes.filter((p) => esUuidPenya(String(p.id)) && townOfPenya(p) === selectedTown);
   const penyaCardSettings = useMemo(()=>{try{const parsed=JSON.parse(siteContent["penyas_cards_json"]||"{}");return parsed&&typeof parsed==="object"?parsed as Record<string,{color?:string;logo_url?:string;title?:string;description?:string;logo_scale?:number;logo_x?:number;logo_y?:number}>:{ };}catch{return {}; }},[siteContent]);
   const penyaProfileLogoSettings = useMemo(()=>{try{const parsed=JSON.parse(siteContent["penyes_logos_ficha_json"]||"{}");return parsed&&typeof parsed==="object"?parsed as Record<string,{zoom?:number;x?:number;y?:number}>:{ };}catch{return {}; }},[siteContent]);
   const [heroImage, setHeroImage] = useState("");
