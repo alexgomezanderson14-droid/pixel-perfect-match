@@ -93,7 +93,7 @@ function esNoticiaFestivaLocal(noticia: any) {
   if (!fecha || fecha < fechaMinimaNoticias) return false;
   const texto = [noticia?.titulo, noticia?.resumen, noticia?.contenido, noticia?.autor, noticia?.fuente, noticia?.penya_nombre, noticia?.fuente_url].filter(Boolean).join(" ");
   if (!tematicaFestiva.test(texto)) return false;
-  const ubicacionLocal = /l.?alf[aà]s|alfaz|l.?albir|albir|cubata|cobre\s*bario\s*t[aá]ntalo|mayorales|mejorales|penya|peña/i.test(texto);
+  const ubicacionLocal = /l.?alf[aà]s|alfaz|l.?albir|albir|la\s*nuc[ií]a|nuc[ií]a|cubata|cobre\s*bario\s*t[aá]ntalo|mayorales|mejorales|penya|peña/i.test(text);
   const fuenteMunicipal = /(?:^|\.)(?:lalfas|lanucia)\.es\//i.test(String(noticia?.fuente_url || ""));
   return ubicacionLocal || fuenteMunicipal;
 }
