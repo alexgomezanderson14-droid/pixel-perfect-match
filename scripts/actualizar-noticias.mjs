@@ -346,10 +346,12 @@ if (!Array.isArray(previous)) previous = [];
 
 const candidates = new Map();
 const officialSource = SOURCES.find(source => source.name.startsWith("Ayuntamiento"));
-const sourceForUrl = (url, preferredName = "") =>
-  SOURCES.find(source => preferredName && source.name === preferredName && source.prefixes.some(prefix => url.startsWith(prefix))) ||
-  SOURCES.find(source => source.prefixes.some(prefix => url.startsWith(prefix))) ||
-  officialSource;
+const sourceForUrl = (url, preferredName = "") => {
+  const townHint = /la[-_ ]?nucia|nucia/i.test(url) ? "la-nucia" : /l.?alfas|alfaz|albir/i.test(url) ? "alfas" : "";
+  return SOURCES.find(source => preferredName && source.name === preferredName && source.prefixes.some(prefix => url.startsWith(prefix)) && (!townHint || source.municipio === townHint)) ||
+    SOURCES.find(source => source.prefixes.some(prefix => url.startsWith(prefix)) && (!townHint || source.municipio === townHint)) ||
+    officialSource;
+};
 for (const seed of SEED_URLS) {
   if (String(seed.date || "").slice(0, 10) < MIN_DATE) continue;
   const source = sourceForUrl(seed.url, seed.sourceName);
