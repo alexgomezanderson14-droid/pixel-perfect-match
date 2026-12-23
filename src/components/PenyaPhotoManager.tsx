@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { useMunicipalityClient, useMunicipality } from "@/components/MunicipalityProvider";
 import { uploadMediaFile } from "@/lib/media-upload";
 
 type PhotoBlock = { id: string; url: string; title: string; featured: boolean; visible: boolean; zoom: number; positionX: number; positionY: number; legacy?: boolean };
 type LogoBlock = { id: string; url: string; title: string };
 
 export default function PenyaPhotoManager({ penya, onSaved, onCancel }: { penya: any; onSaved: () => void; onCancel: () => void }) {
+ const supabase = useMunicipalityClient(); const municipio = useMunicipality();
+
   const [blocks, setBlocks] = useState<PhotoBlock[]>([]);
   const [logos, setLogos] = useState<LogoBlock[]>([]);
   const [originalIds, setOriginalIds] = useState<string[]>([]);

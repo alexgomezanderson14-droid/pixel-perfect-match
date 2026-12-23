@@ -1,3 +1,5 @@
+import { useMunicipality } from "@/components/MunicipalityProvider";
+import { MUNICIPALITIES } from "@/lib/municipality";
 import { useEffect, useRef, useState } from "react";
 import type { Lugar } from "@/content/fiestas";
 import { getPenyaPhotoInlineStyle } from "@/lib/penya-photo";
@@ -123,6 +125,8 @@ export default function FestMap({
   onPenyaClick?: (id: string) => void;
   onItemClick?: (id: string) => void;
 }) {
+  const municipio=useMunicipality(); const municipality=MUNICIPALITIES.find(m=>m.id===municipio)!;
+
   const el = useRef<HTMLDivElement>(null);
   const [mapReady, setMapReady] = useState(false);
   const map = useRef<any>(null);
@@ -145,21 +149,21 @@ export default function FestMap({
     loadMapLibre().then((api) => {
       if (cancelled || !el.current || map.current) return;
       mapApi.current = api;
-      const cartoApiKey = import.meta.env.VITE_CARTO_API_KEY?.trim();
+      const cartoApiKey = import.meta.env["VITE_CARTO_API_KEY"]?.trim();
       const cartoStyleUrl = cartoApiKey
         ? "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json?key=" + encodeURIComponent(cartoApiKey)
         : "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json";
       const instance = new api.Map({
         container: el.current,
         style: cartoStyleUrl,
-        center: [-0.103, 38.580],
+        center: municipality.center,
         zoom: window.matchMedia("(max-width: 639px)").matches ? 14.7 : 15.0,
         pitch: 0,
         bearing: 0,
         maxPitch: 0,
         minZoom: 13.6,
         maxZoom: 19,
-        maxBounds: [[-0.132, 38.548], [-0.028, 38.626]],
+        maxBounds: municipality.bounds,
         maxBoundsViscosity: 1,
         trackResize: false,
         renderWorldCopies: false,

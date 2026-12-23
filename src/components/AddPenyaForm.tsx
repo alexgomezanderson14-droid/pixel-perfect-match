@@ -1,7 +1,8 @@
+import { MUNICIPALITIES } from "@/lib/municipality";
 import { lazy, Suspense, useState } from "react";
 import { ClientOnly } from "@tanstack/react-router";
 import { z } from "zod";
-import { supabase } from "@/integrations/supabase/client";
+import { useMunicipalityClient, useMunicipality } from "@/components/MunicipalityProvider";
 import { uploadPublicPhoto } from "@/lib/public-upload.functions";
 
 const FestMap = lazy(() => import("@/components/FestMap"));
@@ -15,6 +16,9 @@ const schema = z.object({
 });
 
 export default function AddPenyaForm({ onClose, onSaved, autoApprove = false, initialName = "" }: { onClose: () => void; onSaved: () => void; autoApprove?: boolean; initialName?: string }) {
+ const supabase = useMunicipalityClient(); const municipio = useMunicipality();
+ const municipality=MUNICIPALITIES.find(m=>m.id===municipio)!;
+
   const [nombre, setNombre] = useState(initialName);
   const [direccion, setDireccion] = useState("");
   const [tipoMusica, setTipoMusica] = useState("Variada");
@@ -30,8 +34,8 @@ export default function AddPenyaForm({ onClose, onSaved, autoApprove = false, in
     setBusy(true);
     try {
       const queries = [
-        direccion.trim() + ", l'Alfàs del Pi, Alicante, España",
-        direccion.trim() + ", Alfaz del Pi, Alicante, España",
+        direccion.trim() + ", " + municipality.name + ", Alicante, España",
+        direccion.trim() + ", " + municipality.name + ", España",
       ];
       let found: { lat: string; lon: string } | undefined;
       for (const query of queries) {
@@ -40,7 +44,7 @@ export default function AddPenyaForm({ onClose, onSaved, autoApprove = false, in
           limit: "1",
           countrycodes: "es",
           q: query,
-          viewbox: "-0.16,38.62,-0.06,38.54",
+          viewbox: [municipality.bounds[0][0],municipality.bounds[1][1],municipality.bounds[1][0],municipality.bounds[0][1]].join(","),
           bounded: "1",
         });
         const response = await fetch("https://nominatim.openstreetmap.org/search?" + params.toString(), {
@@ -68,7 +72,7 @@ export default function AddPenyaForm({ onClose, onSaved, autoApprove = false, in
     const v = schema.safeParse({ nombre, direccion, tipo_musica: tipoMusica, instagram });
     if (!v.success) return setError(v.error.issues[0]?.message ?? "Revisa los datos.");
     if (pos && (pos.lat < 38.4 || pos.lat > 38.8 || pos.lng < -0.3 || pos.lng > 0.1)) {
-      return setError("La ubicación seleccionada parece estar fuera de l’Alfàs del Pi. Acércate al municipio en el mapa y vuelve a marcarla.");
+      return setError("La ubicación seleccionada parece estar fuera de " + municipality.name + ". Acércate al municipio en el mapa y vuelve a marcarla.");
     }
     if (foto && !TIPOS.includes(foto.type)) return setError("La foto debe ser JPG, PNG o WEBP.");
     if (foto && foto.size > 5 * 1024 * 1024) return setError("La foto no puede superar los 5 MB.");

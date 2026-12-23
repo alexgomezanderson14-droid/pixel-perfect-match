@@ -1,8 +1,9 @@
-import { createFileRoute, ClientOnly } from "@tanstack/react-router";
+import { ADMIN_EMAIL, MUNICIPALITIES } from "@/lib/municipality";
+import { createFileRoute, ClientOnly, Link } from "@tanstack/react-router";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { edicion, lugares as lugaresFijos, ui, type Categoria, type Lugar } from "@/content/fiestas";
-import { supabase } from "@/integrations/supabase/client";
+import { useMunicipalityClient, useMunicipality } from "@/components/MunicipalityProvider";
 import {PenyaAwardsSection,type PenyaAward,mergeSeededPenyaAwards,penyaAwardBelongsTo} from "@/components/PenyaAwards";
 import CopyrightFooter from "@/components/CopyrightFooter";
 import WhatsNewAnnouncement from "@/components/WhatsNewAnnouncement";
@@ -376,6 +377,10 @@ const esVideoDirecto=(value:string)=>{try{const path=new URL(value).pathname.toL
 const esVideoVertical=(value:string)=>{try{const u=new URL(value);return /\/shorts\/|\/reel\/|\/p\//i.test(u.pathname);}catch{return false;}};
 
 function Home() {
+ const supabase = useMunicipalityClient(); const municipio = useMunicipality();
+ const isAlfas = municipio === "alfas-del-pi"; const municipality = MUNICIPALITIES.find(m => m.id === municipio)!;
+ const municipalCatalogue = isAlfas ? catalogoPenyesHistorico : [];
+
   const [brandInfoOpen, setBrandInfoOpen] = useState(false);
   const [q, setQ] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
@@ -403,7 +408,7 @@ function Home() {
   const [showWelcomePreview, setShowWelcomePreview] = useState(false);
   const [penyaAccessNotice, setPenyaAccessNotice] = useState(false);
   const emailCuenta = String(accountUser?.email || accountUser?.user_metadata?.email || "").trim().toLowerCase();
-  const esAdminWeb = ["alexgomezanderson14@gmail.com", "gomezandersonalex@gmail.com"].includes(emailCuenta);
+  const esAdminWeb = emailCuenta === ADMIN_EMAIL;
   const puedeGestionarPenya = (penyaId: string) => esAdminWeb || (penyaMembership?.estado === "aprobado" && String(penyaMembership?.penya_id) === String(penyaId));
   const avisarAccesoPenya = () => setPenyaAccessNotice(true);
   const [accountMode, setAccountMode] = useState<"register"|"login">("register");
@@ -568,7 +573,7 @@ function Home() {
   const tomorrowDate = new Date(now); tomorrowDate.setDate(tomorrowDate.getDate()+1);
   const tomorrowKey = tomorrowDate.getFullYear()+"-"+String(tomorrowDate.getMonth()+1).padStart(2,"0")+"-"+String(tomorrowDate.getDate()).padStart(2,"0");
   const matchesDay = useCallback((item:any) => eventoSigueActivo(item,now) && (filterDay==="all" || (filterDay==="upcoming" ? true : String(item.dia||"").slice(0,10)===(filterDay==="today"?todayKey:tomorrowKey))), [filterDay,now,todayKey,tomorrowKey]);
-  const filteredActs = useMemo(()=>actos.filter((a)=>matchesDay(a) && (filterCategory==="all" || (filterCategory==="programa" && a.tipo==="evento") || (filterCategory==="actuaciones" && (a.tipo==="evento" || a.tipo==="actuacion" || /tardeo|mañaneo|mananeo|nocheo|festes? al carrer|fiestas? en la calle/i.test(a.titulo||"")))) && (!eventsSearch.trim() || normalizarBusqueda([a.titulo,a.descripcion,a.lugar].join(" ")).includes(normalizarBusqueda(eventsSearch)))), [actos,filterDay,filterCategory,now,eventsSearch,matchesDay]);
+  const filteredActs = useMemo(()=>actos.filter((a)=>matchesDay(a) && (filterCategory==="all" || (filterCategory==="programa" && a.origen==="oficial") || (filterCategory==="actuaciones" && (a.tipo==="evento" || a.tipo==="actuacion" || /tardeo|mañaneo|mananeo|nocheo|festes? al carrer|fiestas? en la calle/i.test(a.titulo||"")))) && (!eventsSearch.trim() || normalizarBusqueda([a.titulo,a.descripcion,a.lugar].join(" ")).includes(normalizarBusqueda(eventsSearch)))), [actos,filterDay,filterCategory,now,eventsSearch,matchesDay]);
   const filteredPenyaEvents = useMemo(()=>eventos.filter((e)=>matchesDay(e) && (filterCategory==="all" || filterCategory==="penyes") && (!eventsSearch.trim() || normalizarBusqueda([e.titulo,e.descripcion,e.lugar,penyes.find(p=>p.id===e.penya_id)?.nombre].join(" ")).includes(normalizarBusqueda(eventsSearch)))).sort((a,b)=>String(a.dia||"").localeCompare(String(b.dia||""))||(a.hora||"").localeCompare(b.hora||"")), [eventos,filterDay,filterCategory,now,eventsSearch,penyes,matchesDay]);
   const visibleActs = useMemo(()=>filteredActs.filter(a=>!/despertà|desperta|despertada|nit de albaes|nit d'albaes|nit de les albaes|albaes/.test(String(a.titulo||"").toLocaleLowerCase("es"))).sort((a,b)=>a.dia.localeCompare(b.dia)||(a.hora||"").localeCompare(b.hora||"")),[filteredActs]);
   const penyaMusicOptions = useMemo(()=>["Todas",...Array.from(new Set(penyes.map(p=>String(p.tipo_musica||"").trim()).filter(Boolean))).sort((a,b)=>a.localeCompare(b,"es"))],[penyes]);
@@ -590,7 +595,7 @@ function Home() {
       if(taggedPenya)return String(taggedPenya.id);
     } catch { /* Si no hay etiquetas legibles, se usa CuBaTa como respaldo de Mayorales 2027. */ }
     const cubata=penyes.find(p=>{const name=normalizarNombrePenya(p.nombre);return name==="cubata"||name.includes("cobrebariotantalo");});
-    return cubata?String(cubata.id):"";
+    return isAlfas&&cubata?String(cubata.id):"";
   },[penyes,siteContent["penyes_perfiles_json"],siteContent["mayorales_penya_id"],mayoralesAnio]);
   const mayoralesColor = String((mayoralesPenyaId && penyaCardSettings[mayoralesPenyaId]?.color) || siteContent["theme_accent"] || "#173f52");
   // El color de la peña define la identidad visual, pero los tonos semánticos se oscurecen para mantener contraste en textos y controles.
@@ -972,9 +977,6 @@ function Home() {
     return () => window.clearTimeout(dismiss);
   }, [shareReminder]);
   useEffect(() => {
-    try { const cachedHero = localStorage.getItem("festalfas-hero-image"); if (cachedHero) setHeroImage(cachedHero); } catch { /* Se recupera la portada desde el contenido del sitio. */ }
-  }, []);
-  useEffect(() => {
     if (Array.isArray(accountUser?.user_metadata?.festalfas_notifications_read)) {
       setReadNotificationIds(accountUser.user_metadata.festalfas_notifications_read.map(String));
       return;
@@ -1035,19 +1037,7 @@ function Home() {
     let eventosData: any[] | null = null;
     let contentData: any[] | null = null;
     let penyaPhotosData: any[] | null = null;
-    // Cloudflare D1 es la fuente principal de datos públicos. Supabase queda
-    // temporalmente como respaldo mientras se termina la migración de cuentas.
-    try {
-      const response = await fetch("/api/public-data", { cache: "no-store" });
-      if (response.ok) {
-        const payload = await response.json() as any;
-        if (Array.isArray(payload.penyes)) data = payload.penyes;
-        if (Array.isArray(payload.actos)) actosData = payload.actos;
-        if (Array.isArray(payload.eventos)) eventosData = payload.eventos;
-        if (Array.isArray(payload.site_content)) contentData = payload.site_content;
-        if (Array.isArray(payload.penya_fotos)) penyaPhotosData = payload.penya_fotos;
-      }
-    } catch { /* Se intenta el respaldo legado si D1 aún no está disponible. */ }
+    // Lovable Cloud is the authoritative, municipality-scoped source.
     if (data === null) {
       const [penyaResult, actosResult, eventosResult, contentResult, photosResult] = await Promise.all([
         supabase.from("penyes").select("id,nombre,direccion,lat,lng,foto_url,tipo_musica,tiene_evento,instagram,informacion,estado,miembros_actuales").eq("estado","aprobada").order("nombre"),
@@ -1069,7 +1059,7 @@ function Home() {
     const filas = actosData ?? [];
     // Los actos guardados se conservan en la base de datos. El programa de 2026
     // queda disponible en el archivo histórico y no se mezcla con la edición futura.
-    setActos(filas);
+    setActos(filas.filter((a:any)=>a.origen === "app"));
     setEventos(eventosData ?? []);
     const content = Object.fromEntries((contentData ?? []).map((x:any)=>[x.clave,x.valor]));
     setSiteContent(content);
@@ -1083,25 +1073,24 @@ function Home() {
       const response = await fetch("/noticias-automaticas.json", { cache: "no-store" });
       if (response.ok) {
         const parsed = await response.json();
-        if (Array.isArray(parsed)) noticiasAutomaticas = parsed;
+        if (isAlfas && Array.isArray(parsed)) noticiasAutomaticas = parsed;
       }
     } catch { /* La web sigue mostrando las noticias guardadas si el archivo automático no está disponible. */ }
     let idsDestacadas: string[] = [];
     try { const ids = JSON.parse(content["noticias_destacadas_json"] || "[]"); if (Array.isArray(ids)) idsDestacadas = ids.map((id:any) => String(id)); } catch { idsDestacadas = []; }
     let guardadas: any[] = [];
     try { const parsed=JSON.parse(content["noticias_json"]||"[]"); guardadas=Array.isArray(parsed)?parsed:[]; } catch { guardadas=[]; }
-    const respaldo=[noticiaDamasCuBaTa2027,noticiaCestaNavidad2027,noticiaCuBaTa2027,noticiaDesfileHumor2026];
+    const respaldo=isAlfas?[noticiaDamasCuBaTa2027,noticiaCestaNavidad2027,noticiaCuBaTa2027,noticiaDesfileHumor2026]:[];
     const guardadasSinVersionAntigua=guardadas.filter((noticia:any)=>noticia?.id!=="desfile-humor-lalfas-2026-video");
     let noticiasOcultas:string[]=[];
     try { const ocultas=JSON.parse(content["noticias_ocultas_json"]||"[]"); noticiasOcultas=Array.isArray(ocultas)?ocultas.map((id:any)=>String(id)):[]; } catch { noticiasOcultas=[]; }
     const combinadas=[...guardadasSinVersionAntigua,...noticiasAutomaticas,...respaldo];
     const unicas=combinadas.filter((noticia:any,index:number,array:any[])=>noticia?.id&&array.findIndex((otra:any)=>String(otra.id)===String(noticia.id))===index&&!noticiasOcultas.includes(String(noticia.id)));
-    setNoticias(unicas.filter(esNoticiaFestivaLocal).map((noticia:any)=>({...noticia,destacada:idsDestacadas.includes(String(noticia.id))})));
+    setNoticias(unicas.filter((n:any)=>!isAlfas || esNoticiaFestivaLocal(n)).map((noticia:any)=>({...noticia,destacada:idsDestacadas.includes(String(noticia.id))})));
     try {
       const points=JSON.parse(content["mapa_puntos_json"]||"[]");
       const cleanPoints=Array.isArray(points)?points.filter((p:any)=>Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lng))&&Number(p.lat)>=-90&&Number(p.lat)<=90&&Number(p.lng)>=-180&&Number(p.lng)<=180):[];
       setMapPoints(cleanPoints);
-      try { localStorage.setItem("festalfas-map-points-cache", JSON.stringify(cleanPoints)); } catch { /* Caché opcional. */ }
     } catch { setMapPoints([]); }
     if (content["hero_image_path"]) {
       const heroPath = content["hero_image_path"].trim();
@@ -1109,10 +1098,8 @@ function Home() {
         ? heroPath
         : supabase.storage.from("penyes").getPublicUrl(heroPath).data.publicUrl;
       setHeroImage(heroUrl);
-      try { localStorage.setItem("festalfas-hero-image", heroUrl); } catch { /* La portada sigue disponible desde el servidor. */ }
     } else {
       setHeroImage("");
-      try { localStorage.removeItem("festalfas-hero-image"); } catch { /* Sin caché local. */ }
     }
     // Normaliza primero las filas existentes. Nunca se sustituyen ni se editan:
     // el catálogo histórico solo añade nombres que no estén ya registrados.
@@ -1125,24 +1112,17 @@ function Home() {
             ? fotoUrl
             : supabase.storage.from("penyes").getPublicUrl(fotoUrl).data.publicUrl
           : "";
-        const catalogoOriginal=catalogoPenyesHistorico.find((item)=>claveCatalogoPenya(item.nombre)===claveCatalogoPenya(p.nombre));const memberCount=Object.prototype.hasOwnProperty.call(memberCountSettings,String(p.id))?memberCountSettings[String(p.id)]:p.miembros_actuales??null;return { ...p, id: String(p.id), nombre: String(p.nombre).trim(), foto, direccion: p.direccion ?? "", tipo_musica: p.tipo_musica ?? "Variada", instagram: p.instagram ?? "", informacion: p.informacion ?? "", miembros_actuales: memberCount, asociada: catalogoOriginal?.asociada ?? true, color: catalogoOriginal?.color };
+        const catalogoOriginal=municipalCatalogue.find((item)=>claveCatalogoPenya(item.nombre)===claveCatalogoPenya(p.nombre));const memberCount=Object.prototype.hasOwnProperty.call(memberCountSettings,String(p.id))?memberCountSettings[String(p.id)]:p.miembros_actuales??null;return { ...p, id: String(p.id), nombre: String(p.nombre).trim(), foto, direccion: p.direccion ?? "", tipo_musica: p.tipo_musica ?? "Variada", instagram: p.instagram ?? "", informacion: p.informacion ?? "", miembros_actuales: memberCount, asociada: catalogoOriginal?.asociada ?? true, color: catalogoOriginal?.color };
       });
     const nombresExistentes = new Set(penyesExistentes.map((p:any) => claveCatalogoPenya(p.nombre)));
-    const penyesCatalogo = catalogoPenyesHistorico
+    const penyesCatalogo = municipalCatalogue
       .filter((p) => !catalogoPenyesOcultas.includes(p.id) && !nombresExistentes.has(claveCatalogoPenya(p.nombre)))
       .map((p) => ({ id: p.id, nombre: p.nombre, direccion: null, lat: null, lng: null, foto: "", tipo_musica: "Variada", informacion: p.informacion, asociada: p.asociada, color: p.color }));
     const cleanPenyes = [...penyesExistentes, ...penyesCatalogo];
     setPenyes(cleanPenyes);
     setPenyaPhotos(penyaPhotosData ?? []);
-    try { localStorage.setItem("festalfas-penyes-cache", JSON.stringify(cleanPenyes)); } catch { /* Caché opcional. */ }
-  }, []);
+  }, [supabase, municipio]);
   useEffect(() => {
-    try {
-      const cachedPoints = JSON.parse(localStorage.getItem("festalfas-map-points-cache") || "[]");
-      if (Array.isArray(cachedPoints)) setMapPoints(cachedPoints);
-      const cachedPenyes = JSON.parse(localStorage.getItem("festalfas-penyes-cache") || "[]");
-      if (Array.isArray(cachedPenyes)) setPenyes(cachedPenyes);
-    } catch { /* Se cargarán los datos actuales del servidor. */ }
     void cargar();
   }, [cargar]);
   // D1 no ofrece el canal Realtime de Supabase. Actualizamos los datos
@@ -1528,14 +1508,14 @@ function Home() {
       {fotoAmpliada!==null&&noticiaImagenes[fotoAmpliada]&&<div role="dialog" aria-modal="true" aria-label="Fotografía ampliada" className="fixed inset-0 z-[7000] festalfas-modal-backdrop flex items-center justify-center p-3 animate-in fade-in duration-200" onClick={()=>setFotoAmpliada(null)}><button type="button" onClick={()=>setFotoAmpliada(null)} aria-label="Cerrar fotografía" className="absolute right-4 top-4 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-3xl text-white transition hover:rotate-90 hover:bg-white/25">×</button><button type="button" aria-label="Fotografía anterior" onClick={e=>{e.stopPropagation();setFotoAmpliada((fotoAmpliada-1+noticiaImagenes.length)%noticiaImagenes.length);}} className="absolute left-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-3xl text-white transition hover:scale-110 hover:bg-white/25 sm:left-5">‹</button><div className="flex max-h-full max-w-full flex-col items-center gap-3" onClick={e=>e.stopPropagation()}><img src={noticiaImagenes[fotoAmpliada]} alt={noticiaSeleccionada?.titulo+" · foto "+(fotoAmpliada+1)} style={{width:"min(96vw, 1800px)",height:"min(86svh, 1200px)"}} width={1800} height={1200} loading="eager" fetchPriority="high" decoding="async" draggable={false} className="max-h-[86svh] max-w-[96vw] rounded-lg object-contain shadow-2xl animate-in zoom-in-95 duration-300"/><div className="flex items-center gap-3 text-sm font-semibold text-white"><span>{fotoAmpliada+1} / {noticiaImagenes.length}</span><a href={noticiaImagenes[fotoAmpliada]} download target="_blank" rel="noopener noreferrer" onClick={e=>e.stopPropagation()} className="rounded-full border border-white/30 bg-white/15 px-4 py-2 transition hover:scale-105 hover:bg-white/25">↓ Descargar foto</a></div></div><button type="button" aria-label="Fotografía siguiente" onClick={e=>{e.stopPropagation();setFotoAmpliada((fotoAmpliada+1)%noticiaImagenes.length);}} className="absolute right-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-3xl text-white transition hover:scale-110 hover:bg-white/25 sm:right-5">›</button></div>}
       {currentPage==="home" && <>
       <section className="home-hero relative left-1/2 flex min-h-[100svh] w-screen max-w-none -translate-x-1/2 items-end overflow-hidden">
-        <img src={heroImage || heroFiestas} onError={() => { if (heroImage) setHeroImage(""); }} alt="Portada de las fiestas de l'Alfàs del Pi" width={1920} height={1280} loading="eager" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-300" style={{transform:"scale("+(Number(siteContent["hero_image_scale"]||100)/100)+")"}} />
+        {(heroImage || isAlfas) && <img src={heroImage || (isAlfas ? heroFiestas : "") } onError={() => { if (heroImage) setHeroImage(""); }} alt={"Portada de las fiestas de " + municipality.name} width={1920} height={1280} loading="eager" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-300" style={{transform:"scale("+(Number(siteContent["hero_image_scale"]||100)/100)+")"}} />}
         <div className="absolute inset-0 bg-gradient-to-t from-brown/90 via-brown/20 to-transparent" />
         <div className="relative mx-auto w-full max-w-[min(96vw,1600px)] px-4 pb-9 sm:px-5 sm:pb-16">
           <div className="rise relative mb-4 aspect-[988/232] w-full max-w-[min(100%,880px)] min-w-0">
             <button type="button" onClick={() => setBrandInfoOpen(true)} aria-label="Qué significa PENYERA" className="absolute bottom-0 left-0 block w-[88%] max-w-full min-w-0 rounded-lg text-left sm:w-[80%] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"><img src="/penyera-logo-oficial.svg" alt="PENYERA" width="988" height="232" fetchPriority="high" decoding="async" className="block h-auto w-full max-w-full object-contain object-left drop-shadow-[0_4px_22px_rgba(0,0,0,0.28)]" /></button>
           </div>
           <div className="mb-3 h-[7px] w-full max-w-36 rounded-full bg-[#2587a8] shadow-[0_1px_5px_rgba(0,0,0,0.25)]" aria-hidden="true" />
-          <p className="rise mt-0 max-w-xl text-sm font-medium text-on-image/90 sm:text-lg">{siteContent["hero_subtitulo"] || edicion.subtitulo}</p>
+          <p className="rise mt-0 max-w-xl text-sm font-medium text-on-image/90 sm:text-lg">{siteContent["hero_subtitulo"] || (isAlfas ? edicion.subtitulo : municipality.name)}</p>
           <div className="mt-6 mb-2">
             <p className="rise text-xs font-extrabold uppercase tracking-[.22em] text-white sm:text-sm">Festes 2027</p>
             <p className="rise mt-1 text-[10px] font-medium tracking-wide text-white/75 sm:text-xs">Cuenta atrás para el comienzo de las fiestas</p>
@@ -1550,7 +1530,7 @@ function Home() {
         {proximasActividades.length > 0 && <section aria-labelledby="proxima-actividad-title" className="mb-7 overflow-hidden rounded-[1.75rem] border border-primary/15 bg-card shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-primary/10 px-4 py-4 sm:px-6">
             <div><p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-primary">Apunta la fecha</p><h2 id="proxima-actividad-title" className="mt-1 text-xl font-extrabold text-primary sm:text-2xl">Lo próximo en las fiestas</h2></div>
-            <button type="button" onClick={() => { setCurrentPage("eventos"); window.scrollTo({top:0,behavior:"smooth"}); }} className="rounded-full bg-primary px-4 py-2 text-xs font-bold text-primary-foreground sm:text-sm">Ver programa completo →</button>
+            <button type="button" onClick={() => { setCurrentPage("eventos"); window.scrollTo({top:0,behavior:"smooth"}); }} className="rounded-full bg-primary px-4 py-2 text-xs font-bold text-primary-foreground sm:text-sm">Ver eventos comunes →</button>
           </div>
           <div className="grid gap-2 p-3 sm:grid-cols-3 sm:gap-3 sm:p-4">
             {proximasActividades.map((item:any)=><button type="button" key={item._origen+"-"+item.id} onClick={() => { setCurrentPage(item._origen==="penya"?"eventos":"eventos"); if(item._origen==="programa") setDia(item.dia); setFilterDay("all"); window.scrollTo({top:0,behavior:"smooth"}); }} className="flex min-w-0 items-center gap-3 rounded-2xl bg-primary/[.045] p-3 text-left transition hover:bg-primary/10">
@@ -1594,9 +1574,9 @@ function Home() {
           <section className="mt-6 overflow-hidden rounded-[1.75rem] border border-primary/15 bg-white/70 p-5 shadow-sm sm:p-7">
             <div className="mx-auto max-w-3xl text-center">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">Una nueva etapa</p>
-              <h2 className="mt-2 text-2xl font-bold text-primary sm:text-3xl">{siteContent["mayorales_titulo"] || "Mayorales 2027 · Peña CuBaTa"}</h2>
-              <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{siteContent["mayorales_texto"] || "La mayoralía de 2027 ya está confirmada: la peña CuBaTa será la encargada de representar y organizar las fiestas del próximo año. ¡Enhorabuena!"}</p>
-              <img className="mx-auto mt-5 h-auto w-full max-w-2xl object-contain" src="/cubata-logo.svg" alt="Logotipo original de la peña CuBaTa: Cobre, Bario y Tántalo" loading="lazy" />
+              <h2 className="mt-2 text-2xl font-bold text-primary sm:text-3xl">{siteContent["mayorales_titulo"] || (isAlfas ? "Mayorales 2027 · Peña CuBaTa" : "Comisión festera · " + municipality.name)}</h2>
+              <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{siteContent["mayorales_texto"] || (isAlfas ? "La mayoralía de 2027 ya está confirmada: la peña CuBaTa será la encargada de representar y organizar las fiestas del próximo año. ¡Enhorabuena!" : "Información pendiente de confirmación por fuentes oficiales.")}</p>
+              {(siteContent["mayorales_logo_url"] || isAlfas) && <img className="mx-auto mt-5 h-auto w-full max-w-2xl object-contain" src={siteContent["mayorales_logo_url"] || "/cubata-logo.svg"} alt={"Identidad de los Mayorales de " + municipality.name} loading="lazy" />}
               {siteContent["mayorales_media_url"]?.trim() ? <div className="mt-5 overflow-hidden rounded-2xl bg-black">{/\.(mp4|webm|ogg)(\?.*)?$/i.test(siteContent["mayorales_media_url"]) ? <video className="max-h-[520px] w-full" controls playsInline preload="metadata" src={siteContent["mayorales_media_url"]} /> : <img className="max-h-[520px] w-full object-contain" src={siteContent["mayorales_media_url"]} alt="Contenido adicional de los Mayorales" loading="lazy" />}</div> : null}
               {siteContent["mayorales_cuenta_url"]?.trim() && <a className="mt-4 inline-flex rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground" href={siteContent["mayorales_cuenta_url"]} target="_blank" rel="noreferrer">Seguir la cuenta de los Mayorales ↗</a>}
             </div>
@@ -1616,7 +1596,7 @@ function Home() {
             </summary>
             <div className="mt-3 space-y-3 border-t border-border/60 pt-3">
               <div><p className="mb-2 text-xs font-bold text-muted-foreground">DÍA</p><div className="flex flex-wrap gap-2">{[["upcoming","Próximos"],["today","Hoy"],["tomorrow","Mañana"],["all","Todos"]].map(([value,label])=><Chip key={value} active={filterDay===value} onClick={()=>setFilterDay(value as any)}>{label}</Chip>)}</div></div>
-              <div><p className="mb-2 text-xs font-bold text-muted-foreground">CATEGORÍA</p><div className="flex flex-wrap gap-2">{[["all","Todas"],["programa","Programa"],["actuaciones","Actuaciones"],["penyes","Peñas"]].map(([value,label])=><Chip key={value} active={filterCategory===value} onClick={()=>setFilterCategory(value as any)}>{label}</Chip>)}</div></div>
+              <div><p className="mb-2 text-xs font-bold text-muted-foreground">CATEGORÍA</p><div className="flex flex-wrap gap-2">{[["all","Todas"],["actuaciones","Actuaciones"],["penyes","Peñas"]].map(([value,label])=><Chip key={value} active={filterCategory===value} onClick={()=>setFilterCategory(value as any)}>{label}</Chip>)}</div></div>
               <button type="button" onClick={()=>{setFilterDay("upcoming");setFilterCategory("all");}} className="text-xs font-bold text-primary underline">Quitar todos los filtros</button>
             </div>
           </details>
@@ -1684,9 +1664,10 @@ function Home() {
           </div></>}
           
 <section id="programa" className="scroll-mt-24">
-          <SectionTitle>{ui.nav.programa}</SectionTitle>
+          <SectionTitle>Programa oficial · {municipality.name}</SectionTitle>
+          <Link to="/programa-fiestas" search={{municipio} as any} className="inline-flex rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">Consultar programa oficial municipal →</Link>
           {!dias.length ? (
-            <div className="glass rounded-3xl p-6 text-muted-foreground">{ui.programaPendiente}</div>
+            <div className="glass rounded-3xl p-6 text-muted-foreground">{"El programa oficial de " + municipality.name + " se consulta por separado de los eventos comunes de PENYERA."}</div>
           ) : (
             <>
               <div className="mb-5 rounded-2xl border border-primary/15 bg-primary/5 px-4 py-3">

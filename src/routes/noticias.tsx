@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import CopyrightFooter from "@/components/CopyrightFooter";
-import { supabase } from "@/integrations/supabase/client";
+import { useMunicipalityClient, useMunicipality } from "@/components/MunicipalityProvider";
 import { noticiaCuBaTa2027 } from "@/content/noticia-cubata-2027";
 import { noticiaCestaNavidad2027 } from "@/content/noticia-cesta-navidad-2027";
 import { noticiaDamasCuBaTa2027 } from "@/content/noticia-damas-cubata-2027";
@@ -60,6 +60,8 @@ export const Route = createFileRoute("/noticias")({
 });
 
 function NoticiasPage() {
+ const supabase = useMunicipalityClient(); const municipio = useMunicipality();
+
   const [noticias, setNoticias] = useState<Noticia[]>(noticiasRespaldo);
   const [cargando, setCargando] = useState(true);
 

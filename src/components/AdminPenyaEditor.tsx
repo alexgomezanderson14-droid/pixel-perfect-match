@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { useMunicipalityClient, useMunicipality } from "@/components/MunicipalityProvider";
 import { uploadMediaFile } from "@/lib/media-upload";
 import FestMap from "@/components/FestMap";
 import { getPenyaPhotoImageStyle } from "@/lib/penya-photo";
@@ -9,6 +9,8 @@ const field = "w-full rounded-xl border border-input bg-background px-3 py-2 tex
 const PREDEFINED_PENYA_TAGS = ["Charanga","DJ","Rock","Pop","Electrónica","Música variada","Ambiente familiar","Juvenil","Tradicional","Festera","Marchosa","Tranquila","Disfraces","Temática","Comparsa","Amigos","Abierta a todos","Infantil"];
 
 export default function AdminPenyaEditor({ penya, onSaved, onCancel }: { penya: any; onSaved: () => void; onCancel: () => void }) {
+ const supabase = useMunicipalityClient(); const municipio = useMunicipality();
+
   const [form, setForm] = useState({
     nombre: penya.nombre ?? "",
     direccion: penya.direccion ?? "",

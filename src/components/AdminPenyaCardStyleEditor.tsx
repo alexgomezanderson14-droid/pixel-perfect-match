@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { useMunicipalityClient, useMunicipality } from "@/components/MunicipalityProvider";
 import { uploadMediaFile } from "@/lib/media-upload";
 
 type Props = { penya:any; savedConfig:{color?:string;logo_url?:string;title?:string;description?:string;logo_scale?:number;logo_x?:number;logo_y?:number}; onSaved:()=>void };
 const field="w-full rounded-xl border border-input bg-background px-3 py-2 text-sm";
 
 export default function AdminPenyaCardStyleEditor({penya,savedConfig,onSaved}:Props) {
+ const supabase = useMunicipalityClient(); const municipio = useMunicipality();
+
   const [open,setOpen]=useState(false);
   const [color,setColor]=useState(savedConfig.color||"#5968D8");
   const [logoUrl,setLogoUrl]=useState(savedConfig.logo_url||"");

@@ -50,6 +50,13 @@
       "when": 1795184173217,
       "tag": "0006_add_feedback_and_penya_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798033463774,
+      "tag": "0007_isolate_municipal_identity_and_official_programme",
+      "breakpoints": true
     }
   ]
 }

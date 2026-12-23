@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { supabase } from "@/integrations/supabase/client";
+import { useMunicipalityClient, useMunicipality } from "@/components/MunicipalityProvider";
 import { ArrowLeft, ArrowRight, Newspaper, Trophy, Smartphone, Search, CalendarDays, Medal, Gauge, Images, Users } from "lucide-react";
 import CopyrightFooter from "@/components/CopyrightFooter";
 
@@ -60,6 +60,8 @@ const content = {
 } as const;
 
 function NovedadPage() {
+ const supabase = useMunicipalityClient(); const municipio = useMunicipality();
+
   const { slug } = Route.useParams();
   const [custom, setCustom] = useState<Record<string,string>>({});
   useEffect(() => {

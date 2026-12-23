@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { useMunicipalityClient, useMunicipality } from "@/components/MunicipalityProvider";
 import { uploadPublicPhoto } from "@/lib/public-upload.functions";
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -7,6 +7,8 @@ const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export default function AddPenyaEventForm({ penyaId, penyaName, onClose, onSaved }: {
   penyaId: string; penyaName: string; onClose: () => void; onSaved: (organizaEvento: boolean) => void;
 }) {
+ const supabase = useMunicipalityClient(); const municipio = useMunicipality();
+
   const [organizaEvento, setOrganizaEvento] = useState<"si" | "no">("si");
   const [dia, setDia] = useState("");
   const [hora, setHora] = useState("");

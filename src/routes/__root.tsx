@@ -12,6 +12,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import MunicipalityProvider from "@/components/MunicipalityProvider";
 
 
 function MotionEffects() {
@@ -208,7 +209,7 @@ function RootComponent() {
       <MotionEffects />
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <div className="min-h-screen" onContextMenu={(event) => { if ((event.target as HTMLElement).closest('img, picture, video')) event.preventDefault(); }} onDragStart={(event) => { if ((event.target as HTMLElement).closest('img, picture')) event.preventDefault(); }}>
-        <Outlet />
+        <MunicipalityProvider><Outlet /></MunicipalityProvider>
       </div>
     </QueryClientProvider>
   );

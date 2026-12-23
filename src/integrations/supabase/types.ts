@@ -19,12 +19,15 @@ export type Database = {
           created_at: string
           descripcion: string
           dia: string
+          fuente_oficial_url: string | null
           hora: string
           id: string
           imagen_url: string | null
           lat: number | null
           lng: number | null
           lugar: string
+          municipio_id: string | null
+          origen: string
           penya_id: string | null
           publicado: boolean
           tipo: string
@@ -35,12 +38,15 @@ export type Database = {
           created_at?: string
           descripcion?: string
           dia: string
+          fuente_oficial_url?: string | null
           hora?: string
           id?: string
           imagen_url?: string | null
           lat?: number | null
           lng?: number | null
           lugar?: string
+          municipio_id?: string | null
+          origen?: string
           penya_id?: string | null
           publicado?: boolean
           tipo?: string
@@ -50,18 +56,29 @@ export type Database = {
           created_at?: string
           descripcion?: string
           dia?: string
+          fuente_oficial_url?: string | null
           hora?: string
           id?: string
           imagen_url?: string | null
           lat?: number | null
           lng?: number | null
           lugar?: string
+          municipio_id?: string | null
+          origen?: string
           penya_id?: string | null
           publicado?: boolean
           tipo?: string
           titulo?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "actos_municipio_id_fkey"
+            columns: ["municipio_id"]
+            isOneToOne: false
+            referencedRelation: "municipios"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       eventos: {
         Row: {
@@ -110,6 +127,52 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      municipio_content: {
+        Row: {
+          clave: string
+          municipio_id: string
+          updated_at: string
+          valor: string
+        }
+        ComputedFields: never
+        Insert: {
+          clave: string
+          municipio_id: string
+          updated_at?: string
+          valor?: string
+        }
+        Update: {
+          clave?: string
+          municipio_id?: string
+          updated_at?: string
+          valor?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "municipio_content_municipio_id_fkey"
+            columns: ["municipio_id"]
+            isOneToOne: false
+            referencedRelation: "municipios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      municipios: {
+        Row: {
+          id: string
+          nombre: string
+        }
+        ComputedFields: never
+        Insert: {
+          id: string
+          nombre: string
+        }
+        Update: {
+          id?: string
+          nombre?: string
+        }
+        Relationships: []
       }
       penya_fotos: {
         Row: {
@@ -260,6 +323,7 @@ export type Database = {
           lat: number | null
           lng: number | null
           miembros_actuales: number | null
+          municipio_id: string
           nombre: string
           tiene_evento: boolean
           tipo_musica: string
@@ -276,6 +340,7 @@ export type Database = {
           lat?: number | null
           lng?: number | null
           miembros_actuales?: number | null
+          municipio_id?: string
           nombre: string
           tiene_evento?: boolean
           tipo_musica?: string
@@ -291,11 +356,20 @@ export type Database = {
           lat?: number | null
           lng?: number | null
           miembros_actuales?: number | null
+          municipio_id?: string
           nombre?: string
           tiene_evento?: boolean
           tipo_musica?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "penyes_municipio_id_fkey"
+            columns: ["municipio_id"]
+            isOneToOne: false
+            referencedRelation: "municipios"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       perfiles_usuario: {
         Row: {
