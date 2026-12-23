@@ -658,7 +658,7 @@ function Home() {
   const filteredPenyaEvents = useMemo(()=>eventos.filter((e)=>Boolean(e.penya_id) && matchesDay(e) && (filterCategory==="all" || filterCategory==="penyes") && (!eventsSearch.trim() || normalizarBusqueda([e.titulo,e.descripcion,e.lugar,penyes.find(p=>p.id===e.penya_id)?.nombre].join(" ")).includes(normalizarBusqueda(eventsSearch)))).sort((a,b)=>String(a.dia||"").localeCompare(String(b.dia||""))||(a.hora||"").localeCompare(b.hora||"")), [eventos,filterDay,filterCategory,now,eventsSearch,penyes,matchesDay]);
   const visibleActs = useMemo(()=>filteredActs.filter(a=>!/despertà|desperta|despertada|nit de albaes|nit d'albaes|nit de les albaes|albaes/.test(String(a.titulo||"").toLocaleLowerCase("es"))).sort((a,b)=>a.dia.localeCompare(b.dia)||(a.hora||"").localeCompare(b.hora||"")),[filteredActs]);
   const penyaMusicOptions = useMemo(()=>["Todas",...Array.from(new Set(penyes.map(p=>String(p.tipo_musica||"").trim()).filter(Boolean))).sort((a,b)=>a.localeCompare(b,"es"))],[penyes]);
-  const mayoralesAnio = String(siteContent["mayorales_anio"]||"2027");
+  const mayoralesAnio = String(siteContent[selectedTown==="la-nucia"?"mayorales_anio_la_nucia":"mayorales_anio"]||"2027");
   // La mayoralía se resuelve dentro del municipio seleccionado.
   const mayoralesPenyaId = useMemo(()=>{
     const candidates=penyes.filter(p=>townOfPenya(p)===selectedTown);
