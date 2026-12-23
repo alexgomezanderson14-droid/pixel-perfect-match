@@ -6,7 +6,6 @@ import {PenyaAwardsSection,type PenyaAward,mergeSeededPenyaAwards,penyaAwardBelo
 import CopyrightFooter from "@/components/CopyrightFooter";
 import WhatsNewAnnouncement from "@/components/WhatsNewAnnouncement";
 import WelcomeGate from "@/components/WelcomeGate";
-import WelcomeArtwork from "@/components/WelcomeArtwork";
 import { noticiaCuBaTa2027 } from "@/content/noticia-cubata-2027";
 import { noticiaCestaNavidad2027 } from "@/content/noticia-cesta-navidad-2027";
 import { noticiaTardebuenaMayorales2026 } from "@/content/noticia-tardebuena-mayorales-2026";
@@ -1716,7 +1715,6 @@ function Home() {
       <section className="home-hero relative left-1/2 flex min-h-[100svh] w-screen max-w-none -translate-x-1/2 items-end overflow-hidden" style={{backgroundColor:"#173f52"}}>
         {heroImage && <img src={heroImage} onError={() => setHeroImage("")} alt={"Portada de "+(selectedTown === "la-nucia" ? "La Nucía" : "l’Alfàs del Pi")} width={1920} height={1280} loading="eager" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-300" style={{transform:"scale("+(Number(siteContent[selectedTown === "la-nucia" ? "hero_image_scale_la_nucia" : "hero_image_scale_alfas"]||siteContent["hero_image_scale"]||100)/100)+")"}} />}
         {heroImage && <div className="absolute inset-0 bg-gradient-to-t from-brown/90 via-brown/20 to-transparent" />}
-        <WelcomeArtwork settings={siteContent["welcome_gate_artworks_json"]||""} className="home-hero-artwork" />
         <div className="relative z-20 mx-auto grid w-full max-w-[min(96vw,1600px)] grid-cols-1 items-end gap-6 px-4 pb-9 sm:px-5 sm:pb-16 lg:max-w-none lg:px-[5vw] lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-10">
           <div className="min-w-0">
             <div className="rise relative mb-4 aspect-[988/232] w-full max-w-[min(100%,880px)] min-w-0">
