@@ -322,8 +322,8 @@ function isLocalFestiveNews(item = {}) {
   if (!TERMS.test(text)) return false;
   const url = String(item.fuente_url || "");
   const municipio = String(item.municipio || item.localidad || "").toLowerCase();
-  const isNucia = municipio === "la-nucia" || /la\\s*nuc[ií]a|nuc[ií]a/i.test(text) || /(?:^|\\.)lanucia\\.es\\//i.test(url);
-  const isAlfas = municipio === "alfas" || /l.?alf[aà]s|alfaz|l.?albir|albir|cubata|cobre\\s*bario\\s*t[aá]ntalo|mayorales|mejorales/i.test(text) || /(?:^|\\.)lalfas\\.es\\//i.test(url);
+  const isNucia = municipio === "la-nucia" || /la\s*nuc[ií]a|nuc[ií]a/i.test(text) || /(?:^|\.)lanucia\.es\\//i.test(url);
+  const isAlfas = municipio === "alfas" || /l.?alf[aà]s|alfaz|l.?albir|albir|cubata|cobre\s*bario\s*t[aá]ntalo|mayorales|mejorales/i.test(text) || /(?:^|\.)lalfas\.es\\//i.test(url);
   return isNucia || isAlfas;
 }
 function tokens(item) {
