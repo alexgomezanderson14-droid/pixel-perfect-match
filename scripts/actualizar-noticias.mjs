@@ -322,8 +322,8 @@ function isLocalFestiveNews(item = {}) {
   if (!TERMS.test(text)) return false;
   const url = String(item.fuente_url || "");
   const municipio = String(item.municipio || item.localidad || "").toLowerCase();
-  const isNucia = municipio === "la-nucia" || /la\s*nuc[ií]a|nuc[ií]a/i.test(text) || /(?:^|\.)lanucia\.es\\//i.test(url);
-  const isAlfas = municipio === "alfas" || /l.?alf[aà]s|alfaz|l.?albir|albir|cubata|cobre\s*bario\s*t[aá]ntalo|mayorales|mejorales/i.test(text) || /(?:^|\.)lalfas\.es\\//i.test(url);
+  const isNucia = municipio === "la-nucia" || /la\s*nuc[ií]a|nuc[ií]a/i.test(text) || /(?:^|\.)lanucia\.es\//i.test(url);
+  const isAlfas = municipio === "alfas" || /l.?alf[aà]s|alfaz|l.?albir|albir|cubata|cobre\s*bario\s*t[aá]ntalo|mayorales|mejorales/i.test(text) || /(?:^|\.)lalfas\.es\//i.test(url);
   return isNucia || isAlfas;
 }
 function tokens(item) {
@@ -357,6 +357,7 @@ for (const seed of SEED_URLS) {
   const source = sourceForUrl(seed.url, seed.sourceName);
   const previousItem = {
     id: "auto-" + seed.url.replace(/\/$/, "").split("/").pop().replace(/[^a-z0-9-]/gi, "-").toLowerCase(),
+    municipio: source.municipio || "alfas",
     titulo: seed.title, resumen: "", contenido: "", tipo: seed.type,
     autor: source.name, fuente: source.name, fuente_url: seed.url,
     imagen_url: "", imagenes_url: [], fecha: seed.date, publicado: true, automatico: true,
@@ -436,6 +437,7 @@ for (const candidate of [...candidates.values()].slice(0, 180)) {
     const slug = candidate.url.replace(/\/$/, "").split("/").pop().replace(/[^a-z0-9-]/gi, "-").toLowerCase();
     results.push({
       id: "auto-" + slug,
+      municipio: candidate.source.municipio || (/lanucia\.es/i.test(candidate.url) ? "la-nucia" : "alfas"),
       titulo: title.replace(/\s*[|–-]\s*(Ayuntamiento de l.?Alfàs del Pi|ViveBenidorm|Cadena SER).*$/i, "").trim(),
       resumen: summary,
       contenido: body,
