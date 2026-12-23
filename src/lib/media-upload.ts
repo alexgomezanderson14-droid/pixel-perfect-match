@@ -21,14 +21,10 @@ export async function uploadMediaFile(file: File, folder: string, fallbackToSupa
   const form = new FormData();
   form.append("file", file);
   form.append("folder", folder);
-  const headers = new Headers();
-  if (folder === "actuaciones" || folder === "noticias" || folder === "site") {
-    const { supabase } = await import("@/integrations/supabase/client");
-    const { data } = await supabase.auth.getSession();
-    if (!data.session?.access_token) throw new Error("Inicia sesión como administrador antes de subir archivos.");
-    headers.set("Authorization", "Bearer " + data.session.access_token);
-  }
-  const response = await fetch("/api/media/upload", { method: "POST", body: form, headers, credentials: "same-origin" });
+  // La sesión de administración de PENYERA se valida en Cloudflare mediante
+  // la cookie HttpOnly. No se debe exigir una sesión Supabase adicional:
+  // el panel usa acceso independiente y no dispone de ese access_token.
+  const response = await fetch("/api/media/upload", { method: "POST", body: form, credentials: "same-origin" });
   const result = await response.json().catch(() => null) as { path?: string; url?: string; error?: string; unavailable?: boolean } | null;
   if (response.ok && result?.path && result.url) return { path: result.path, url: result.url };
 
