@@ -2,7 +2,6 @@ import { createFileRoute, ClientOnly } from "@tanstack/react-router";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { edicion, lugares as lugaresFijos, ui, type Categoria, type Lugar } from "@/content/fiestas";
 import { supabase } from "@/integrations/supabase/client";
-import heroFiestas from "@/assets/hero-fiestas.jpg";
 import {PenyaAwardsSection,type PenyaAward,mergeSeededPenyaAwards,penyaAwardBelongsTo} from "@/components/PenyaAwards";
 import CopyrightFooter from "@/components/CopyrightFooter";
 import WhatsNewAnnouncement from "@/components/WhatsNewAnnouncement";
@@ -532,7 +531,13 @@ function Home() {
   const [siteContent, setSiteContent] = useState<Record<string,string>>({});
   const penyaCardSettings = useMemo(()=>{try{const parsed=JSON.parse(siteContent["penyas_cards_json"]||"{}");return parsed&&typeof parsed==="object"?parsed as Record<string,{color?:string;logo_url?:string;title?:string;description?:string;logo_scale?:number;logo_x?:number;logo_y?:number}>:{ };}catch{return {}; }},[siteContent]);
   const penyaProfileLogoSettings = useMemo(()=>{try{const parsed=JSON.parse(siteContent["penyes_logos_ficha_json"]||"{}");return parsed&&typeof parsed==="object"?parsed as Record<string,{zoom?:number;x?:number;y?:number}>:{ };}catch{return {}; }},[siteContent]);
-  const [heroImage, setHeroImage] = useState(heroFiestas);
+  const [heroImage, setHeroImage] = useState("");
+  useEffect(() => {
+    const townHeroPath = selectedTown === "la-nucia"
+      ? siteContent["hero_image_path_la_nucia"]
+      : (siteContent["hero_image_path_alfas"] || siteContent["hero_image_path"]);
+    setHeroImage(resolveSiteMediaUrl(townHeroPath));
+  }, [selectedTown, siteContent]);
   const [form, setForm] = useState(false);
   const [shareReminder, setShareReminder] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -1179,10 +1184,6 @@ function Home() {
       setMapPoints(cleanPoints);
       try { localStorage.setItem("festalfas-map-points-cache", JSON.stringify(cleanPoints)); } catch { /* Caché opcional. */ }
     } catch { setMapPoints([]); }
-    const configuredHero = resolveSiteMediaUrl(content["hero_image_path"]);
-    // La portada guardada tiene prioridad; si su URL antigua o actual falla,
-    // el componente vuelve a la imagen local sin dejar la cabecera vacía.
-    setHeroImage(configuredHero || heroFiestas);
     // Normaliza primero las filas existentes. Nunca se sustituyen ni se editan:
     // el catálogo histórico solo añade nombres que no estén ya registrados.
     const penyesExistentes = (data ?? [])
@@ -1703,9 +1704,9 @@ function Home() {
       {currentPage!=="home"&&<div aria-hidden="true" className={currentPage==="penyes"||currentPage==="noticias"?"h-0 shrink-0":"h-[58px] shrink-0 sm:h-[64px]"} />}
       {fotoAmpliada!==null&&noticiaImagenes[fotoAmpliada]&&<div role="dialog" aria-modal="true" aria-label="Fotografía ampliada" className="fixed inset-0 z-[7000] festalfas-modal-backdrop flex items-center justify-center p-3 animate-in fade-in duration-200" onClick={()=>setFotoAmpliada(null)}><button type="button" onClick={()=>setFotoAmpliada(null)} aria-label="Cerrar fotografía" className="absolute right-4 top-4 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-3xl text-white transition hover:rotate-90 hover:bg-white/25">×</button><button type="button" aria-label="Fotografía anterior" onClick={e=>{e.stopPropagation();setFotoAmpliada((fotoAmpliada-1+noticiaImagenes.length)%noticiaImagenes.length);}} className="absolute left-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-3xl text-white transition hover:scale-110 hover:bg-white/25 sm:left-5">‹</button><div className="flex max-h-full max-w-full flex-col items-center gap-3" onClick={e=>e.stopPropagation()}><img src={noticiaImagenes[fotoAmpliada]} alt={noticiaSeleccionada?.titulo+" · foto "+(fotoAmpliada+1)} style={{width:"min(96vw, 1800px)",height:"min(86svh, 1200px)"}} width={1800} height={1200} loading="eager" fetchPriority="high" decoding="async" draggable={false} className="max-h-[86svh] max-w-[96vw] rounded-lg object-contain shadow-2xl animate-in zoom-in-95 duration-300"/><div className="flex items-center gap-3 text-sm font-semibold text-white"><span>{fotoAmpliada+1} / {noticiaImagenes.length}</span><a href={noticiaImagenes[fotoAmpliada]} download target="_blank" rel="noopener noreferrer" onClick={e=>e.stopPropagation()} className="rounded-full border border-white/30 bg-white/15 px-4 py-2 transition hover:scale-105 hover:bg-white/25">↓ Descargar foto</a></div></div><button type="button" aria-label="Fotografía siguiente" onClick={e=>{e.stopPropagation();setFotoAmpliada((fotoAmpliada+1)%noticiaImagenes.length);}} className="absolute right-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-3xl text-white transition hover:scale-110 hover:bg-white/25 sm:right-5">›</button></div>}
       {currentPage==="home" && <>
-      <section className="home-hero relative left-1/2 flex min-h-[100svh] w-screen max-w-none -translate-x-1/2 items-end overflow-hidden" style={{backgroundImage:"url("+heroFiestas+")",backgroundSize:"cover",backgroundPosition:"center"}}>
-        {heroImage && <img src={heroImage} onError={(event) => { if (event.currentTarget.src !== heroFiestas) setHeroImage(heroFiestas); }} alt="Portada de las fiestas de l'Alfàs del Pi" width={1920} height={1280} loading="eager" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-300" style={{transform:"scale("+(Number(siteContent["hero_image_scale"]||100)/100)+")"}} />}
-        <div className="absolute inset-0 bg-gradient-to-t from-brown/90 via-brown/20 to-transparent" />
+      <section className="home-hero relative left-1/2 flex min-h-[100svh] w-screen max-w-none -translate-x-1/2 items-end overflow-hidden" style={{backgroundColor:"#173f52"}}>
+        {heroImage && <img src={heroImage} onError={() => setHeroImage("")} alt={"Portada de "+(selectedTown === "la-nucia" ? "La Nucía" : "l’Alfàs del Pi")} width={1920} height={1280} loading="eager" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-300" style={{transform:"scale("+(Number(siteContent[selectedTown === "la-nucia" ? "hero_image_scale_la_nucia" : "hero_image_scale_alfas"]||siteContent["hero_image_scale"]||100)/100)+")"}} />}
+        {heroImage && <div className="absolute inset-0 bg-gradient-to-t from-brown/90 via-brown/20 to-transparent" />}
         <div className="relative mx-auto grid w-full max-w-[min(96vw,1600px)] grid-cols-1 items-end gap-6 px-4 pb-9 sm:px-5 sm:pb-16 lg:max-w-none lg:px-[5vw] lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-10">
           <div className="min-w-0">
             <div className="rise relative mb-4 aspect-[988/232] w-full max-w-[min(100%,880px)] min-w-0">
