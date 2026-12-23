@@ -1823,6 +1823,7 @@ function Home() {
               {(siteContent[selectedTown === "la-nucia" ? "mayorales_cuenta_url_la_nucia" : "mayorales_cuenta_url_alfas"] || (selectedTown === "alfas" ? siteContent["mayorales_cuenta_url"] : "") || "").trim() && <a className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground shadow-sm transition hover:brightness-110" href={siteContent[selectedTown === "la-nucia" ? "mayorales_cuenta_url_la_nucia" : "mayorales_cuenta_url_alfas"] || siteContent["mayorales_cuenta_url"]} target="_blank" rel="noreferrer"><span aria-hidden="true">◎</span> Instagram de los Mayorales ↗</a>}
             </div>
           </section>
+        </section>
       </main>
       </>}
       {currentPage==="eventos" && <main className="mx-auto min-h-[75vh] w-full max-w-[min(96vw,1600px)] px-3 pb-32 pt-8 sm:px-5">
