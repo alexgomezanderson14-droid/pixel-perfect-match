@@ -1202,7 +1202,7 @@ function Home() {
     const nombresExistentes = new Set(penyesExistentes.map((p:any) => claveCatalogoPenya(p.nombre)));
     const penyesCatalogo = catalogoPenyesHistorico
       .filter((p) => !catalogoPenyesOcultas.includes(p.id) && !nombresExistentes.has(claveCatalogoPenya(p.nombre)))
-      .map((p) => ({ id: p.id, nombre: p.nombre, direccion: null, lat: null, lng: null, foto: "", tipo_musica: "Variada", informacion: p.informacion, asociada: p.asociada, color: p.color }));
+      .map((p) => ({ id: p.id, nombre: p.nombre, direccion: null, lat: null, lng: null, foto: "", tipo_musica: "Variada", informacion: p.informacion, asociada: p.asociada, color: p.color, municipio: p.municipio }));
     const cleanPenyes = [...penyesExistentes, ...penyesCatalogo];
     setPenyes(cleanPenyes);
     setPenyaPhotos(penyaPhotosData ?? []);
