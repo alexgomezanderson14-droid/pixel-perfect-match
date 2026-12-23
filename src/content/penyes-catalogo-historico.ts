@@ -8,6 +8,7 @@ export type PenyaCatalogEntry = {
   color: string;
   asociada: boolean;
   informacion: string;
+  municipio?: "la-nucia" | "alfas";
 };
 
 export const catalogoPenyesHistorico: PenyaCatalogEntry[] = [
@@ -37,4 +38,5 @@ export const catalogoPenyesHistorico: PenyaCatalogEntry[] = [
   { id: "catalogo-2024-despenyats", nombre: "Els Despenyats", color: "#8B786A", asociada: true, informacion: "" },
   { id: "catalogo-2024-88-valles", nombre: "88 Vallès", color: "#B95F91", asociada: false, informacion: "" },
   { id: "catalogo-2024-la-tisca", nombre: "La Tisca", color: "#D77EA3", asociada: false, informacion: "" },
+  { id: "catalogo-la-nucia-descontrol", nombre: "Penya Descontrol", color: "#173F52", asociada: true, informacion: "Mayorales 2027 de La Nucía. Sede: Carrer Sant Antoni, 6, La Nucía.", municipio: "la-nucia" },
 ];
