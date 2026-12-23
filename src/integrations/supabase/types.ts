@@ -30,6 +30,7 @@ export type Database = {
           tipo: string
           titulo: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           descripcion?: string
@@ -75,6 +76,7 @@ export type Database = {
           publicado: boolean
           titulo: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           descripcion?: string
@@ -119,6 +121,7 @@ export type Database = {
           url: string
           visible: boolean
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           descripcion?: string
@@ -149,6 +152,7 @@ export type Database = {
           penya_id: string
           token: string
         }
+        ComputedFields: never
         Insert: {
           activa?: boolean
           caduca_en?: string
@@ -182,29 +186,30 @@ export type Database = {
           avatar_url: string | null
           display_name: string
           email: string | null
-          nombre_completo: string | null
-          referencia_verificacion: string | null
           estado: string
           id: string
           invitacion_id: string | null
           joined_at: string
+          nombre_completo: string | null
           penya_id: string
+          referencia_verificacion: string | null
           revisado_en: string | null
           revisado_por: string | null
           solicitado_en: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           display_name?: string
           email?: string | null
-          nombre_completo?: string | null
-          referencia_verificacion?: string | null
           estado?: string
           id?: string
           invitacion_id?: string | null
           joined_at?: string
+          nombre_completo?: string | null
           penya_id: string
+          referencia_verificacion?: string | null
           revisado_en?: string | null
           revisado_por?: string | null
           solicitado_en?: string
@@ -214,13 +219,13 @@ export type Database = {
           avatar_url?: string | null
           display_name?: string
           email?: string | null
-          nombre_completo?: string | null
-          referencia_verificacion?: string | null
           estado?: string
           id?: string
           invitacion_id?: string | null
           joined_at?: string
+          nombre_completo?: string | null
           penya_id?: string
+          referencia_verificacion?: string | null
           revisado_en?: string | null
           revisado_por?: string | null
           solicitado_en?: string
@@ -259,6 +264,7 @@ export type Database = {
           tiene_evento: boolean
           tipo_musica: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           direccion?: string | null
@@ -291,12 +297,50 @@ export type Database = {
         }
         Relationships: []
       }
+      perfiles_usuario: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          localidad: string | null
+          nombre_completo: string
+          nombre_visible: string
+          referencia_festera: string | null
+          telefono: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          localidad?: string | null
+          nombre_completo?: string
+          nombre_visible?: string
+          referencia_festera?: string | null
+          telefono?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          localidad?: string | null
+          nombre_completo?: string
+          nombre_visible?: string
+          referencia_festera?: string | null
+          telefono?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       site_content: {
         Row: {
           clave: string
           updated_at: string
           valor: string
         }
+        ComputedFields: never
         Insert: {
           clave: string
           updated_at?: string
@@ -320,12 +364,11 @@ export type Database = {
           tipo: string
           titulo: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           descripcion?: string
           email?: string | null
-          nombre_completo?: string | null
-          referencia_verificacion?: string | null
           estado?: string
           id?: string
           pagina?: string | null
@@ -336,8 +379,6 @@ export type Database = {
           created_at?: string
           descripcion?: string
           email?: string | null
-          nombre_completo?: string | null
-          referencia_verificacion?: string | null
           estado?: string
           id?: string
           pagina?: string | null
@@ -351,6 +392,25 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      actualizar_configuracion_penya: {
+        Args: { p_clave: string; p_penya_id: string; p_valor: Json }
+        Returns: Json
+      }
+      admin_actualizar_miembro_penya: {
+        Args: {
+          p_localidad: string
+          p_miembro_id: string
+          p_nombre_completo: string
+          p_nombre_visible: string
+          p_referencia_verificacion: string
+          p_telefono: string
+        }
+        Returns: Json
+      }
+      admin_eliminar_miembro_penya: {
+        Args: { p_miembro_id: string }
+        Returns: Json
+      }
       crear_invitacion_penya: { Args: { p_penya_id: string }; Returns: Json }
       revisar_solicitud_penya: {
         Args: { p_aprobar: boolean; p_miembro_id: string }
@@ -358,6 +418,15 @@ export type Database = {
       }
       solicitar_pertenecer_penya: {
         Args: { p_penya_id: string; p_token?: string }
+        Returns: Json
+      }
+      solicitar_pertenecer_penya_con_datos: {
+        Args: {
+          p_nombre_completo: string
+          p_penya_id: string
+          p_referencia_verificacion: string
+          p_token: string
+        }
         Returns: Json
       }
     }
