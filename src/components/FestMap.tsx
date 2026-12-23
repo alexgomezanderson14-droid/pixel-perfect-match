@@ -724,7 +724,7 @@ export default function FestMap({
         if (cancelled || !map.current) return;
 
         // Actualiza únicamente los datos dinámicos una vez recibidos los ajustes.
-        try { addOfficialCv05Layers(instance, collection, parkingSettings); }
+        try { addOfficialCv05Layers(instance, collection, parkingSettings, municipality); }
         catch (error) { console.warn("No se pudieron actualizar los ajustes cartográficos.", error); }
         try {
           for (const [kind, file, source] of (municipality === "la-nucia" ? [] : [["bathroom","Baños.geojson","festalfas-public-bathrooms"],["service","Servicios.alfas.geojson","festalfas-public-services"]] as const)) {
