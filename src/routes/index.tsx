@@ -88,15 +88,25 @@ function fmtDia(d: string) {
 const fechaMinimaNoticias = "2026-10-20";
 const tematicaFestiva = /fiest|fiesta|festes|peñ|penya|mayoral|majoral|jubileo|cristo del buen acierto|desfile del humor|preg[oó]n|ofrenda|masclet[aà]|pirotecnia|actos lit[uú]rgicos|romer[ií]a|carnaval|fester|festera|9\s*d.?octubre/i;
 function esNoticiaFestivaLocal(noticia: any) {
-  const fecha = String(noticia?.fecha || "").slice(0, 10);
-  if (!fecha || fecha < fechaMinimaNoticias) return false;
+  const fecha = String(noticia?.fecha || noticia?.created_at || "").slice(0, 10);
+  if (noticia?.automatico && (!fecha || fecha < fechaMinimaNoticias)) return false;
   const texto = [noticia?.titulo, noticia?.resumen, noticia?.contenido, noticia?.autor, noticia?.fuente, noticia?.penya_nombre, noticia?.fuente_url].filter(Boolean).join(" ");
   if (!tematicaFestiva.test(texto)) return false;
-  const ubicacionLocal = /l.?alf[aà]s|alfaz|l.?albir|albir|la\s*nuc[ií]a|nuc[ií]a|cubata|cobre\s*bario\s*t[aá]ntalo|mayorales|mejorales|penya|peña/i.test(text);
-  const fuenteMunicipal = /(?:^|\.)(?:lalfas|lanucia)\.es\//i.test(String(noticia?.fuente_url || ""));
+  const ubicacionLocal = /l.?alf[aà]s|alfaz|l.?albir|albir|la\\s*nuc[ií]a|nuc[ií]a|cubata|cobre\\s*bario\\s*t[aá]ntalo|mayorales|mejorales|penya|peña/i.test(texto);
+  const fuenteMunicipal = /(?:^|\\.)(?:lalfas|lanucia)\\.es\\//i.test(String(noticia?.fuente_url || ""));
   return ubicacionLocal || fuenteMunicipal;
 }
-
+function noticiaPerteneceAlPueblo(noticia: any, pueblo: "alfas" | "la-nucia") {
+  const municipio = String(noticia?.municipio || noticia?.localidad || noticia?.municipality || noticia?.town || "").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "");
+  if (["todos", "compartida", "ambos"].includes(municipio)) return true;
+  if (municipio) return pueblo === "la-nucia" ? /nucia/.test(municipio) : /alfas|alfaz|albir/.test(municipio);
+  const url = String(noticia?.fuente_url || "");
+  const texto = [noticia?.titulo, noticia?.resumen, noticia?.contenido, noticia?.autor, noticia?.fuente, noticia?.penya_nombre, url].filter(Boolean).join(" ").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "");
+  const esNucia = /la\\s*nucia|nucia|(?:^|\\.)lanucia\\.es\\//i.test(texto);
+  const esAlfas = /l.?alfas|alfaz|l.?albir|albir|(?:^|\\.)lalfas\\.es\\//i.test(texto);
+  if (pueblo === "la-nucia") return esNucia && !esAlfas;
+  return esAlfas && !esNucia;
+}
 function esNoticiaMayorales(noticia: any) {
   const referencia = [noticia?.titulo, noticia?.autor, noticia?.penya_nombre, noticia?.fuente].filter(Boolean).join(" ");
   return /mayorales|mejorales|cubata|cobre\s*bario\s*t[aá]ntalo/i.test(referencia);
@@ -796,7 +806,7 @@ function Home() {
     };
   },[penyaCarouselInitialized,centerPenyaCard,rebuildPenyaCardCenters,nearestPenyaCardIndex,handlePenyaCarouselScrollEnd]);
   useEffect(()=>()=>{if(penyaScrollEndTimerRef.current!==null)window.clearTimeout(penyaScrollEndTimerRef.current);},[]);
-  const visibleNews = useMemo(()=>noticias.filter((n:any)=>n.publicado&&(!newsSearch.trim()||normalizarBusqueda([n.titulo,n.resumen,n.contenido,n.autor,n.fuente].join(" ")).includes(normalizarBusqueda(newsSearch)))).slice().sort((x:any,y:any)=>new Date(String(y.fecha||y.created_at||"").slice(0,10)+"T12:00:00").getTime()-new Date(String(x.fecha||x.created_at||"").slice(0,10)+"T12:00:00").getTime()),[noticias,newsSearch]);
+  const visibleNews = useMemo(()=>noticias.filter((n:any)=>n.publicado&&noticiaPerteneceAlPueblo(n,selectedTown)&&(!newsSearch.trim()||normalizarBusqueda([n.titulo,n.resumen,n.contenido,n.autor,n.fuente].join(" ")).includes(normalizarBusqueda(newsSearch)))).slice().sort((x:any,y:any)=>new Date(String(y.fecha||y.created_at||"").slice(0,10)+"T12:00:00").getTime()-new Date(String(x.fecha||x.created_at||"").slice(0,10)+"T12:00:00").getTime()),[noticias,newsSearch,selectedTown]);
   const featuredNews = visibleNews.filter((n:any)=>n.destacada);
   const regularNews = visibleNews.filter((n:any)=>!n.destacada);
   const proximasActividades = useMemo(() => [...actos.filter((a:any)=>!a._officialOnly).map((a:any)=>({...a,_origen:"programa"})), ...eventos.map((e:any)=>({...e,_origen:"penya"}))].filter((item:any)=>item.dia && eventoSigueActivo(item,now)).sort((a:any,b:any)=>new Date(String(a.dia).slice(0,10)+"T"+String(a.hora||"23:59")).getTime()-new Date(String(b.dia).slice(0,10)+"T"+String(b.hora||"23:59")).getTime()).slice(0,3),[actos,eventos,now]);
@@ -1748,7 +1758,7 @@ function Home() {
           </div>
         </section>}
         <section id="mapa" className="scroll-mt-24">
-          <SectionTitle>{selectedTown === "la-nucia" ? "Mapa de La Nucía" : "Mapa de peñas y fiestas"}</SectionTitle>
+          <SectionTitle>Mapa de peñas y fiestas</SectionTitle>
           <div className={mapFullscreen ? "contents" : "glass grid grid-cols-1 gap-3 rounded-[1.5rem] p-2 sm:gap-4 sm:rounded-[2rem] sm:p-3"}>
             {!mapFullscreen && selectedTown === "alfas" && <div className="space-y-3 p-1 sm:p-2">
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={ui.buscar} aria-label="Buscar en el mapa" className="w-full rounded-full border border-input bg-glass px-4 py-2.5 outline-none focus:ring-2 focus:ring-ring" />
@@ -1778,7 +1788,7 @@ function Home() {
                 <div className="flex h-full flex-col items-center justify-center bg-gradient-to-br from-[#e8efed] to-[#d5e1df] px-6 text-center">
                   <span className="mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-white/75 text-3xl shadow-sm" aria-hidden="true">⌖</span>
                   <h3 className="text-xl font-extrabold text-[#173f52]">Mapa de La Nucía</h3>
-                  <p className="mt-2 max-w-md text-sm leading-relaxed text-[#52666b]">Este mapa tendrá su propia cartografía y no mostrará las calles ni los puntos de l’Alfàs del Pi. Está preparado para incorporar el mapa de La Nucía.</p>
+                  <p className="mt-2 max-w-md text-sm leading-relaxed text-[#52666b]">Aquí se mostrarán las calles, peñas, recintos, servicios y puntos de interés de La Nucía con el mismo diseño y las mismas herramientas que el mapa de l’Alfàs del Pi.</p>
                 </div>
               ) : (
                 <ClientOnly fallback={<div className="h-full animate-pulse bg-muted" />}>
