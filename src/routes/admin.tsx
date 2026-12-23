@@ -6,7 +6,7 @@ import PenyaInsigniaManager from "@/components/PenyaInsigniaManager";
 import AddPenyaForm from "@/components/AddPenyaForm";
 import { catalogoPenyesHistorico } from "@/content/penyes-catalogo-historico";
 import AdminPenyaCardStyleEditor from "@/components/AdminPenyaCardStyleEditor";
-import WhatsNewAnnouncement from "@/components/WhatsNewAnnouncement";import WelcomeArtwork,{parseWelcomeArtworkSettings,type WelcomeArtworkSettings} from "@/components/WelcomeArtwork";import WelcomeGate from "@/components/WelcomeGate";import { programaOficial2026 } from "@/content/programa-oficial-2026";import CopyrightFooter from "@/components/CopyrightFooter";
+import WhatsNewAnnouncement from "@/components/WhatsNewAnnouncement";import WelcomeArtwork,{parseWelcomeArtworkSettings,type WelcomeArtworkSettings} from "@/components/WelcomeArtwork";import { programaOficial2026 } from "@/content/programa-oficial-2026";import CopyrightFooter from "@/components/CopyrightFooter";
 import { uploadMediaFile } from "@/lib/media-upload";
 import { noticiaCuBaTa2027 } from "@/content/noticia-cubata-2027";
 import { noticiaCestaNavidad2027 } from "@/content/noticia-cesta-navidad-2027";
