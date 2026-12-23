@@ -93,7 +93,7 @@ function esNoticiaFestivaLocal(noticia: any) {
   const texto = [noticia?.titulo, noticia?.resumen, noticia?.contenido, noticia?.autor, noticia?.fuente, noticia?.penya_nombre, noticia?.fuente_url].filter(Boolean).join(" ");
   if (!tematicaFestiva.test(texto)) return false;
   const ubicacionLocal = /l.?alf[aà]s|alfaz|l.?albir|albir|la\s*nuc[ií]a|nuc[ií]a|cubata|cobre\s*bario\s*t[aá]ntalo|mayorales|mejorales|penya|peña/i.test(texto);
-  const fuenteMunicipal = /(?:^|\.)(?:lalfas|lanucia)\.es\\//i.test(String(noticia?.fuente_url || ""));
+  const fuenteMunicipal = /(?:^|\.)(?:lalfas|lanucia)\.es\//i.test(String(noticia?.fuente_url || ""));
   return ubicacionLocal || fuenteMunicipal;
 }
 function noticiaPerteneceAlPueblo(noticia: any, pueblo: "alfas" | "la-nucia") {
@@ -102,8 +102,8 @@ function noticiaPerteneceAlPueblo(noticia: any, pueblo: "alfas" | "la-nucia") {
   if (municipio) return pueblo === "la-nucia" ? /nucia/.test(municipio) : /alfas|alfaz|albir/.test(municipio);
   const url = String(noticia?.fuente_url || "");
   const texto = [noticia?.titulo, noticia?.resumen, noticia?.contenido, noticia?.autor, noticia?.fuente, noticia?.penya_nombre, url].filter(Boolean).join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  const esNucia = /la\s*nucia|nucia|(?:^|\.)lanucia\.es\\//i.test(texto);
-  const esAlfas = /l.?alfas|alfaz|l.?albir|albir|(?:^|\.)lalfas\.es\\//i.test(texto);
+  const esNucia = /la\s*nucia|nucia|(?:^|\.)lanucia\.es\//i.test(texto);
+  const esAlfas = /l.?alfas|alfaz|l.?albir|albir|(?:^|\.)lalfas\.es\//i.test(texto);
   if (pueblo === "la-nucia") return esNucia && !esAlfas;
   return esAlfas && !esNucia;
 }
