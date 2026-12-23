@@ -514,6 +514,8 @@ function Home() {
   const [focus, setFocus] = useState<string | null>(null);
   const [mapFocusCoordinate, setMapFocusCoordinate] = useState<{lat:number;lng:number}|null>(null);
   const [penyes, setPenyes] = useState<PenyaDb[]>([]);
+  const [selectedTown, setSelectedTown] = useState<"alfas" | "la-nucia">(() => safeLocalStorageGet("penyera-town") === "la-nucia" ? "la-nucia" : "alfas");
+  const selectTown = (town: "alfas" | "la-nucia") => { setSelectedTown(town); try { localStorage.setItem("penyera-town", town); } catch { /* La selección sigue activa durante esta sesión. */ } };
   const [penyaPhotos, setPenyaPhotos] = useState<any[]>([]);
   const [misPenyes, setMisPenyes] = useState<string[]>([]);
   const [penyaMembership, setPenyaMembership] = useState<any | null>(null);
@@ -1710,8 +1712,8 @@ function Home() {
               <button type="button" onClick={() => setBrandInfoOpen(true)} aria-label="Qué significa PENYERA" className="absolute bottom-0 left-0 block w-[88%] max-w-full min-w-0 rounded-lg text-left sm:w-[80%] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"><img src="/penyera-logo-oficial.svg" alt="PENYERA" width="988" height="232" fetchPriority="high" decoding="async" className="block h-auto w-full max-w-full object-contain object-left drop-shadow-[0_4px_22px_rgba(0,0,0,0.28)]" /></button>
             </div>
             <nav aria-label="Pueblos de PENYERA" className="mb-4 flex flex-wrap items-center gap-2">
-              <button type="button" disabled aria-current="page" title="Selector de pueblos disponible próximamente" className="cursor-not-allowed rounded-full border border-white/80 bg-white/25 px-4 py-2 text-xs font-extrabold text-white opacity-100 shadow-sm backdrop-blur-md">Alfàs</button>
-              <button type="button" disabled title="Disponible próximamente" className="cursor-not-allowed rounded-full border border-white/45 bg-black/20 px-4 py-2 text-xs font-bold text-white/75 opacity-80 backdrop-blur-md">La Nucía</button>
+              <button type="button" onClick={() => selectTown("alfas")} aria-pressed={selectedTown === "alfas"} className={"rounded-full border px-4 py-2 text-xs font-extrabold shadow-sm backdrop-blur-md transition " + (selectedTown === "alfas" ? "border-white/90 bg-white/30 text-white" : "border-white/45 bg-black/20 text-white/75 hover:bg-white/15")}>Alfàs</button>
+              <button type="button" onClick={() => selectTown("la-nucia")} aria-pressed={selectedTown === "la-nucia"} className={"rounded-full border px-4 py-2 text-xs font-extrabold shadow-sm backdrop-blur-md transition " + (selectedTown === "la-nucia" ? "border-white/90 bg-white/30 text-white" : "border-white/45 bg-black/20 text-white/75 hover:bg-white/15")}>La Nucía</button>
               <button type="button" disabled title="Disponible próximamente" className="cursor-not-allowed rounded-full border border-white/45 bg-black/20 px-4 py-2 text-xs font-bold text-white/75 opacity-80 backdrop-blur-md">Altea</button>
             </nav>
             <div className="mb-3 h-[7px] w-full max-w-36 rounded-full bg-[#2587a8] shadow-[0_1px_5px_rgba(0,0,0,0.25)]" aria-hidden="true" />
@@ -1745,9 +1747,9 @@ function Home() {
           </div>
         </section>}
         <section id="mapa" className="scroll-mt-24">
-          <SectionTitle>Mapa de peñas y fiestas</SectionTitle>
+          <SectionTitle>{selectedTown === "la-nucia" ? "Mapa de La Nucía" : "Mapa de peñas y fiestas"}</SectionTitle>
           <div className={mapFullscreen ? "contents" : "glass grid grid-cols-1 gap-3 rounded-[1.5rem] p-2 sm:gap-4 sm:rounded-[2rem] sm:p-3"}>
-            {!mapFullscreen && <div className="space-y-3 p-1 sm:p-2">
+            {!mapFullscreen && selectedTown === "alfas" && <div className="space-y-3 p-1 sm:p-2">
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={ui.buscar} aria-label="Buscar en el mapa" className="w-full rounded-full border border-input bg-glass px-4 py-2.5 outline-none focus:ring-2 focus:ring-ring" />
               <div className="flex flex-wrap gap-2">
                 {cats.map((c) => (
@@ -1771,11 +1773,19 @@ function Home() {
                   </div>
                 </>
               )}
-              <ClientOnly fallback={<div className="h-full animate-pulse bg-muted" />}>
-                <Suspense fallback={<div className="h-full animate-pulse bg-muted" />}>
-                  {mapShouldLoad ? <FestMap lugares={visibles} hideBuildings={false} selectedCategory={cat} focusPrimaryRecinto={cat === "recinto"} primaryRecinto={{lat:Number(siteContent["recinto_principal_lat"] || siteContent["carpa_lat"] || 38.580445),lng:Number(siteContent["recinto_principal_lng"] || siteContent["carpa_lng"] || -0.102545)}} carpaEnabled={siteContent["carpa_mapa_activa"] !== "false"} carpaConfig={{lat:Number(siteContent["carpa_lat"]||38.580445),lng:Number(siteContent["carpa_lng"]||-0.102545),rotation:Number(siteContent["carpa_rotation"]||0),width:Number(siteContent["carpa_width"]||20),length:Number(siteContent["carpa_length"]||50)}} carpaMurciaEnabled={carpaMurciaConfig.enabled===true} carpaMurciaConfig={carpaMurciaConfig} carpaUpcomingEvent={carpaUpcomingEvent} focusId={focus} focusCoordinate={mapFocusCoordinate} onPenyaClick={(id) => { penyaOpenedFromMapRef.current = true; setPenyaDetailFullscreen(false); setMapPenyaPreview(true); setSelectedPenya(penyes.find((p) => String(p.id) === String(id)) ?? null); }} onItemClick={(id)=>{setCurrentPage("eventos");setFilterDay("all");setFilterCategory(id.startsWith("acto-")?"actuaciones":"penyes");window.scrollTo({top:0,behavior:"smooth"});}} /> : <div className="h-full animate-pulse bg-gradient-to-br from-[#e8efed] to-[#d5e1df]" aria-label="El mapa se cargará al acercarte" />}
-                </Suspense>
-              </ClientOnly>
+              {selectedTown === "la-nucia" ? (
+                <div className="flex h-full flex-col items-center justify-center bg-gradient-to-br from-[#e8efed] to-[#d5e1df] px-6 text-center">
+                  <span className="mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-white/75 text-3xl shadow-sm" aria-hidden="true">⌖</span>
+                  <h3 className="text-xl font-extrabold text-[#173f52]">Mapa de La Nucía</h3>
+                  <p className="mt-2 max-w-md text-sm leading-relaxed text-[#52666b]">Este mapa tendrá su propia cartografía y no mostrará las calles ni los puntos de l’Alfàs del Pi. Está preparado para incorporar el mapa de La Nucía.</p>
+                </div>
+              ) : (
+                <ClientOnly fallback={<div className="h-full animate-pulse bg-muted" />}>
+                  <Suspense fallback={<div className="h-full animate-pulse bg-muted" />}>
+                    {mapShouldLoad ? <FestMap lugares={visibles} hideBuildings={false} selectedCategory={cat} focusPrimaryRecinto={cat === "recinto"} primaryRecinto={{lat:Number(siteContent["recinto_principal_lat"] || siteContent["carpa_lat"] || 38.580445),lng:Number(siteContent["recinto_principal_lng"] || siteContent["carpa_lng"] || -0.102545)}} carpaEnabled={siteContent["carpa_mapa_activa"] !== "false"} carpaConfig={{lat:Number(siteContent["carpa_lat"]||38.580445),lng:Number(siteContent["carpa_lng"]||-0.102545),rotation:Number(siteContent["carpa_rotation"]||0),width:Number(siteContent["carpa_width"]||20),length:Number(siteContent["carpa_length"]||50)}} carpaMurciaEnabled={carpaMurciaConfig.enabled===true} carpaMurciaConfig={carpaMurciaConfig} carpaUpcomingEvent={carpaUpcomingEvent} focusId={focus} focusCoordinate={mapFocusCoordinate} onPenyaClick={(id) => { penyaOpenedFromMapRef.current = true; setPenyaDetailFullscreen(false); setMapPenyaPreview(true); setSelectedPenya(penyes.find((p) => String(p.id) === String(id)) ?? null); }} onItemClick={(id)=>{setCurrentPage("eventos");setFilterDay("all");setFilterCategory(id.startsWith("acto-")?"actuaciones":"penyes");window.scrollTo({top:0,behavior:"smooth"});}} /> : <div className="h-full animate-pulse bg-gradient-to-br from-[#e8efed] to-[#d5e1df]" aria-label="El mapa se cargará al acercarte" />}
+                  </Suspense>
+                </ClientOnly>
+              )}
             </div>
           </div>
           <section aria-labelledby="annual-calendar-title" className="relative mt-7 overflow-hidden rounded-[1.8rem] border border-white/80 bg-gradient-to-br from-white/85 via-[#f7f8f6]/75 to-[#e5edf0]/85 p-5 text-foreground shadow-[0_12px_40px_rgba(38,55,65,.10)] backdrop-blur-2xl sm:p-7">
