@@ -61,7 +61,8 @@ const getOfficialParkingCapacity = (name: string) => { const n=normalizeParkingN
 
 
 
-function addOfficialCv05Layers(map: any, adminData?: any, parkingSettings: Record<string, any> = {}) {
+function addOfficialCv05Layers(map: any, adminData?: any, parkingSettings: Record<string, any> = {}, municipality: "alfas" | "la-nucia" = "alfas") {
+  const isLaNucia = municipality === "la-nucia";
   const base = "/map-data/";
   // Mantiene URLs estables para que el navegador reutilice la caché HTTP
   // y valide cambios mediante ETag cuando se publiquen nuevos GeoJSON.
@@ -80,23 +81,39 @@ function addOfficialCv05Layers(map: any, adminData?: any, parkingSettings: Recor
   // Los ocho GeoJSON oficiales subidos a public/map-data son la única
   // cartografía local de referencia. Se cargan siempre, incluso si la API
   // devuelve datos administrados, para que una colección antigua no los oculte.
-  add("penyera-cv05-roads", "roads.geojson");
-  add("penyera-cv05-buildings", "alfas-buildings.geojson");
-  add("penyera-cv05-cultivated", "cultivated.geojson");
-  add("penyera-cv05-green", "green-areas-classified.geojson");
-  add("penyera-cv05-water", "water-areas-classified.geojson");
-  add("penyera-cv05-sports", "sports-facilities.geojson");
-  add("festalfas-public-bathrooms", "Baños.geojson");
-  add("festalfas-public-services", "Servicios.alfas.geojson");
+  const files = isLaNucia ? {
+    roads: "la-nucia-roads.geojson", buildings: "la-nucia-buildings.geojson",
+    cultivated: "la-nucia-cultivated.geojson", green: "la-nucia-green-areas.geojson",
+    water: "la-nucia-water-areas.geojson", sports: "la-nucia-sports-facilities.geojson",
+    bathrooms: null, services: null, parking: null, trees: null,
+  } : {
+    roads: "roads.geojson", buildings: "alfas-buildings.geojson", cultivated: "cultivated.geojson",
+    green: "green-areas-classified.geojson", water: "water-areas-classified.geojson",
+    sports: "sports-facilities.geojson", bathrooms: "Baños.geojson",
+    services: "Servicios.alfas.geojson", parking: "parking.geojson", trees: "trees-manual.geojson",
+  };
+  const emptyCollection = { type: "FeatureCollection", features: [] };
+  add("penyera-cv05-roads", files.roads);
+  add("penyera-cv05-buildings", files.buildings);
+  add("penyera-cv05-cultivated", files.cultivated);
+  add("penyera-cv05-green", files.green);
+  add("penyera-cv05-water", files.water);
+  add("penyera-cv05-sports", files.sports);
+  if (files.bathrooms) add("festalfas-public-bathrooms", files.bathrooms);
+  else if (!map.getSource("festalfas-public-bathrooms")) map.addSource("festalfas-public-bathrooms", { type: "geojson", data: emptyCollection });
+  if (files.services) add("festalfas-public-services", files.services);
+  else if (!map.getSource("festalfas-public-services")) map.addSource("festalfas-public-services", { type: "geojson", data: emptyCollection });
 
   // Los polígonos de aparcamiento son pequeños; una tolerancia de simplificación
   // alta elimina sus contornos y puede hacer que desaparezcan al teselar el GeoJSON.
-  if (!map.getSource("penyera-cv05-parking")) map.addSource("penyera-cv05-parking", {
-    type: "geojson", data: mapDataUrl("parking.geojson"), generateId: true, tolerance: 0, buffer: 128, maxzoom: 22,
+  if (files.parking && !map.getSource("penyera-cv05-parking")) map.addSource("penyera-cv05-parking", {
+    type: "geojson", data: mapDataUrl(files.parking), generateId: true, tolerance: 0, buffer: 128, maxzoom: 22,
   });
+  else if (!files.parking && !map.getSource("penyera-cv05-parking")) map.addSource("penyera-cv05-parking", { type: "geojson", data: emptyCollection, generateId: true });
   // Parking se dibuja antes que las zonas verdes y los edificios para que
   // quede como una capa cartográfica de fondo, sin tapar esos elementos.
-  add("penyera-manual-trees", "trees-manual.geojson");
+  if (files.trees) add("penyera-manual-trees", files.trees);
+  else if (!map.getSource("penyera-manual-trees")) map.addSource("penyera-manual-trees", { type: "geojson", data: emptyCollection });
   if (!map.getSource("penyera-admin-map-features")) {
     map.addSource("penyera-admin-map-features", { type: "geojson", data: adminData || "/api/map-features", tolerance: 0.1, buffer: 64 });
   } else if (adminData) {
@@ -413,9 +430,9 @@ function addOfficialCv05Layers(map: any, adminData?: any, parkingSettings: Recor
   });
 }
 
-function addOfficialStreetLabels(map: any) {
+function addOfficialStreetLabels(map: any, municipality: "alfas" | "la-nucia" = "alfas") {
   if (!map.getSource("penyera-official-street-labels")) {
-    map.addSource("penyera-official-street-labels", { type: "geojson", data: `/map-data/street-names.geojson?v=${Date.now()}`, tolerance: 0.3 });
+    map.addSource("penyera-official-street-labels", { type: "geojson", data: `/map-data/${municipality === "la-nucia" ? "la-nucia-street-names.geojson" : "street-names.geojson"}?v=${Date.now()}`, tolerance: 0.3 });
   }
   if (!map.getLayer("penyera-official-street-labels-text")) {
     map.addLayer({
@@ -508,6 +525,7 @@ function restoreCarpaLayerOrder(map: any) {
 
 export default function FestMap({
   lugares,
+  municipality = "alfas",
   focusId,
   onPick,
   pick,
@@ -538,6 +556,7 @@ export default function FestMap({
   selectedFacilityId,
 }: {
   lugares: Lugar[];
+  municipality?: "alfas" | "la-nucia";
   focusId?: string | null;
   onPick?: (lat: number, lng: number) => void;
   pick?: { lat: number; lng: number } | null;
@@ -640,14 +659,12 @@ export default function FestMap({
         container: el.current,
         style: "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json",
         // Cartografía plana 2D, manteniendo el encuadre urbano acotado aprobado.
-        center: initialCenter || [Number("-0.10229998737249646"), Number("38.57998426262741")],
-        zoom: initialZoom ?? (window.matchMedia("(max-width: 639px)").matches ? 15.8 : 16.0),
-        minZoom: 15.5,
+        center: initialCenter || (municipality === "la-nucia" ? [-0.1237, 38.6179] : [-0.10229998737249646, 38.57998426262741]),
+        zoom: initialZoom ?? (window.matchMedia("(max-width: 639px)").matches ? (municipality === "la-nucia" ? 14.8 : 15.8) : (municipality === "la-nucia" ? 15.0 : 16.0)),
+        minZoom: municipality === "la-nucia" ? 14.0 : 15.5,
         maxZoom: 19,
-        // Encuadre acotado al núcleo urbano de l'Alfàs del Pi.
-        // Límite geográfico recuperado: permite recorrer todo l'Alfàs y l'Albir,
-        // pero impide desplazar la cámara fuera del área útil del mapa.
-        maxBounds: [[-0.113, 38.571], [-0.088, 38.589]],
+        // Límites independientes para que cada mapa permanezca en su municipio.
+        maxBounds: municipality === "la-nucia" ? [[-0.142, 38.606], [-0.105, 38.630]] : [[-0.113, 38.571], [-0.088, 38.589]],
         maxBoundsViscosity: 1.0,
         pitch: 0,
         bearing: 0,
@@ -673,8 +690,8 @@ export default function FestMap({
       document.addEventListener("pointerdown", outsidePopupPointerHandler, true);
       // Reaplicar los límites tras crear el mapa evita que un estilo o una
       // inicialización posterior deje la cámara sin el área geográfica acotada.
-      instance.setMaxBounds([[-0.113, 38.571], [-0.088, 38.589]]);
-      instance.setMinZoom(15.5);
+      instance.setMaxBounds(municipality === "la-nucia" ? [[-0.142, 38.606], [-0.105, 38.630]] : [[-0.113, 38.571], [-0.088, 38.589]]);
+      instance.setMinZoom(municipality === "la-nucia" ? 14.0 : 15.5);
       // moveend también cubre los zooms; un solo listener evita recalcular dos veces.
       instance.on("moveend", () => setViewportVersion((version) => version + 1));
       instance.addControl(new api.NavigationControl({ visualizePitch: false }), "top-right");
@@ -689,12 +706,12 @@ export default function FestMap({
 
         // Dibuja primero la cartografía local: no esperamos a las APIs de ajustes.
         // Así edificios, calles y aparcamientos empiezan a descargarse en paralelo.
-        try { addOfficialCv05Layers(instance, collection, parkingSettings); }
+        try { addOfficialCv05Layers(instance, collection, parkingSettings, municipality); }
         catch (error) { console.warn("No se pudieron iniciar las capas cartográficas locales.", error); }
 
         // Las cuatro APIs son independientes; consultarlas en paralelo evita
         // sumar sus latencias antes de mostrar la cartografía.
-        const [facilityResult, featuresResult, parkingResult, noticesResult] = await Promise.all([
+        const [facilityResult, featuresResult, parkingResult, noticesResult] = municipality === "la-nucia" ? [null, null, null, null] : await Promise.all([
           fetch("/api/map-facility-settings", { cache: "no-store" }).then(async (response) => response.ok ? response.json() : null).catch(() => null),
           fetch("/api/map-features", { cache: "no-store" }).then(async (response) => response.ok ? response.json() : null).catch(() => null),
           fetch("/api/parking-settings", { cache: "no-store" }).then(async (response) => response.ok ? response.json() : null).catch(() => null),
@@ -710,7 +727,7 @@ export default function FestMap({
         try { addOfficialCv05Layers(instance, collection, parkingSettings); }
         catch (error) { console.warn("No se pudieron actualizar los ajustes cartográficos.", error); }
         try {
-          for (const [kind, file, source] of [["bathroom","Baños.geojson","festalfas-public-bathrooms"],["service","Servicios.alfas.geojson","festalfas-public-services"]] as const) {
+          for (const [kind, file, source] of (municipality === "la-nucia" ? [] : [["bathroom","Baños.geojson","festalfas-public-bathrooms"],["service","Servicios.alfas.geojson","festalfas-public-services"]] as const)) {
             // Son archivos públicos e inmutables entre publicaciones: se permite
             // la caché HTTP del navegador en lugar de forzar una descarga completa.
             const response = await fetch("/map-data/" + encodeURIComponent(file));
@@ -753,7 +770,7 @@ export default function FestMap({
             if (!instance.getLayer(selected)) instance.addLayer({ id: selected, type: "fill", source, minzoom: 12, filter: ["==", ["to-string", ["get","fid"]], "__none__"], paint: { "fill-color": "#ff9f1c", "fill-opacity": 0.72, "fill-outline-color": "#e66b00" } });
           }
         } catch (error) { console.warn("No se pudieron preparar las capas de selección de baños y servicios.", error); }
-        try { addOfficialStreetLabels(instance); }
+        try { addOfficialStreetLabels(instance, municipality); }
         catch (error) { console.warn("No se pudieron cargar las etiquetas de calles.", error); }
         try { restoreCarpaLayerOrder(instance); }
         catch (error) { console.warn("No se pudo aplicar el orden visual de árboles y edificios.", error); }
@@ -1011,7 +1028,7 @@ export default function FestMap({
       carpaMurciaControlMarkers.current.forEach((marker) => marker.remove());
       carpaMurciaControlMarkers.current = [];
     };
-  }, []);
+  }, [municipality]);
 
   useEffect(() => {
     const instance = map.current;
