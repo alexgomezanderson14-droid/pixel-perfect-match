@@ -1765,11 +1765,11 @@ function Home() {
                 <>
                   <div className="absolute left-4 right-3 top-[max(1rem,env(safe-area-inset-top))] z-[100000] flex min-w-0 items-start gap-2 pointer-events-none">
                     <button type="button" onClick={() => setMapFullscreen(false)} className="pointer-events-auto shrink-0 rounded-full border border-white bg-white px-5 py-3 text-sm font-bold text-[#173f52] shadow-xl">✕ Cerrar mapa</button>
-                    <div className="pointer-events-auto min-w-0 max-w-[calc(100vw-12rem)] w-fit flex-none overflow-x-auto rounded-2xl border border-white/70 bg-white/90 p-2 shadow-xl backdrop-blur-xl">
+                    {selectedTown === "alfas" && <div className="pointer-events-auto min-w-0 max-w-[calc(100vw-12rem)] w-fit flex-none overflow-x-auto rounded-2xl border border-white/70 bg-white/90 p-2 shadow-xl backdrop-blur-xl">
                       <div className="flex w-max gap-2">
                         {cats.map((c) => (<Chip key={c} active={cat === c} onClick={() => setCat(cat === c ? null : c)}><span className={`h-2.5 w-2.5 rounded-full ${catBg[c]}`} />{ui.categorias[c]}</Chip>))}
                       </div>
-                    </div>
+                    </div>}
                   </div>
                 </>
               )}
@@ -1881,6 +1881,7 @@ function Home() {
         </section>
       </main>}
       {currentPage==="penyes" && <main className="relative z-0 mx-auto min-h-[75vh] w-full min-w-0 max-w-[1600px] px-4 pb-32 pt-0 sm:px-5 sm:pt-0">
+        {selectedTown === "la-nucia" ? <section className="mx-auto max-w-3xl rounded-3xl border border-[#dce7e4] bg-white p-7 text-center shadow-sm sm:p-10"><span className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-[#edf4f1] text-2xl text-[#24576a]" aria-hidden="true">♟</span><p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-[#7b9293]">Comunidad festera · La Nucía</p><h1 className="mt-2 text-3xl font-extrabold text-[#173f52] sm:text-4xl">Peñas de La Nucía</h1><p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-[#61777b]">Este directorio será independiente del de l’Alfàs del Pi. Aquí aparecerán las peñas de La Nucía cuando se incorporen sus fichas, sin mezclar miembros ni ubicaciones entre municipios.</p><p className="mt-5 rounded-2xl bg-[#f3f7f5] p-4 text-xs leading-relaxed text-[#52666b]">El espacio ya está separado. Para activar las altas y el mapa real de La Nucía falta incorporar su cartografía y guardar cada peña asociada a su municipio.</p></section> : <>
         <section id="penyes" className="scroll-mt-24">
           <header className="mb-6 flex flex-col gap-4 border-b border-border/70 pb-5 pt-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between sm:pb-6">
             <div className="min-w-0">
@@ -1961,6 +1962,7 @@ function Home() {
             {eventosActivos.length===0?<p className="mt-4 rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">Todavía no hay actividades de peñas publicadas. Cuando se anuncien, aparecerán aquí.</p>:<div className="mt-4 grid gap-3 md:grid-cols-2">{eventosActivos.slice(0,4).map(e=>{const owner=penyes.find(p=>p.id===e.penya_id);return <button key={e.id} onClick={()=>{if(owner){setSelectedPenya(owner);setPenyaDetailFullscreen(true);}else{setCurrentPage("eventos");setFilterCategory("penyes");}}} className="rounded-2xl border border-border bg-background/80 p-4 text-left transition hover:border-primary/40 hover:shadow-md"><p className="text-[10px] font-extrabold uppercase tracking-wider text-primary">{owner?.nombre||"Actividad de peñas"}{e.dia?" · "+fmtDia(e.dia):""}</p><p className="mt-2 font-bold text-foreground">{e.titulo}</p>{e.lugar&&<p className="mt-1 text-xs text-muted-foreground">📍 {e.lugar}</p>}</button>;})}</div>}
           </div>
         </section>
+        </>}
       </main>}
       
 {currentPage==="info" && <main className={"mx-auto min-h-[75vh] w-full max-w-6xl space-y-8 px-3 pb-32 pt-5 sm:px-5 sm:pt-8 "+(settingsClosing?"animate-out fade-out slide-out-to-top-2 duration-200":"animate-in fade-in slide-in-from-top-2 duration-300")}>
