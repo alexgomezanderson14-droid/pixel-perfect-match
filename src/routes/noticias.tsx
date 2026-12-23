@@ -169,7 +169,7 @@ function NoticiasPage() {
             const imagenes = obtenerImagenes(noticia);
             return (
               <article key={noticia.id} className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
-                {noticia.imagen_url && <img src={noticia.imagen_url} alt={noticia.titulo} className="max-h-[480px] w-full object-cover" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.style.display = "none"; }} />}
+                <div className="aspect-[16/9] w-full max-h-[480px] overflow-hidden bg-muted">{noticia.imagen_url && <img src={noticia.imagen_url} alt={noticia.titulo} className="h-full w-full object-cover" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.style.display = "none"; }} />}</div>
                 <div className="p-5 sm:p-8">
                   <p className="text-sm font-semibold text-muted-foreground">{noticia.fecha ? new Date(noticia.fecha + "T12:00:00").toLocaleDateString("es-ES", {day:"numeric",month:"long",year:"numeric"}) : ""}{noticia.autor ? " · " + noticia.autor : ""}</p>
                   <h2 className="mt-3 text-2xl font-extrabold leading-tight text-primary sm:text-3xl">{noticia.titulo}</h2>
