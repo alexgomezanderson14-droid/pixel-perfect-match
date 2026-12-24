@@ -827,7 +827,7 @@ function Home() {
   const featuredNews = visibleNews.filter((n:any)=>n.destacada);
   const regularNews = visibleNews.filter((n:any)=>!n.destacada);
   const municipioDeEvento = (item:any, origen:"oficial"|"penya") => {
-    const raw = String(item?.municipio || item?.localidad || item?.municipality || item?.town || "").toLocaleLowerCase("es").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");
+    const raw = String(item?.municipio || item?.localidad || item?.municipality || item?.town || "").toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g,"");
     if (/^(todos|compartida|ambos)$/.test(raw)) return "todos";
     if (/nucia/.test(raw)) return "la-nucia";
     if (/altea/.test(raw)) return "altea";
