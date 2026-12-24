@@ -654,8 +654,16 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
       if (hasProfile && (nombre.length < 2 || nombre.length > 100 || direccion.length > 200 || tipoMusica.length > 80 || instagram.length > 100 || informacion.length > 1500)) {
         return jsonResponse({ error: "Revisa el nombre y los datos de la ficha; alguno supera la longitud permitida." }, 400);
       }
-      if (hasProfile && ((lat === null) !== (lng === null) || (lat !== null && (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < 38.52 || lat > 38.62 || lng < -0.15 || lng > -0.02)))) {
-        return jsonResponse({ error: "La ubicación debe estar dentro del área de l'Alfàs y l'Albir." }, 400);
+      let municipality = "alfas";
+      if (isAdmin) {
+        const townRow = await env.DB.prepare("SELECT valor FROM site_content WHERE clave='admin_penyes_municipio_json' LIMIT 1").first<{valor:string}>();
+        try { const townMap = JSON.parse(townRow?.valor || "{}") as Record<string,string>; municipality = String(townMap[penyaId] || "alfas"); } catch { municipality = "alfas"; }
+      }
+      const bounds = municipality === "la-nucia"
+        ? { minLat:38.56,maxLat:38.64,minLng:-0.17,maxLng:-0.07 }
+        : { minLat:38.52,maxLat:38.62,minLng:-0.15,maxLng:-0.02 };
+      if (hasProfile && ((lat === null) !== (lng === null) || (lat !== null && (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < bounds.minLat || lat > bounds.maxLat || lng < bounds.minLng || lng > bounds.maxLng)))) {
+        return jsonResponse({ error: "La ubicación debe estar dentro del municipio asignado a esta peña." }, 400);
       }
       if (hasProfile && memberCount !== null && (!Number.isInteger(memberCount) || memberCount < 0 || memberCount > 999999)) return jsonResponse({ error: "El número de miembros no es válido." }, 400);
       if (hasProfile && fotoUrl && (fotoUrl.length > 2048 || !(/^(https?:\/\/|\/media\/)/i.test(fotoUrl)))) return jsonResponse({ error: "La dirección de la fotografía no es válida." }, 400);
@@ -975,12 +983,13 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
   if (request.method === "GET") {
     if (!(await isAuthorizedAdminUpload(request, env))) return jsonResponse({ error: "No tienes permiso para consultar estos datos." }, 401);
     try {
-      const [actos,eventos,content] = await Promise.all([
+      const [penyes,actos,eventos,content] = await Promise.all([
+        env.DB.prepare("SELECT * FROM penyes ORDER BY nombre").all<Record<string,unknown>>(),
         env.DB.prepare("SELECT * FROM actos ORDER BY dia,hora").all<Record<string,unknown>>(),
         env.DB.prepare("SELECT * FROM eventos ORDER BY dia,hora").all<Record<string,unknown>>(),
         env.DB.prepare("SELECT clave,valor FROM site_content WHERE substr(clave,1,10) != 'mapa_capa_'").all<{clave:string;valor:string}>(),
       ]);
-      return jsonResponse({ actos:actos.results??[], eventos:eventos.results??[], site_content:content.results??[] });
+      return jsonResponse({ penyes:penyes.results??[], actos:actos.results??[], eventos:eventos.results??[], site_content:content.results??[] });
     } catch (error) { console.error("[admin data]",error); return jsonResponse({error:"No se pudieron cargar los datos de gestión."},500); }
   }
   if (request.method !== "POST") return jsonResponse({ error: "Método no permitido." }, 405);
@@ -989,6 +998,45 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
   try {
     const body = await request.json() as { action?:string; item?:Record<string,unknown>; id?:string; values?:Array<{clave:string;valor:string}> };
     const action = body.action ?? "";
+    if (action === "save-penya") {
+      const item = body.item ?? {};
+      const id = String(item.id ?? crypto.randomUUID());
+      const nombre = String(item.nombre ?? "").trim();
+      const direccion = String(item.direccion ?? "").trim();
+      const tipoMusica = String(item.tipo_musica ?? "Variada").trim();
+      const instagram = String(item.instagram ?? "").trim().replace(/^@/, "");
+      const informacion = String(item.informacion ?? "").trim();
+      const fotoUrl = item.foto_url == null || item.foto_url === "" ? null : String(item.foto_url);
+      const lat = item.lat == null ? null : Number(item.lat);
+      const lng = item.lng == null ? null : Number(item.lng);
+      const memberCount = item.miembros_actuales == null || item.miembros_actuales === "" ? null : Number(item.miembros_actuales);
+      const estado = ["aprobada","pendiente","rechazada"].includes(String(item.estado)) ? String(item.estado) : "aprobada";
+      if (!/^[a-zA-Z0-9_-]{1,120}$/.test(id) || nombre.length < 2 || nombre.length > 100 || direccion.length > 200 || tipoMusica.length > 80 || instagram.length > 100 || informacion.length > 1500) return jsonResponse({error:"Revisa los datos de la peña."},400);
+      if ((lat === null) !== (lng === null) || (lat !== null && (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < 38.52 || lat > 38.64 || lng < -0.17 || lng > -0.02))) return jsonResponse({error:"La ubicación debe estar dentro de uno de los municipios disponibles."},400);
+      if (fotoUrl && (fotoUrl.length > 2048 || !(/^(https?:\/\/|\/media\/)/i.test(fotoUrl)))) return jsonResponse({error:"La fotografía no tiene una dirección válida."},400);
+      if (memberCount !== null && (!Number.isInteger(memberCount) || memberCount < 0 || memberCount > 999999)) return jsonResponse({error:"El número de miembros no es válido."},400);
+      await env.DB.prepare("INSERT INTO penyes (id,nombre,direccion,lat,lng,foto_url,tipo_musica,informacion,estado,instagram,tiene_evento,miembros_actuales,acepta_visitas) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET nombre=excluded.nombre,direccion=excluded.direccion,lat=excluded.lat,lng=excluded.lng,foto_url=excluded.foto_url,tipo_musica=excluded.tipo_musica,informacion=excluded.informacion,estado=excluded.estado,instagram=excluded.instagram,tiene_evento=excluded.tiene_evento,miembros_actuales=excluded.miembros_actuales,acepta_visitas=excluded.acepta_visitas")
+        .bind(id,nombre,direccion||null,lat,lng,fotoUrl,tipoMusica||"Variada",informacion,estado,instagram,item.tiene_evento?1:0,memberCount,item.acepta_visitas?1:0).run();
+      const saved = await env.DB.prepare("SELECT id,nombre,direccion,lat,lng,foto_url,tipo_musica,informacion,estado,instagram,tiene_evento,miembros_actuales,acepta_visitas FROM penyes WHERE id=? LIMIT 1").bind(id).first<Record<string,unknown>>();
+      if (!saved || saved.nombre !== nombre || saved.direccion !== (direccion||null) || saved.foto_url !== fotoUrl || saved.estado !== estado) return jsonResponse({error:"Cloudflare no ha confirmado el guardado de la peña."},503);
+      return jsonResponse({ok:true,verified:true,item:saved});
+    }
+    if (action === "delete-penya" || action === "approve-penya") {
+      const id = String(body.id ?? "");
+      if (!/^[a-zA-Z0-9_-]{1,120}$/.test(id)) return jsonResponse({error:"La peña seleccionada no es válida."},400);
+      if (action === "approve-penya") {
+        const estado = String(body.estado ?? "aprobada");
+        if (!["aprobada","pendiente","rechazada"].includes(estado)) return jsonResponse({error:"El estado no es válido."},400);
+        await env.DB.prepare("UPDATE penyes SET estado=? WHERE id=?").bind(estado,id).run();
+        const saved = await env.DB.prepare("SELECT estado FROM penyes WHERE id=? LIMIT 1").bind(id).first<{estado:string}>();
+        if (!saved || saved.estado !== estado) return jsonResponse({error:"Cloudflare no ha confirmado el cambio de estado."},503);
+      } else {
+        await env.DB.prepare("DELETE FROM penyes WHERE id=?").bind(id).run();
+        const remaining = await env.DB.prepare("SELECT id FROM penyes WHERE id=? LIMIT 1").bind(id).first<{id:string}>();
+        if (remaining) return jsonResponse({error:"Cloudflare no ha confirmado la eliminación de la peña."},503);
+      }
+      return jsonResponse({ok:true,verified:true});
+    }
     if (action === "save-content") {
       if (!Array.isArray(body.values) || body.values.length > 100) return jsonResponse({error:"Contenido no válido."},400);
       for (const value of body.values) {
