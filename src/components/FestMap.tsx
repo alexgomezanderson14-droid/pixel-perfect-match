@@ -184,8 +184,9 @@ function addOfficialCv05Layers(map: any, adminData?: any, parkingSettings: Recor
     paint: { "fill-color": "#d7d2c4", "fill-opacity": 0.40, "fill-antialias": true } }, beforeBuildings);
   addLayer({ id: "penyera-parking-highlight", type: "line", source: "penyera-cv05-parking", minzoom: 13,
     filter: ["==", ["geometry-type"], "Polygon"],
+    layout: { visibility: "none" },
     paint: { "line-color": "#d69a36", "line-width": ["interpolate", ["linear"], ["zoom"], 13, 1.4, 17, 2.8, 20, 3.5],
-      "line-opacity": 0, "line-join": "round" } }, beforeBuildings);
+      "line-opacity": 0.95, "line-join": "round" } }, beforeBuildings);
   addLayer({ id: "penyera-cv05-cultivated-fill", type: "fill", source: "penyera-cv05-cultivated",
     paint: { "fill-color": "#ddd9b8", "fill-opacity": 0.38, "fill-outline-color": "#c9c5a5" } }, beforeBuildings);
   addLayer({ id: "penyera-cv05-water-fill", type: "fill", source: "penyera-cv05-water",
@@ -404,6 +405,7 @@ function addOfficialCv05Layers(map: any, adminData?: any, parkingSettings: Recor
   if (map.getLayer("penyera-parking-highlight")) map.setFilter("penyera-parking-highlight", activeParkingFilter);
   addLayer({ id: "penyera-parking-active-highlight", type: "fill", source: "penyera-cv05-parking", minzoom: 13,
     filter: activeParkingFilter,
+    layout: { visibility: "none" },
     paint: { "fill-color": "#e5ad4b", "fill-opacity": 0.42, "fill-antialias": true } }, beforeBuildings);
   if (map.getLayer("penyera-parking-active-highlight")) map.setFilter("penyera-parking-active-highlight", activeParkingFilter);
   addLayer({
