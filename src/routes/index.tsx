@@ -1910,12 +1910,11 @@ function Home() {
         </section>
       </main>}
       {currentPage==="penyes" && <main className="relative z-0 mx-auto min-h-[75vh] w-full min-w-0 max-w-[1600px] px-4 pb-32 pt-0 sm:px-5 sm:pt-0">
-        {selectedTown === "la-nucia" ? <section className="mx-auto max-w-3xl rounded-3xl border border-[#dce7e4] bg-white p-7 text-center shadow-sm sm:p-10"><span className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-[#edf4f1] text-2xl text-[#24576a]" aria-hidden="true">♟</span><p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-[#7b9293]">Comunidad festera · La Nucía</p><h1 className="mt-2 text-3xl font-extrabold text-[#173f52] sm:text-4xl">Peñas de La Nucía</h1><p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-[#61777b]">Este directorio será independiente del de l’Alfàs del Pi. Aquí aparecerán las peñas de La Nucía cuando se incorporen sus fichas, sin mezclar miembros ni ubicaciones entre municipios.</p><p className="mt-5 rounded-2xl bg-[#f3f7f5] p-4 text-xs leading-relaxed text-[#52666b]">El espacio ya está separado. Para activar las altas y el mapa real de La Nucía falta incorporar su cartografía y guardar cada peña asociada a su municipio.</p></section> : <>
         <section id="penyes" className="scroll-mt-24">
           <header className="mb-6 flex flex-col gap-4 border-b border-border/70 pb-5 pt-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between sm:pb-6">
             <div className="min-w-0">
-              <p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-primary sm:text-xs">La comunidad festera · l’Alfàs del Pi</p>
-              <h1 className="mt-2 text-3xl font-extrabold leading-tight tracking-tight text-foreground sm:text-5xl">Peñas</h1>
+              <p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-primary sm:text-xs">La comunidad festera · {selectedTown === "la-nucia" ? "La Nucía" : "l’Alfàs del Pi"}</p>
+              <h1 className="mt-2 text-3xl font-extrabold leading-tight tracking-tight text-foreground sm:text-5xl">Peñas {selectedTown === "la-nucia" ? "de La Nucía" : ""}</h1>
               <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">Descubre las peñas, conoce su ambiente y sus recuerdos, encuentra sus actividades y guarda las que forman parte de tus fiestas.</p>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2">
@@ -1936,7 +1935,7 @@ function Home() {
           </div>
 
           {!visiblePenyes.length ? (
-            <div className="glass rounded-3xl p-6 text-muted-foreground">{ui.sinPenyes}</div>
+            <div className="glass rounded-3xl p-6 text-muted-foreground">{selectedTown === "la-nucia" ? "Todavía no hay más peñas registradas en La Nucía. Puedes añadir la tuya con el botón «Añadir peña»." : ui.sinPenyes}</div>
           ) : (
             <div className="relative mx-auto w-full max-w-[1180px] lg:max-w-none">
               {visiblePenyes.length>1&&!searchingPenyes&&<button type="button" aria-label="Peña anterior" onClick={()=>{const el=penyaCarouselRef.current;if(!el)return;const current=nearestPenyaCardIndex(el);const target=Math.max(0,current-1);setActivePenyaCard(target);centerPenyaCard(target,"smooth");}} className="absolute left-1 top-[43%] z-30 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-white/70 bg-white/85 text-xl text-[#173f52] shadow-lg backdrop-blur-xl transition hover:scale-105 lg:grid">‹</button>}
@@ -1991,7 +1990,6 @@ function Home() {
             {eventosActivos.length===0?<p className="mt-4 rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">Todavía no hay actividades de peñas publicadas. Cuando se anuncien, aparecerán aquí.</p>:<div className="mt-4 grid gap-3 md:grid-cols-2">{eventosActivos.slice(0,4).map(e=>{const owner=penyes.find(p=>p.id===e.penya_id);return <button key={e.id} onClick={()=>{if(owner){setSelectedPenya(owner);setPenyaDetailFullscreen(true);}else{setCurrentPage("eventos");setFilterCategory("penyes");}}} className="rounded-2xl border border-border bg-background/80 p-4 text-left transition hover:border-primary/40 hover:shadow-md"><p className="text-[10px] font-extrabold uppercase tracking-wider text-primary">{owner?.nombre||"Actividad de peñas"}{e.dia?" · "+fmtDia(e.dia):""}</p><p className="mt-2 font-bold text-foreground">{e.titulo}</p>{e.lugar&&<p className="mt-1 text-xs text-muted-foreground">📍 {e.lugar}</p>}</button>;})}</div>}
           </div>
         </section>
-        </>}
       </main>}
       
 {currentPage==="info" && <main className={"mx-auto min-h-[75vh] w-full max-w-6xl space-y-8 px-3 pb-32 pt-5 sm:px-5 sm:pt-8 "+(settingsClosing?"animate-out fade-out slide-out-to-top-2 duration-200":"animate-in fade-in slide-in-from-top-2 duration-300")}>
