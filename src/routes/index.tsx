@@ -1782,24 +1782,12 @@ function Home() {
                   </div>
                 </>
               )}
-              {selectedTown === "la-nucia" ? (
-                <div className="flex h-full flex-col items-center justify-center bg-gradient-to-br from-[#e8efed] to-[#d5e1df] px-6 text-center">
-                  <span className="mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-white/75 text-3xl shadow-sm" aria-hidden="true">⌖</span>
-                  <h3 className="text-xl font-extrabold text-[#173f52]">Mapa de La Nucía</h3>
-                  <p className="mt-2 max-w-md text-sm leading-relaxed text-[#52666b]">Aquí se mostrarán las calles, peñas, recintos, servicios y puntos de interés de La Nucía con el mismo diseño y las mismas herramientas que el mapa de l’Alfàs del Pi.</p>
-                  <div className="mt-5 w-full max-w-sm rounded-2xl border border-white/80 bg-white/80 p-4 text-left shadow-sm">
-                    <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-[#8a9b98]">Primera ubicación de Mayorales</p>
-                    <p className="mt-1 font-extrabold text-[#173f52]">{mayoralesLaNucia.penya}</p>
-                    <p className="mt-1 text-sm text-[#52666b]">📍 {mayoralesLaNucia.direccion}</p>
-                  </div>
-                </div>
-              ) : (
+
                 <ClientOnly fallback={<div className="h-full animate-pulse bg-muted" />}>
                   <Suspense fallback={<div className="h-full animate-pulse bg-muted" />}>
-                    {mapShouldLoad ? <FestMap municipality={selectedTown} lugares={visibles} hideBuildings={false} selectedCategory={cat} focusPrimaryRecinto={cat === "recinto"} primaryRecinto={{lat:Number(siteContent["recinto_principal_lat"] || siteContent["carpa_lat"] || 38.580445),lng:Number(siteContent["recinto_principal_lng"] || siteContent["carpa_lng"] || -0.102545)}} carpaEnabled={siteContent["carpa_mapa_activa"] !== "false"} carpaConfig={{lat:Number(siteContent["carpa_lat"]||38.580445),lng:Number(siteContent["carpa_lng"]||-0.102545),rotation:Number(siteContent["carpa_rotation"]||0),width:Number(siteContent["carpa_width"]||20),length:Number(siteContent["carpa_length"]||50)}} carpaMurciaEnabled={carpaMurciaConfig.enabled===true} carpaMurciaConfig={carpaMurciaConfig} carpaUpcomingEvent={carpaUpcomingEvent} focusId={focus} focusCoordinate={mapFocusCoordinate} onPenyaClick={(id) => { penyaOpenedFromMapRef.current = true; setPenyaDetailFullscreen(false); setMapPenyaPreview(true); setSelectedPenya(penyes.find((p) => String(p.id) === String(id)) ?? null); }} onItemClick={(id)=>{setCurrentPage("eventos");setFilterDay("all");setFilterCategory(id.startsWith("acto-")?"actuaciones":"penyes");window.scrollTo({top:0,behavior:"smooth"});}} /> : <div className="h-full animate-pulse bg-gradient-to-br from-[#e8efed] to-[#d5e1df]" aria-label="El mapa se cargará al acercarte" />}
+                    {mapShouldLoad ? <FestMap municipality={selectedTown === "la-nucia" ? "la-nucia" : "alfas"} lugares={visibles} hideBuildings={false} selectedCategory={cat} focusPrimaryRecinto={cat === "recinto"} primaryRecinto={{lat:Number(siteContent["recinto_principal_lat"] || siteContent["carpa_lat"] || 38.580445),lng:Number(siteContent["recinto_principal_lng"] || siteContent["carpa_lng"] || -0.102545)}} carpaEnabled={selectedTown === "alfas" && siteContent["carpa_mapa_activa"] !== "false"} carpaConfig={{lat:Number(siteContent["carpa_lat"]||38.580445),lng:Number(siteContent["carpa_lng"]||-0.102545),rotation:Number(siteContent["carpa_rotation"]||0),width:Number(siteContent["carpa_width"]||20),length:Number(siteContent["carpa_length"]||50)}} carpaMurciaEnabled={selectedTown === "alfas" && carpaMurciaConfig.enabled===true} carpaMurciaConfig={carpaMurciaConfig} carpaUpcomingEvent={carpaUpcomingEvent} focusId={focus} focusCoordinate={mapFocusCoordinate} onPenyaClick={(id) => { penyaOpenedFromMapRef.current = true; setPenyaDetailFullscreen(false); setMapPenyaPreview(true); setSelectedPenya(penyes.find((p) => String(p.id) === String(id)) ?? null); }} onItemClick={(id)=>{setCurrentPage("eventos");setFilterDay("all");setFilterCategory(id.startsWith("acto-")?"actuaciones":"penyes");window.scrollTo({top:0,behavior:"smooth"});}} /> : <div className="h-full animate-pulse bg-gradient-to-br from-[#e8efed] to-[#d5e1df]" aria-label="El mapa se cargará al acercarte" />}
                   </Suspense>
                 </ClientOnly>
-              )}
             </div>
           </div>
           <section aria-labelledby="annual-calendar-title" className="relative mt-7 overflow-hidden rounded-[1.8rem] border border-white/80 bg-gradient-to-br from-white/85 via-[#f7f8f6]/75 to-[#e5edf0]/85 p-5 text-foreground shadow-[0_12px_40px_rgba(38,55,65,.10)] backdrop-blur-2xl sm:p-7">
