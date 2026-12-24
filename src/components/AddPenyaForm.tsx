@@ -13,7 +13,7 @@ const schema = z.object({
   instagram: z.string().trim().max(100),
 });
 
-export default function AddPenyaForm({ onClose, onSaved, autoApprove = false, initialName = "" }: { onClose: () => void; onSaved: () => void; autoApprove?: boolean; initialName?: string }) {
+export default function AddPenyaForm({ onClose, onSaved, autoApprove = false, initialName = "", municipality = "alfas" }: { onClose: () => void; onSaved: () => void; autoApprove?: boolean; initialName?: string; municipality?: "alfas" | "la-nucia" }) {
   const [nombre, setNombre] = useState(initialName);
   const [direccion, setDireccion] = useState("");
   const [tipoMusica, setTipoMusica] = useState("Variada");
@@ -28,10 +28,8 @@ export default function AddPenyaForm({ onClose, onSaved, autoApprove = false, in
     if (!direccion.trim()) return setError("Escribe una calle o dirección para buscarla.");
     setBusy(true);
     try {
-      const queries = [
-        direccion.trim() + ", l'Alfàs del Pi, Alicante, España",
-        direccion.trim() + ", Alfaz del Pi, Alicante, España",
-      ];
+      const townName = municipality === "la-nucia" ? "La Nucía" : "l'Alfàs del Pi";
+      const queries = [direccion.trim() + ", " + townName + ", Alicante, España"];
       let found: { lat: string; lon: string } | undefined;
       for (const query of queries) {
         const params = new URLSearchParams({
@@ -39,7 +37,7 @@ export default function AddPenyaForm({ onClose, onSaved, autoApprove = false, in
           limit: "1",
           countrycodes: "es",
           q: query,
-          viewbox: "-0.16,38.62,-0.06,38.54",
+          viewbox: municipality === "la-nucia" ? "-0.16,38.64,-0.07,38.56" : "-0.16,38.62,-0.06,38.54",
           bounded: "1",
         });
         const response = await fetch("https://nominatim.openstreetmap.org/search?" + params.toString(), {
@@ -66,8 +64,11 @@ export default function AddPenyaForm({ onClose, onSaved, autoApprove = false, in
     setError("");
     const v = schema.safeParse({ nombre, direccion, tipo_musica: tipoMusica, instagram });
     if (!v.success) return setError(v.error.issues[0]?.message ?? "Revisa los datos.");
-    if (pos && (pos.lat < 38.52 || pos.lat > 38.62 || pos.lng < -0.15 || pos.lng > -0.02)) {
-      return setError("La ubicación seleccionada parece estar fuera de l’Alfàs del Pi. Acércate al municipio en el mapa y vuelve a marcarla.");
+    const outsideTown = pos && (municipality === "la-nucia"
+      ? (pos.lat < 38.56 || pos.lat > 38.64 || pos.lng < -0.17 || pos.lng > -0.07)
+      : (pos.lat < 38.52 || pos.lat > 38.62 || pos.lng < -0.15 || pos.lng > -0.02));
+    if (outsideTown) {
+      return setError("La ubicación seleccionada parece estar fuera de " + (municipality === "la-nucia" ? "La Nucía" : "l’Alfàs del Pi") + ". Acércate al municipio en el mapa y vuelve a marcarla.");
     }
     if (foto && !TIPOS.includes(foto.type)) return setError("La foto debe ser JPG, PNG o WEBP.");
     if (foto && foto.size > 5 * 1024 * 1024) return setError("La foto no puede superar los 5 MB.");
@@ -89,6 +90,7 @@ export default function AddPenyaForm({ onClose, onSaved, autoApprove = false, in
           auto_approve: autoApprove,
           tipo_musica: v.data.tipo_musica || "Variada",
           instagram: v.data.instagram.replace(/^@/, ""),
+          municipio: municipality,
         }),
       });
       const result = await response.json().catch(() => null) as { error?: string } | null;
@@ -122,7 +124,7 @@ export default function AddPenyaForm({ onClose, onSaved, autoApprove = false, in
           <div className="h-56 overflow-hidden rounded-2xl">
             <ClientOnly fallback={<div className="h-full animate-pulse bg-muted" />}>
               <Suspense fallback={<div className="h-full animate-pulse bg-muted" />}>
-                <FestMap lugares={[]} pick={pos} onPick={(lat, lng) => setPos({ lat, lng })} />
+                <FestMap municipality={municipality} lugares={[]} pick={pos} onPick={(lat, lng) => setPos({ lat, lng })} />
               </Suspense>
             </ClientOnly>
           </div>
