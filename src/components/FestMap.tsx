@@ -430,9 +430,38 @@ function addOfficialCv05Layers(map: any, adminData?: any, parkingSettings: Recor
   });
 }
 
-function addOfficialStreetLabels(map: any, municipality: "alfas" | "la-nucia" = "alfas") {
+async function addOfficialStreetLabels(map: any, municipality: "alfas" | "la-nucia" = "alfas") {
   if (!map.getSource("penyera-official-street-labels")) {
-    map.addSource("penyera-official-street-labels", { type: "geojson", data: `/map-data/${municipality === "la-nucia" ? "la-nucia-street-names.geojson" : "street-names.geojson"}?v=${Date.now()}`, tolerance: 0.3 });
+    const labelsUrl = `/map-data/${municipality === "la-nucia" ? "la-nucia-street-names.geojson" : "street-names.geojson"}?v=${Date.now()}`;
+    let labels: any = null;
+    if (municipality === "la-nucia") {
+      const [labelsResponse, roadsResponse] = await Promise.all([
+        fetch(labelsUrl), fetch(`/map-data/la-nucia-roads.geojson?v=${Date.now()}`)
+      ]);
+      if (!labelsResponse.ok || !roadsResponse.ok) throw new Error("No se pudieron cargar los nombres oficiales de las vías.");
+      const [labelData, roadData] = await Promise.all([labelsResponse.json(), roadsResponse.json()]);
+      const roadClassById = new Map<string, string>();
+      for (const feature of roadData.features || []) {
+        const id = String(feature.properties?.id_vial || "");
+        const roadClass = String(feature.properties?.clase_cas || "");
+        if (id && roadClass && !roadClassById.has(id)) roadClassById.set(id, roadClass);
+      }
+      labels = {
+        ...labelData,
+        features: (labelData.features || []).map((feature: any) => {
+          const rawName = String(feature.properties?.texto || "").trim();
+          const sentenceCase = rawName.toLocaleLowerCase("es").replace(/^\\p{L}/u, (letter: string) => letter.toLocaleUpperCase("es"));
+          const roadClass = roadClassById.get(String(feature.properties?.id_vial || ""));
+          const prefix = roadClass === "Camino" ? "Camí" : roadClass === "Urbano" ? "Carrer" : roadClass === "Carretera convencional" ? "Carretera" : "";
+          return { ...feature, properties: { ...feature.properties, texto: prefix ? prefix + " " + sentenceCase : sentenceCase } };
+        })
+      };
+    } else {
+      const response = await fetch(labelsUrl);
+      if (!response.ok) throw new Error("No se pudieron cargar los nombres oficiales de las vías.");
+      labels = await response.json();
+    }
+    map.addSource("penyera-official-street-labels", { type: "geojson", data: labels, tolerance: 0.3 });
   }
   if (!map.getLayer("penyera-official-street-labels-text")) {
     map.addLayer({
@@ -664,7 +693,7 @@ export default function FestMap({
         minZoom: municipality === "la-nucia" ? 14.0 : 15.5,
         maxZoom: 19,
         // Límites independientes para que cada mapa permanezca en su municipio.
-        maxBounds: municipality === "la-nucia" ? [[-0.142, 38.606], [-0.105, 38.630]] : [[-0.113, 38.571], [-0.088, 38.589]],
+        maxBounds: municipality === "la-nucia" ? [[-0.142, 38.606], [-0.105, 38.625]] : [[-0.113, 38.571], [-0.088, 38.589]],
         maxBoundsViscosity: 1.0,
         pitch: 0,
         bearing: 0,
@@ -770,7 +799,7 @@ export default function FestMap({
             if (!instance.getLayer(selected)) instance.addLayer({ id: selected, type: "fill", source, minzoom: 12, filter: ["==", ["to-string", ["get","fid"]], "__none__"], paint: { "fill-color": "#ff9f1c", "fill-opacity": 0.72, "fill-outline-color": "#e66b00" } });
           }
         } catch (error) { console.warn("No se pudieron preparar las capas de selección de baños y servicios.", error); }
-        try { addOfficialStreetLabels(instance, municipality); }
+        try { await addOfficialStreetLabels(instance, municipality); }
         catch (error) { console.warn("No se pudieron cargar las etiquetas de calles.", error); }
         try { restoreCarpaLayerOrder(instance); }
         catch (error) { console.warn("No se pudo aplicar el orden visual de árboles y edificios.", error); }
