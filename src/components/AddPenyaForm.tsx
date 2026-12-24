@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from "react";
 import { ClientOnly } from "@tanstack/react-router";
 import { z } from "zod";
 import { uploadMediaFile } from "@/lib/media-upload";
+import { supabase } from "@/integrations/supabase/client";
 
 const FestMap = lazy(() => import("@/components/FestMap"));
 
@@ -77,9 +78,14 @@ export default function AddPenyaForm({ onClose, onSaved, autoApprove = false, in
     try {
       let fotoPath: string | null = null;
       if (foto) fotoPath = (await uploadMediaFile(foto, "penyes", false)).url;
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
       const response = await fetch("/api/penya-proposals", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: {
+          "content-type": "application/json",
+          ...(accessToken ? { authorization: "Bearer " + accessToken } : {}),
+        },
         credentials: "same-origin",
         body: JSON.stringify({
           nombre: v.data.nombre,
