@@ -2277,7 +2277,7 @@ function Home() {
       {form && (
         <ClientOnly>
           <Suspense fallback={null}>
-            <AddPenyaForm municipality={selectedTown} onClose={() => setForm(false)} onSaved={() => { setForm(false); cargar(); }} />
+            <AddPenyaForm municipality={selectedTown} autoApprove={esAdminWeb} onClose={() => setForm(false)} onSaved={() => { setForm(false); cargar(); }} />
           </Suspense>
         </ClientOnly>
       )}
