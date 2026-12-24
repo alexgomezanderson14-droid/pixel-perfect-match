@@ -1525,9 +1525,22 @@ function Home() {
         Number.isFinite(y) && Number.isFinite(x) && y >= -90 && y <= 90 && x >= -180 && x <= 180;
     };
     const normalizePenyaName = (value: unknown) => String(value ?? "").toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+    const normalizeMapTown = (value: unknown): "alfas" | "la-nucia" | null => {
+      const town = String(value ?? "").toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+      if (town.includes("nucia")) return "la-nucia";
+      if (town.includes("alfas") || town.includes("alfaz") || town.includes("albir")) return "alfas";
+      return null;
+    };
+    const townOfMapPoint = (point: any) => {
+      const linkedPenya = penyes.find((p) => String(p.id) === String(point.penya_id || ""));
+      if (linkedPenya) return townOfPenya(linkedPenya);
+      return normalizeMapTown(point.municipio ?? point.municipality ?? point.town ?? point.localidad) ||
+        (normalizePenyaName(point.nombre) === "penyadescontrol" ? "la-nucia" : "alfas");
+    };
     const usedPenyaPointIds = new Set<string>();
-    const penyaMarkers = penyes.flatMap((p) => {
+    const penyaMarkers = penyes.filter((p) => townOfPenya(p) === selectedTown).flatMap((p) => {
       const point = mapPoints.find((candidate:any) => candidate.activo !== false && candidate.categoria === "penya" &&
+        townOfMapPoint(candidate) === selectedTown &&
         (String(candidate.penya_id ?? candidate.id) === String(p.id) || normalizePenyaName(candidate.nombre) === normalizePenyaName(p.nombre)) &&
         validCoordinates(candidate.lat, candidate.lng));
       const hasPenyaCoordinates = validCoordinates(p.lat, p.lng);
@@ -1535,7 +1548,7 @@ function Home() {
       // La dirección oficial de los Mayorales 2027 de La Nucía es Carrer Sant Antoni, 6.
       // Si aún no hay coordenadas guardadas en la ficha ni en el mapa de administración,
       // situamos el marcador en el tramo cartográfico oficial de esa calle.
-      const mayoralesFallback = isDescontrol && townOfPenya(p) === "la-nucia";
+      const mayoralesFallback = isDescontrol && selectedTown === "la-nucia";
       const lat = hasPenyaCoordinates ? Number(p.lat) : point ? Number(point.lat) : mayoralesFallback ? 38.61902 : Number.NaN;
       const lng = hasPenyaCoordinates ? Number(p.lng) : point ? Number(point.lng) : mayoralesFallback ? -0.12204 : Number.NaN;
       if (!validCoordinates(lat, lng)) return [];
@@ -1548,14 +1561,15 @@ function Home() {
       }];
     });
     const extraMapPoints = mapPoints.filter((point:any) => point.activo !== false &&
+      townOfMapPoint(point) === selectedTown &&
       point.categoria !== "evento" && point.categoria !== "actuacion" &&
       !(point.categoria === "penya" && usedPenyaPointIds.has(String(point.id ?? point.penya_id ?? normalizePenyaName(point.nombre)))));
     return [
-      ...lugaresFijos,
+      ...(selectedTown === "alfas" ? lugaresFijos : []),
       ...extraMapPoints,
       ...penyaMarkers,
     ];
-  }, [penyes, actos, eventosActivos, mapPoints, now, penyaProfileLogoSettings, penyaCardSettings, mayoralesPenyaId]);
+  }, [penyes, actos, eventosActivos, mapPoints, now, penyaProfileLogoSettings, penyaCardSettings, mayoralesPenyaId, selectedTown, penyaTownMap]);
 
   const visibles = useMemo(() => todos.filter((l) => (!cat || l.categoria === cat) && l.nombre.toLowerCase().includes(q.toLowerCase())), [todos, cat, q]);
   const selectedPenyaMapPoint = selectedPenya ? todos.find((item) => item.categoria === "penya" && String(item.id) === String(selectedPenya.id)) ?? null : null;
