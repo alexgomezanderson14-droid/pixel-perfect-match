@@ -153,7 +153,6 @@ function jsonResponse(value: unknown, status = 200): Response {
 async function handleB2Request(request: Request, env: CloudflareEnv & B2Env): Promise<Response | null> {
   const url = new URL(request.url);
   if (request.method === "POST" && url.pathname === "/api/media/upload") {
-    if (!env.B2_APPLICATION_KEY_ID || !env.B2_APPLICATION_KEY) return jsonResponse({ unavailable: true, error: "El almacenamiento de archivos no está configurado en Cloudflare." }, 200);
     const origin = request.headers.get("origin");
     if (!origin || origin !== url.origin) return jsonResponse({ error: "Solicitud no permitida." }, 403);
     if (!(request.headers.get("content-type") ?? "").includes("multipart/form-data")) return jsonResponse({ error: "Formato de envío no válido." }, 415);
@@ -173,6 +172,29 @@ async function handleB2Request(request: Request, env: CloudflareEnv & B2Env): Pr
       const maxBytes = isVideo ? 100 * 1024 * 1024 : 5 * 1024 * 1024;
       if (isVideo && !adminOnlyFolder) return jsonResponse({ error: "La subida de vídeos está reservada al administrador." }, 403);
       if (file.size <= 0 || file.size > maxBytes) return jsonResponse({ error: isVideo ? "El vídeo no puede superar los 100 MB." : "La imagen no puede superar los 5 MB." }, 413);
+
+      // Si Backblaze no está configurado, subir al bucket público "penyes"
+      // de Supabase desde el servidor. Así el panel con sesión Cloudflare no
+      // depende de una sesión Supabase en el navegador.
+      if (!env.B2_APPLICATION_KEY_ID || !env.B2_APPLICATION_KEY) {
+        const supabaseUrl = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || "").replace(/\\/$/, "");
+        const publishableKey = env.SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
+        if (!supabaseUrl || !publishableKey) return jsonResponse({ error: "No está configurado el almacenamiento de imágenes. Faltan las variables públicas de Supabase en Cloudflare." }, 503);
+        const path = folder + "/" + crypto.randomUUID() + "." + extension;
+        const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+        const headers = new Headers({ apikey: publishableKey, "Content-Type": file.type, "Cache-Control": "3600", "x-upsert": "false" });
+        // Las claves sb_publishable_* son opacas y no son JWT; las claves anon
+        // antiguas sí se envían también como Bearer.
+        if (!publishableKey.startsWith("sb_publishable_")) headers.set("Authorization", "Bearer " + publishableKey);
+        const stored = await fetch(supabaseUrl + "/storage/v1/object/penyes/" + encodedPath, { method: "POST", headers, body: await file.arrayBuffer() });
+        if (!stored.ok) {
+          const detail = await stored.text().catch(() => "");
+          console.error("[Supabase storage upload]", stored.status, detail.slice(0, 1000));
+          return jsonResponse({ error: "Supabase no ha aceptado la imagen (" + stored.status + "). Comprueba los permisos de subida del bucket penyes." }, 502);
+        }
+        const publicBase = (env.VITE_SUPABASE_URL || env.SUPABASE_URL || "").replace(/\\/$/, "");
+        return jsonResponse({ path, url: publicBase + "/storage/v1/object/public/penyes/" + encodedPath });
+      }
 
       const authorization = await authorizeB2(env);
       const uploadUrlResponse = await fetch(authorization.apiUrl + "/b2api/v4/b2_get_upload_url?bucketId=" + encodeURIComponent(authorization.bucketId), {
