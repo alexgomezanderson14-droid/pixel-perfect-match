@@ -555,8 +555,8 @@ function Home() {
   const [heroImage, setHeroImage] = useState("");
   useEffect(() => {
     const townHeroPath = selectedTown === "la-nucia"
-      ? (siteContent["hero_image_path_la_nucia"] || "/images/la-nucia-portada.webp")
-      : (siteContent["hero_image_path_alfas"] || siteContent["hero_image_path"]);
+      ? (siteContent["hero_image_path_la_nucia"] || "")
+      : (siteContent["hero_image_path_alfas"] || siteContent["hero_image_path"] || "");
     setHeroImage(resolveSiteMediaUrl(townHeroPath));
   }, [selectedTown, siteContent]);
   const [form, setForm] = useState(false);
@@ -1919,7 +1919,7 @@ function Home() {
               <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">Descubre las peñas, conoce su ambiente y sus recuerdos, encuentra sus actividades y guarda las que forman parte de tus fiestas.</p>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2">
-              <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-2 text-xs font-semibold text-muted-foreground"><span className="h-2 w-2 rounded-full bg-primary"/>{penyes.length} {penyes.length===1?"peña registrada":"peñas registradas"}</span>
+              <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-2 text-xs font-semibold text-muted-foreground"><span className="h-2 w-2 rounded-full bg-primary"/>{visiblePenyes.length} {visiblePenyes.length===1?"peña registrada":"peñas registradas"}</span>
               <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-2 text-xs font-semibold text-muted-foreground">★ {misPenyes.length} favoritas</span>
             </div>
           </header>
@@ -1935,7 +1935,7 @@ function Home() {
             <button onClick={()=>{setCurrentPage("home");setCat("penya");window.scrollTo({top:0,behavior:"smooth"});}} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-2 text-[10px] font-bold text-primary transition hover:bg-primary/10 sm:px-4 sm:py-2.5 sm:text-xs">📍 Ver mapa</button>
           </div>
 
-          {!penyes.length ? (
+          {!visiblePenyes.length ? (
             <div className="glass rounded-3xl p-6 text-muted-foreground">{ui.sinPenyes}</div>
           ) : (
             <div className="relative mx-auto w-full max-w-[1180px] lg:max-w-none">
@@ -2279,7 +2279,7 @@ function Home() {
       {form && (
         <ClientOnly>
           <Suspense fallback={null}>
-            <AddPenyaForm onClose={() => setForm(false)} onSaved={() => { setForm(false); cargar(); }} />
+            <AddPenyaForm municipality={selectedTown} onClose={() => setForm(false)} onSaved={() => { setForm(false); cargar(); }} />
           </Suspense>
         </ClientOnly>
       )}
