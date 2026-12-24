@@ -450,7 +450,7 @@ async function addOfficialStreetLabels(map: any, municipality: "alfas" | "la-nuc
         ...labelData,
         features: (labelData.features || []).map((feature: any) => {
           const rawName = String(feature.properties?.texto || "").trim();
-          const sentenceCase = rawName.toLocaleLowerCase("es").replace(/^\\p{L}/u, (letter: string) => letter.toLocaleUpperCase("es"));
+          const sentenceCase = rawName.toLocaleLowerCase("es").replace(/^\p{L}/u, (letter: string) => letter.toLocaleUpperCase("es"));
           const roadClass = roadClassById.get(String(feature.properties?.id_vial || ""));
           const prefix = roadClass === "Camino" ? "Camí" : roadClass === "Urbano" ? "Carrer" : roadClass === "Carretera convencional" ? "Carretera" : "";
           return { ...feature, properties: { ...feature.properties, texto: prefix ? prefix + " " + sentenceCase : sentenceCase } };
@@ -719,7 +719,7 @@ export default function FestMap({
       document.addEventListener("pointerdown", outsidePopupPointerHandler, true);
       // Reaplicar los límites tras crear el mapa evita que un estilo o una
       // inicialización posterior deje la cámara sin el área geográfica acotada.
-      instance.setMaxBounds(municipality === "la-nucia" ? [[-0.142, 38.606], [-0.105, 38.630]] : [[-0.113, 38.571], [-0.088, 38.589]]);
+      instance.setMaxBounds(municipality === "la-nucia" ? [[-0.142, 38.606], [-0.105, 38.625]] : [[-0.113, 38.571], [-0.088, 38.589]]);
       instance.setMinZoom(municipality === "la-nucia" ? 14.0 : 15.5);
       // moveend también cubre los zooms; un solo listener evita recalcular dos veces.
       instance.on("moveend", () => setViewportVersion((version) => version + 1));
