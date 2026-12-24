@@ -493,7 +493,7 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
       const instagram = String(body.instagram ?? "").trim().replace(/^@/, "");
       const lat = body.lat == null ? null : Number(body.lat);
       const lng = body.lng == null ? null : Number(body.lng);
-      const municipio = String(body.municipio ?? "alfas").trim().toLowerCase();
+      const municipio = String(body.municipio ?? "").trim().toLowerCase();
       const bounds = municipio === "la-nucia"
         ? { minLat: 38.56, maxLat: 38.64, minLng: -0.17, maxLng: -0.07 }
         : { minLat: 38.52, maxLat: 38.62, minLng: -0.15, maxLng: -0.02 };
@@ -502,10 +502,7 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
       if (nombre.length < 2 || nombre.length > 80 || direccion.length > 200 || tipoMusica.length > 80 || instagram.length > 100) return jsonResponse({ error: "Revisa el nombre y los datos de la peña." }, 400);
       if ((lat === null) !== (lng === null) || (lat !== null && (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < bounds.minLat || lat > bounds.maxLat || lng < bounds.minLng || lng > bounds.maxLng))) return jsonResponse({ error: "La ubicación seleccionada está fuera del municipio elegido." }, 400);
       if (fotoUrl && (fotoUrl.length > 2048 || !(/^(https?:\/\/|\/media\/)/i.test(fotoUrl)))) return jsonResponse({ error: "La fotografía no tiene una dirección válida." }, 400);
-      const adminCookieEmail = await getAdminSessionEmail(request, env);
-      const authenticatedUser = adminCookieEmail ? null : await getAuthenticatedSupabaseUser(request, env);
-      const isAdmin = Boolean(adminCookieEmail || (authenticatedUser?.email && adminEmails(env).includes(authenticatedUser.email.toLowerCase())));
-      const estado = body.auto_approve === true && isAdmin ? "aprobada" : "pendiente";
+      const estado = "aprobada";
       const id = crypto.randomUUID();
       await env.DB.prepare("INSERT INTO penyes (id,nombre,direccion,lat,lng,foto_url,estado,tipo_musica,instagram,tiene_evento,informacion,miembros_actuales) VALUES (?,?,?,?,?,?,?,?,?,0,'',NULL)")
         .bind(id, nombre, direccion || null, lat, lng, fotoUrl, estado, tipoMusica || "Variada", instagram).run();
