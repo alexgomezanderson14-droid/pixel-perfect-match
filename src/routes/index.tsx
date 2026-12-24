@@ -543,9 +543,11 @@ function Home() {
   const [siteContent, setSiteContent] = useState<Record<string,string>>({});
   const penyaTownMap = useMemo(()=>{try{const parsed=JSON.parse(siteContent["admin_penyes_municipio_json"]||"{}");return parsed&&typeof parsed==="object"&&!Array.isArray(parsed)?parsed as Record<string,string>:{};}catch{return {}; }},[siteContent["admin_penyes_municipio_json"]]);
   const townOfPenya = (penya:any) => {
-    const configuredTown = penyaTownMap[String(penya?.id)] || penya?.municipio;
+    const configuredTown = String(penyaTownMap[String(penya?.id)] || penya?.municipio || "").toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
     const normalizedName = normalizarNombrePenya(penya?.nombre).replace(/[^a-z0-9]/g, "");
-    return String(configuredTown || (normalizedName === "penyadescontrol" ? "la-nucia" : "alfas"));
+    if (configuredTown.includes("nucia")) return "la-nucia";
+    if (configuredTown.includes("alfas") || configuredTown.includes("alfaz") || configuredTown.includes("albir")) return "alfas";
+    return normalizedName === "penyadescontrol" ? "la-nucia" : "alfas";
   };
   const penyesElegibles = penyes.filter((p) => esUuidPenya(String(p.id)) && townOfPenya(p) === selectedTown);
   const penyaCardSettings = useMemo(()=>{try{const parsed=JSON.parse(siteContent["penyas_cards_json"]||"{}");return parsed&&typeof parsed==="object"?parsed as Record<string,{color?:string;logo_url?:string;title?:string;description?:string;logo_scale?:number;logo_x?:number;logo_y?:number}>:{ };}catch{return {}; }},[siteContent]);
