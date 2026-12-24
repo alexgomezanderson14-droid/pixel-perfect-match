@@ -1127,14 +1127,14 @@ function Home() {
     // en Supabase: portadas y ajustes anteriores pueden seguir guardados allí.
     // Al fusionar, los registros de D1 tienen prioridad sobre los de Supabase.
     const [penyaResult, actosResult, eventosResult, contentResult, photosResult] = await Promise.all([
-      supabase.from("penyes").select("id,nombre,direccion,lat,lng,foto_url,tipo_musica,tiene_evento,instagram,informacion,estado,miembros_actuales,acepta_visitas").eq("estado","aprobada").order("nombre"),
+      supabase.from("penyes").select("id,nombre,direccion,lat,lng,foto_url,tipo_musica,tiene_evento,instagram,informacion,estado,miembros_actuales,acepta_visitas,municipio").eq("estado","aprobada").order("nombre"),
       supabase.from("actos").select("*").eq("publicado",true).order("dia").order("hora"),
       supabase.from("eventos").select("*").eq("publicado",true).order("dia").order("hora"),
       supabase.from("site_content").select("clave,valor"),
       supabase.from("penya_fotos").select("id,penya_id,url,destacada,visible"),
     ]);
     if (penyaResult.error) {
-      const legacyPenyes = await supabase.from("penyes").select("id,nombre,direccion,lat,lng,foto_url,tipo_musica,tiene_evento,informacion,estado").eq("estado","aprobada").order("nombre");
+      const legacyPenyes = await supabase.from("penyes").select("id,nombre,direccion,lat,lng,foto_url,tipo_musica,tiene_evento,informacion,estado,municipio").eq("estado","aprobada").order("nombre");
       data = legacyPenyes.data?.map((p) => ({ ...p, instagram: "", acepta_visitas: 0 })) ?? data;
     } else if (data === null) data = penyaResult.data as any[] | null;
     else data = [...new Map([...(penyaResult.data ?? []), ...data].map((row:any)=>[String(row.id),row])).values()];
