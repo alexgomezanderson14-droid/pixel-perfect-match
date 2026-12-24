@@ -559,7 +559,7 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
         if (item.path !== undefined && (typeof item.path !== "string" || item.path.length > 500)) return jsonResponse({ error: "La ruta de una insignia no es válida." }, 400);
       }
       const value = JSON.stringify(body.insignias);
-      await env.DB.prepare("INSERT INTO site_content (clave,valor,updated_at) VALUES ('penyes_insignias_json',?,CURRENT_TIMESTAMP) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor,updated_at=CURRENT_TIMESTAMP").bind(value).run();
+      await env.DB.prepare("INSERT INTO site_content (clave,valor) VALUES ('penyes_insignias_json',?) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor").bind(value).run();
       const saved = await env.DB.prepare("SELECT valor FROM site_content WHERE clave='penyes_insignias_json'").first<{ valor: string }>();
       if (saved?.valor !== value) return jsonResponse({ error: "Cloudflare no ha confirmado el guardado de las insignias." }, 503);
       return jsonResponse({ ok: true, verified: true });
@@ -913,7 +913,7 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
           if (!saved || saved.valor !== value) return jsonResponse({ error: "Cloudflare no ha confirmado el guardado de la capa «"+type+"»." }, 503);
         }
       }
-      await env.DB.prepare("INSERT INTO site_content (clave,valor,updated_at) VALUES ('mapa_capas_active',?,CURRENT_TIMESTAMP) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor,updated_at=CURRENT_TIMESTAMP").bind(version).run();
+      await env.DB.prepare("INSERT INTO site_content (clave,valor) VALUES ('mapa_capas_active',?) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor").bind(version).run();
       const activeCheck = await env.DB.prepare("SELECT valor FROM site_content WHERE clave='mapa_capas_active' LIMIT 1").first<{valor:string}>();
       if (!activeCheck || activeCheck.valor !== version) return jsonResponse({ error: "Cloudflare no ha confirmado la publicación de las capas del mapa." }, 503);
       if (previousVersion?.valor && previousVersion.valor !== version) {
