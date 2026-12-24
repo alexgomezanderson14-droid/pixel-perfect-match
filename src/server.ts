@@ -516,7 +516,10 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
       try { const parsed = JSON.parse(townRow?.valor || "{}"); if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) townMap = parsed; } catch { townMap = {}; }
       townMap[id] = municipio;
       const townMapValue = JSON.stringify(townMap);
-      await env.DB.prepare("INSERT INTO site_content (clave,valor,updated_at) VALUES ('admin_penyes_municipio_json',?,CURRENT_TIMESTAMP) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor,updated_at=CURRENT_TIMESTAMP").bind(townMapValue).run();
+      // Compatibilidad con la tabla site_content histórica: algunas bases D1
+      // no tienen updated_at, por lo que la asignación municipal solo escribe
+      // las dos columnas garantizadas (clave y valor).
+      await env.DB.prepare("INSERT INTO site_content (clave,valor) VALUES ('admin_penyes_municipio_json',?) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor").bind(townMapValue).run();
       const townMapSaved = await env.DB.prepare("SELECT valor FROM site_content WHERE clave='admin_penyes_municipio_json' LIMIT 1").first<{ valor: string }>();
       if (townMapSaved?.valor !== townMapValue) return jsonResponse({ error: "La peña se ha creado, pero no se ha podido confirmar su municipio. Contacta con administración." }, 503);
       return jsonResponse({ ok: true, verified: true, id, estado, municipio }, 201);
