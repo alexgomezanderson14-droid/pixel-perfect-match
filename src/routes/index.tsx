@@ -1783,7 +1783,8 @@ function Home() {
                 </>
               )}
 
-                <ClientOnly fallback={<div className="h-full animate-pulse bg-muted" />}>
+                {/* Ambos municipios usan el mismo motor cartográfico con sus GeoJSON independientes. */}
+              <ClientOnly fallback={<div className="h-full animate-pulse bg-muted" />}>
                   <Suspense fallback={<div className="h-full animate-pulse bg-muted" />}>
                     {mapShouldLoad ? <FestMap municipality={selectedTown === "la-nucia" ? "la-nucia" : "alfas"} lugares={visibles} hideBuildings={false} selectedCategory={cat} focusPrimaryRecinto={cat === "recinto"} primaryRecinto={{lat:Number(siteContent["recinto_principal_lat"] || siteContent["carpa_lat"] || 38.580445),lng:Number(siteContent["recinto_principal_lng"] || siteContent["carpa_lng"] || -0.102545)}} carpaEnabled={selectedTown === "alfas" && siteContent["carpa_mapa_activa"] !== "false"} carpaConfig={{lat:Number(siteContent["carpa_lat"]||38.580445),lng:Number(siteContent["carpa_lng"]||-0.102545),rotation:Number(siteContent["carpa_rotation"]||0),width:Number(siteContent["carpa_width"]||20),length:Number(siteContent["carpa_length"]||50)}} carpaMurciaEnabled={selectedTown === "alfas" && carpaMurciaConfig.enabled===true} carpaMurciaConfig={carpaMurciaConfig} carpaUpcomingEvent={carpaUpcomingEvent} focusId={focus} focusCoordinate={mapFocusCoordinate} onPenyaClick={(id) => { penyaOpenedFromMapRef.current = true; setPenyaDetailFullscreen(false); setMapPenyaPreview(true); setSelectedPenya(penyes.find((p) => String(p.id) === String(id)) ?? null); }} onItemClick={(id)=>{setCurrentPage("eventos");setFilterDay("all");setFilterCategory(id.startsWith("acto-")?"actuaciones":"penyes");window.scrollTo({top:0,behavior:"smooth"});}} /> : <div className="h-full animate-pulse bg-gradient-to-br from-[#e8efed] to-[#d5e1df]" aria-label="El mapa se cargará al acercarte" />}
                   </Suspense>
