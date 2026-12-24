@@ -177,7 +177,7 @@ async function handleB2Request(request: Request, env: CloudflareEnv & B2Env): Pr
       // de Supabase desde el servidor. Así el panel con sesión Cloudflare no
       // depende de una sesión Supabase en el navegador.
       if (!env.B2_APPLICATION_KEY_ID || !env.B2_APPLICATION_KEY) {
-        const supabaseUrl = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || "").replace(/\\/$/, "");
+        const supabaseUrl = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
         const publishableKey = env.SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
         if (!supabaseUrl || !publishableKey) return jsonResponse({ error: "No está configurado el almacenamiento de imágenes. Faltan las variables públicas de Supabase en Cloudflare." }, 503);
         const path = folder + "/" + crypto.randomUUID() + "." + extension;
@@ -192,7 +192,7 @@ async function handleB2Request(request: Request, env: CloudflareEnv & B2Env): Pr
           console.error("[Supabase storage upload]", stored.status, detail.slice(0, 1000));
           return jsonResponse({ error: "Supabase no ha aceptado la imagen (" + stored.status + "). Comprueba los permisos de subida del bucket penyes." }, 502);
         }
-        const publicBase = (env.VITE_SUPABASE_URL || env.SUPABASE_URL || "").replace(/\\/$/, "");
+        const publicBase = (env.VITE_SUPABASE_URL || env.SUPABASE_URL || "").replace(/\/$/, "");
         return jsonResponse({ path, url: publicBase + "/storage/v1/object/public/penyes/" + encodedPath });
       }
 
