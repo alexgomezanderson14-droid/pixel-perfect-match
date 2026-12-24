@@ -542,7 +542,11 @@ function Home() {
   const [fotoAmpliada, setFotoAmpliada] = useState<number | null>(null);
   const [siteContent, setSiteContent] = useState<Record<string,string>>({});
   const penyaTownMap = useMemo(()=>{try{const parsed=JSON.parse(siteContent["admin_penyes_municipio_json"]||"{}");return parsed&&typeof parsed==="object"&&!Array.isArray(parsed)?parsed as Record<string,string>:{};}catch{return {}; }},[siteContent["admin_penyes_municipio_json"]]);
-  const townOfPenya = (penya:any) => String(penyaTownMap[String(penya?.id)] || penya?.municipio || "alfas");
+  const townOfPenya = (penya:any) => {
+    const configuredTown = penyaTownMap[String(penya?.id)] || penya?.municipio;
+    const normalizedName = normalizarNombrePenya(penya?.nombre).replace(/[^a-z0-9]/g, "");
+    return String(configuredTown || (normalizedName === "penyadescontrol" ? "la-nucia" : "alfas"));
+  };
   const penyesElegibles = penyes.filter((p) => esUuidPenya(String(p.id)) && townOfPenya(p) === selectedTown);
   const penyaCardSettings = useMemo(()=>{try{const parsed=JSON.parse(siteContent["penyas_cards_json"]||"{}");return parsed&&typeof parsed==="object"?parsed as Record<string,{color?:string;logo_url?:string;title?:string;description?:string;logo_scale?:number;logo_x?:number;logo_y?:number}>:{ };}catch{return {}; }},[siteContent]);
   const penyaProfileLogoSettings = useMemo(()=>{try{const parsed=JSON.parse(siteContent["penyes_logos_ficha_json"]||"{}");return parsed&&typeof parsed==="object"?parsed as Record<string,{zoom?:number;x?:number;y?:number}>:{ };}catch{return {}; }},[siteContent]);
@@ -1527,12 +1531,17 @@ function Home() {
         (String(candidate.penya_id ?? candidate.id) === String(p.id) || normalizePenyaName(candidate.nombre) === normalizePenyaName(p.nombre)) &&
         validCoordinates(candidate.lat, candidate.lng));
       const hasPenyaCoordinates = validCoordinates(p.lat, p.lng);
-      const lat = hasPenyaCoordinates ? Number(p.lat) : point ? Number(point.lat) : Number.NaN;
-      const lng = hasPenyaCoordinates ? Number(p.lng) : point ? Number(point.lng) : Number.NaN;
+      const isDescontrol = normalizePenyaName(p.nombre) === "penyadescontrol";
+      // La dirección oficial de los Mayorales 2027 de La Nucía es Carrer Sant Antoni, 6.
+      // Si aún no hay coordenadas guardadas en la ficha ni en el mapa de administración,
+      // situamos el marcador en el tramo cartográfico oficial de esa calle.
+      const mayoralesFallback = isDescontrol && townOfPenya(p) === "la-nucia";
+      const lat = hasPenyaCoordinates ? Number(p.lat) : point ? Number(point.lat) : mayoralesFallback ? 38.61902 : Number.NaN;
+      const lng = hasPenyaCoordinates ? Number(p.lng) : point ? Number(point.lng) : mayoralesFallback ? -0.12204 : Number.NaN;
       if (!validCoordinates(lat, lng)) return [];
       if (point) usedPenyaPointIds.add(String(point.id ?? point.penya_id ?? normalizePenyaName(point.nombre)));
       return [{
-        id: p.id, categoria: "penya" as const, nombre: p.nombre, descripcion: p.direccion ?? "",
+        id: p.id, categoria: "penya" as const, nombre: p.nombre, descripcion: p.direccion || (mayoralesFallback ? mayoralesLaNucia.direccion : ""),
         lat, lng, foto: p.foto || resolvePenyaMediaUrl(penyaCardSettings[String(p.id)]?.logo_url),
         fotoZoom: penyaProfileLogoSettings[p.id]?.zoom ?? 100, fotoX: penyaProfileLogoSettings[p.id]?.x ?? 50,
         fotoY: penyaProfileLogoSettings[p.id]?.y ?? 50, esMayorales: String(p.id) === String(mayoralesPenyaId)
