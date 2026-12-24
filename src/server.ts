@@ -1019,6 +1019,17 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
         .bind(id,nombre,direccion||null,lat,lng,fotoUrl,tipoMusica||"Variada",informacion,estado,instagram,item.tiene_evento?1:0,memberCount,item.acepta_visitas?1:0).run();
       const saved = await env.DB.prepare("SELECT id,nombre,direccion,lat,lng,foto_url,tipo_musica,informacion,estado,instagram,tiene_evento,miembros_actuales,acepta_visitas FROM penyes WHERE id=? LIMIT 1").bind(id).first<Record<string,unknown>>();
       if (!saved || saved.nombre !== nombre || saved.direccion !== (direccion||null) || saved.foto_url !== fotoUrl || saved.estado !== estado) return jsonResponse({error:"Cloudflare no ha confirmado el guardado de la peña."},503);
+      const municipality = String(item.municipio ?? "").trim().toLowerCase();
+      if (municipality === "alfas" || municipality === "la-nucia") {
+        const townRow = await env.DB.prepare("SELECT valor FROM site_content WHERE clave='admin_penyes_municipio_json' LIMIT 1").first<{valor:string}>();
+        let townMap: Record<string,string> = {};
+        try { const parsed = JSON.parse(townRow?.valor || "{}"); if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) townMap = parsed; } catch { townMap = {}; }
+        townMap[id] = municipality;
+        const serialized = JSON.stringify(townMap);
+        await env.DB.prepare("INSERT INTO site_content (clave,valor) VALUES ('admin_penyes_municipio_json',?) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor").bind(serialized).run();
+        const townSaved = await env.DB.prepare("SELECT valor FROM site_content WHERE clave='admin_penyes_municipio_json' LIMIT 1").first<{valor:string}>();
+        if (townSaved?.valor !== serialized) return jsonResponse({error:"La peña se ha guardado, pero no se ha podido confirmar su municipio."},503);
+      }
       return jsonResponse({ok:true,verified:true,item:saved});
     }
     if (action === "delete-penya" || action === "approve-penya") {
