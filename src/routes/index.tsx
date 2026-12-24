@@ -1549,7 +1549,7 @@ function Home() {
       if (point) usedPenyaPointIds.add(String(point.id ?? point.penya_id ?? normalizePenyaName(point.nombre)));
       return [{
         id: p.id, categoria: "penya" as const, nombre: p.nombre, descripcion: p.direccion || (mayoralesFallback ? mayoralesLaNucia.direccion : ""),
-        lat, lng, foto: p.foto || resolvePenyaMediaUrl(penyaCardSettings[String(p.id)]?.logo_url),
+        lat, lng, foto: p.foto || resolvePenyaMediaUrl((p as any).foto_url || (p as any).logo_url || (p as any).imagen_url || penyaCardSettings[String(p.id)]?.logo_url),
         fotoZoom: penyaProfileLogoSettings[p.id]?.zoom ?? 100, fotoX: penyaProfileLogoSettings[p.id]?.x ?? 50,
         fotoY: penyaProfileLogoSettings[p.id]?.y ?? 50, esMayorales: String(p.id) === String(mayoralesPenyaId)
       }];
