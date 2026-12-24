@@ -115,9 +115,16 @@ function esNoticiaMayorales(noticia: any) {
   return /mayorales|mejorales|cubata|cobre\s*bario\s*t[aá]ntalo/i.test(referencia);
 }
 
-function CountdownFiestas() {
+const COUNTDOWN_FIESTAS = {
+  alfas: { fecha: new Date(2027, 10, 6, 13, 0, 0), nombre: "Fiestas de l’Alfàs del Pi", celebracion: "Fiestas de noviembre" },
+  "la-nucia": { fecha: new Date(2027, 7, 14, 0, 0, 0), nombre: "Festes d’Agost de La Nucía", celebracion: "Festes d’Agost · 14–18 de agosto" },
+  altea: { fecha: new Date(2027, 8, 24, 0, 0, 0), nombre: "Moros y Cristianos de Altea", celebracion: "Moros y Cristianos · 24–28 de septiembre" },
+} as const;
+
+function CountdownFiestas({ town }: { town: "alfas" | "la-nucia" | "altea" }) {
+  const config = COUNTDOWN_FIESTAS[town];
   const calcular = () => {
-    const diferencia = Math.max(0, new Date(2027, 10, 6, 13, 0, 0).getTime() - Date.now());
+    const diferencia = Math.max(0, config.fecha.getTime() - Date.now());
     return {
       dias: Math.floor(diferencia / 86400000),
       horas: Math.floor((diferencia % 86400000) / 3600000),
@@ -129,14 +136,20 @@ function CountdownFiestas() {
   useEffect(() => {
     const timer = window.setInterval(() => setRestante(calcular()), 1000);
     return () => window.clearInterval(timer);
-  }, []);
-  return <div className="inline-flex items-center gap-1.5 text-center text-white sm:gap-2.5" aria-label="Cuenta atrás hasta el anuncio oficial del comienzo de las fiestas: 6 de noviembre de 2027 a las 13:00">
+  }, [town]);
+  return <div className="inline-flex items-center gap-1.5 text-center text-white sm:gap-2.5" aria-label={"Cuenta atrás hasta " + config.nombre}>
     {([["dias", "DÍAS"], ["horas", "H"], ["minutos", "MIN"], ["segundos", "SEG"]] as const).map(([key, label]) => <div key={key} className="flex min-w-[1.8rem] flex-col sm:min-w-[2.3rem]">
       <span className="text-sm font-extrabold tabular-nums leading-none sm:text-lg">{String(restante[key]).padStart(2, "0")}</span>
       <span className="mt-0.5 text-[7px] font-bold tracking-wider text-white/85 sm:text-[8px]">{label}</span>
     </div>)}
   </div>;
 }
+
+const MUNICIPIO_EVENTO = {
+  alfas: { nombre: "L’Alfàs del Pi", color: "#2587a8", fondo: "rgba(37,135,168,.14)", borde: "rgba(37,135,168,.34)" },
+  "la-nucia": { nombre: "La Nucía", color: "#668b79", fondo: "rgba(102,139,121,.15)", borde: "rgba(102,139,121,.36)" },
+  altea: { nombre: "Altea", color: "#b18d3d", fondo: "rgba(177,141,61,.15)", borde: "rgba(177,141,61,.36)" },
+} as const;
 
 function eventoSigueActivo(item: { dia?: string; hora?: string; diaSiguiente?: boolean }, now = Date.now()) {
   if (!item.dia) return true;
@@ -813,7 +826,23 @@ function Home() {
   const visibleNews = useMemo(()=>noticias.filter((n:any)=>n.publicado&&noticiaPerteneceAlPueblo(n,selectedTown)&&(!newsSearch.trim()||normalizarBusqueda([n.titulo,n.resumen,n.contenido,n.autor,n.fuente].join(" ")).includes(normalizarBusqueda(newsSearch)))).slice().sort((x:any,y:any)=>new Date(String(y.fecha||y.created_at||"").slice(0,10)+"T12:00:00").getTime()-new Date(String(x.fecha||x.created_at||"").slice(0,10)+"T12:00:00").getTime()),[noticias,newsSearch,selectedTown]);
   const featuredNews = visibleNews.filter((n:any)=>n.destacada);
   const regularNews = visibleNews.filter((n:any)=>!n.destacada);
-  const proximasActividades = useMemo(() => [...actos.filter((a:any)=>!a._officialOnly).map((a:any)=>({...a,_origen:"programa"})), ...eventos.map((e:any)=>({...e,_origen:"penya"}))].filter((item:any)=>item.dia && eventoSigueActivo(item,now)).sort((a:any,b:any)=>new Date(String(a.dia).slice(0,10)+"T"+String(a.hora||"23:59")).getTime()-new Date(String(b.dia).slice(0,10)+"T"+String(b.hora||"23:59")).getTime()).slice(0,3),[actos,eventos,now]);
+  const municipioDeEvento = (item:any, origen:"oficial"|"penya") => {
+    const raw = String(item?.municipio || item?.localidad || item?.municipality || item?.town || "").toLocaleLowerCase("es").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");
+    if (/^(todos|compartida|ambos)$/.test(raw)) return "todos";
+    if (/nucia/.test(raw)) return "la-nucia";
+    if (/altea/.test(raw)) return "altea";
+    if (/alfas|alfaz|albir/.test(raw)) return "alfas";
+    if (origen==="penya" && item?.penya_id) {
+      const owner = penyes.find((p:any)=>String(p.id)===String(item.penya_id));
+      if (owner) return townOfPenya(owner);
+    }
+    const clue = normalizarBusqueda([item?.titulo,item?.descripcion,item?.lugar].filter(Boolean).join(" "));
+    if (/la nucia|nucia/.test(clue)) return "la-nucia";
+    if (/altea/.test(clue)) return "altea";
+    if (/l.?alfas|alfaz|albir/.test(clue)) return "alfas";
+    return "alfas";
+  };
+  const proximasActividades = useMemo(() => [...actos.filter((a:any)=>!a._officialOnly).map((a:any)=>({...a,_origen:"programa",_municipio:municipioDeEvento(a,"oficial")})), ...eventos.map((e:any)=>({...e,_origen:"penya",_municipio:municipioDeEvento(e,"penya")}))].filter((item:any)=>(item._municipio===selectedTown || item._municipio==="todos") && item.dia && eventoSigueActivo(item,now)).sort((a:any,b:any)=>new Date(String(a.dia).slice(0,10)+"T"+String(a.hora||"23:59")).getTime()-new Date(String(b.dia).slice(0,10)+"T"+String(b.hora||"23:59")).getTime()).slice(0,3),[actos,eventos,now,selectedTown,penyes,penyaTownMap]);
   const avisosNotificaciones = useMemo(() => avisos
     .filter((aviso:any)=>aviso.activo && (!aviso.publicar_en || new Date(aviso.publicar_en).getTime()<=now) && (!String(aviso.destinatario_email||"").trim() || String(aviso.destinatario_email).trim().toLowerCase()===String(accountUser?.email||"").trim().toLowerCase()))
     .sort((a:any,b:any)=>new Date(b.publicar_en||b.created_at||0).getTime()-new Date(a.publicar_en||a.created_at||0).getTime()), [avisos, now, accountUser?.email]);
@@ -1746,8 +1775,8 @@ function Home() {
             <p className="rise mt-0 max-w-xl text-sm font-medium text-on-image/90 sm:text-lg">{siteContent["hero_subtitulo"] || edicion.subtitulo}</p>
           </div>
           <div className="absolute bottom-8 right-3 flex flex-col items-end text-right text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)] sm:bottom-14 sm:right-5 lg:right-[5vw]">
-            <p className="rise mb-1 text-[10px] font-extrabold uppercase tracking-[.18em] sm:text-xs">Festes 2027</p>
-            <CountdownFiestas />
+            <p className="rise mb-1 text-[10px] font-extrabold uppercase tracking-[.18em] sm:text-xs">{selectedTown === "la-nucia" ? COUNTDOWN_FIESTAS["la-nucia"].celebracion : COUNTDOWN_FIESTAS.alfas.celebracion}</p>
+            <CountdownFiestas town={selectedTown} />
           </div>
         </div>
       </section>
@@ -1766,7 +1795,7 @@ function Home() {
               const hasLocation=Number.isFinite(Number(item.lat))&&Number.isFinite(Number(item.lng))&&item.lat!=null&&item.lng!=null;
               return <button type="button" key={item._origen+"-"+item.id} onClick={() => hasLocation ? goMap((item._origen==="penya"?"evento-":"acto-")+item.id,{lat:Number(item.lat),lng:Number(item.lng)}) : (setCurrentPage("eventos"),setFilterDay("all"),window.scrollTo({top:0,behavior:"smooth"}))} className="flex min-w-0 items-center gap-3 rounded-2xl border border-primary/10 bg-primary/[.045] p-3 text-left transition hover:bg-primary/10">
                 <span className="grid h-[68px] w-[68px] shrink-0 place-items-center overflow-hidden rounded-md bg-primary/10 text-primary">{thumb?<img src={thumb} alt="" loading="lazy" className="h-full w-full object-cover"/>:<span className="text-2xl">★</span>}</span>
-                <span className="min-w-0 flex-1"><span className="block text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{item._origen==="penya"?"Plan de una peña":"Actividad"} · {fmtDia(item.dia)}</span><span className="mt-1 block line-clamp-2 text-sm font-extrabold leading-snug text-primary">{item.titulo}</span><span className="mt-2 block text-base font-black text-[#a47720] sm:text-lg">◷ {item.hora||"Hora por confirmar"}</span></span>
+                <span className="min-w-0 flex-1"><span className="block text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{item._origen==="penya"?"Plan de una peña":"Actividad"} · {fmtDia(item.dia)}</span><span className="mt-1 inline-flex w-fit rounded-full border px-2 py-0.5 text-[9px] font-extrabold" style={{color:MUNICIPIO_EVENTO[item._municipio as keyof typeof MUNICIPIO_EVENTO]?.color || MUNICIPIO_EVENTO.alfas.color,backgroundColor:MUNICIPIO_EVENTO[item._municipio as keyof typeof MUNICIPIO_EVENTO]?.fondo || MUNICIPIO_EVENTO.alfas.fondo,borderColor:MUNICIPIO_EVENTO[item._municipio as keyof typeof MUNICIPIO_EVENTO]?.borde || MUNICIPIO_EVENTO.alfas.borde}}>{MUNICIPIO_EVENTO[item._municipio as keyof typeof MUNICIPIO_EVENTO]?.nombre || MUNICIPIO_EVENTO.alfas.nombre}</span><span className="mt-1 block line-clamp-2 text-sm font-extrabold leading-snug text-primary">{item.titulo}</span><span className="mt-2 block text-base font-black text-[#a47720] sm:text-lg">◷ {item.hora||"Hora por confirmar"}</span></span>
                 <span className="max-w-[34%] shrink-0 self-end text-right text-[10px] font-semibold leading-snug text-muted-foreground sm:text-xs">{item.lugar?<><svg viewBox="0 0 24 24" className="mb-1 ml-auto h-6 w-6 text-primary" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/><path d="M12 2v2"/></svg><span className="line-clamp-2">{item.lugar}</span></>:<span>Ubicación por confirmar</span>}</span>
               </button>;
             })}
@@ -1835,7 +1864,7 @@ function Home() {
       {currentPage==="eventos" && <main className="mx-auto min-h-[75vh] w-full max-w-[min(96vw,1600px)] px-3 pb-32 pt-8 sm:px-5">
         <section id="eventos" className="scroll-mt-24">
           <header className="mb-6 border-b border-border/70 pb-5 sm:mb-8 sm:pb-6">
-            <p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-primary sm:text-xs">Agenda festera · l’Alfàs del Pi</p>
+            <p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-primary sm:text-xs">Agenda festera · {selectedTown === "la-nucia" ? "La Nucía" : "l’Alfàs del Pi"}</p>
             <h1 className="mt-2 text-3xl font-extrabold leading-tight tracking-tight text-foreground sm:text-5xl">Eventos</h1>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">Descubre las próximas actividades, encuentros y propuestas de las peñas.</p>
           </header>
@@ -1857,9 +1886,10 @@ function Home() {
               return new Date(dia + "T" + (horaMatch ? horaMatch[1]+":"+horaMatch[2] : "23:59") + ":00").getTime();
             };
             const agenda = [
-              ...actos.filter((a:any)=>!a._officialOnly && eventoSigueActivo(a,now)).map((a:any)=>({...a,_agendaOrigen:"oficial",_agendaId:"acto-"+a.id})),
-              ...eventos.filter((e:any)=>Boolean(e.penya_id) && eventoSigueActivo(e,now)).map((e:any)=>({...e,_agendaOrigen:"penya",_agendaId:"evento-"+e.id}))
+              ...actos.filter((a:any)=>!a._officialOnly && eventoSigueActivo(a,now)).map((a:any)=>({...a,_agendaOrigen:"oficial",_agendaId:"acto-"+a.id,_municipio:municipioDeEvento(a,"oficial")})),
+              ...eventos.filter((e:any)=>Boolean(e.penya_id) && eventoSigueActivo(e,now)).map((e:any)=>({...e,_agendaOrigen:"penya",_agendaId:"evento-"+e.id,_municipio:municipioDeEvento(e,"penya")}))
             ].filter((item:any)=>{
+              if (item._municipio!==selectedTown && item._municipio!=="todos") return false;
               if (!item.dia || !Number.isFinite(normalizarFecha(item))) return false;
               const day = String(item.dia).slice(0,10);
               const text = normalizarBusqueda([item.titulo,item.descripcion,item.lugar,item._agendaOrigen==="penya" ? penyes.find(p=>String(p.id)===String(item.penya_id))?.nombre : "evento oficial"].join(" "));
@@ -1884,7 +1914,10 @@ function Home() {
                   <div className="relative aspect-square overflow-hidden rounded-[1.65rem] border-[5px] border-white bg-[#073d4a] shadow-[0_12px_34px_rgba(7,48,61,.16)] transition-transform duration-300 ease-out group-hover:-translate-y-1">
                     {image ? <img src={image} alt={item.titulo || "Cartel del evento"} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover"/> : <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#062d35] via-[#075b6d] to-[#16a8c8] px-7 pb-20 pt-10 text-center"><h2 className="text-3xl font-black uppercase leading-tight tracking-tight text-white sm:text-4xl">{item.titulo}</h2></div>}
                     <div className="absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-black via-black/75 via-55% to-transparent"/>
-                    <div className="absolute left-3 top-3 rounded-full border border-[#ffe08a] bg-[#ffe08a] px-3 py-1.5 text-xs font-black tabular-nums text-[#382400] shadow-md">{date.toLocaleDateString("es-ES",{day:"2-digit",month:"short"}).replace(".","").toUpperCase()}</div>
+                    <div className="absolute left-3 top-3 flex flex-col items-start gap-1.5">
+                      <span className="rounded-full border border-[#ffe08a] bg-[#ffe08a] px-3 py-1.5 text-xs font-black tabular-nums text-[#382400] shadow-md">{date.toLocaleDateString("es-ES",{day:"2-digit",month:"short"}).replace(".","").toUpperCase()}</span>
+                      <span className="rounded-full border px-2.5 py-1 text-[9px] font-extrabold shadow-md backdrop-blur-md" style={{color:"white",backgroundColor:MUNICIPIO_EVENTO[item._municipio as keyof typeof MUNICIPIO_EVENTO]?.color || MUNICIPIO_EVENTO.alfas.color,borderColor:"rgba(255,255,255,.7)"}}>{MUNICIPIO_EVENTO[item._municipio as keyof typeof MUNICIPIO_EVENTO]?.nombre || MUNICIPIO_EVENTO.alfas.nombre}</span>
+                    </div>
                     <button type="button" onClick={event=>{event.stopPropagation();void toggleSavedEvent(item._agendaId);}} aria-label={isSaved?"Quitar de eventos guardados":"Guardar evento"} aria-pressed={isSaved} className={"absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full border border-white/80 shadow-md transition "+(isSaved?"bg-[#e84d83] text-white":"bg-white/95 text-[#173f52]")}><svg viewBox="0 0 24 24" className="h-5 w-5" fill={isSaved?"currentColor":"none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-4-6 4z"/></svg></button>
                     <div className="absolute inset-x-4 bottom-4 text-white">
                       <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-white/80">{label} · {item.hora || "Hora por confirmar"}</p>
