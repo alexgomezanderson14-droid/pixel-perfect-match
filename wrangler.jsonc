@@ -5,6 +5,10 @@
   "main": "./.output/server/index.mjs",
   "compatibility_date": "2026-12-17",
   "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "SUPABASE_URL": "https://fdmhchfcvnbmoczoperg.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_Cy0mDREekdjadpUmKa3FQQ_CLde_di2"
+  },
   "assets": {
     "directory": "./.output/public",
     "binding": "ASSETS"
