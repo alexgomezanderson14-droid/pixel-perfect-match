@@ -14,7 +14,8 @@ const schema = z.object({
   instagram: z.string().trim().max(100),
 });
 
-export default function AddPenyaForm({ onClose, onSaved, autoApprove = false, initialName = "", municipality = "alfas" }: { onClose: () => void; onSaved: () => void; autoApprove?: boolean; initialName?: string; municipality?: "alfas" | "la-nucia" }) {
+export default function AddPenyaForm({ onClose, onSaved, initialName = "", municipality = "alfas" }: { onClose: () => void; onSaved: () => void; initialName?: string; municipality?: "alfas" | "la-nucia" }) {
+  const [selectedMunicipality, setSelectedMunicipality] = useState<"alfas" | "la-nucia">(municipality);
   const [nombre, setNombre] = useState(initialName);
   const [direccion, setDireccion] = useState("");
   const [tipoMusica, setTipoMusica] = useState("Variada");
@@ -29,7 +30,7 @@ export default function AddPenyaForm({ onClose, onSaved, autoApprove = false, in
     if (!direccion.trim()) return setError("Escribe una calle o dirección para buscarla.");
     setBusy(true);
     try {
-      const townName = municipality === "la-nucia" ? "La Nucía" : "l'Alfàs del Pi";
+      const townName = selectedMunicipality === "la-nucia" ? "La Nucía" : "l'Alfàs del Pi";
       const queries = [direccion.trim() + ", " + townName + ", Alicante, España"];
       let found: { lat: string; lon: string } | undefined;
       for (const query of queries) {
@@ -38,7 +39,7 @@ export default function AddPenyaForm({ onClose, onSaved, autoApprove = false, in
           limit: "1",
           countrycodes: "es",
           q: query,
-          viewbox: municipality === "la-nucia" ? "-0.16,38.64,-0.07,38.56" : "-0.16,38.62,-0.06,38.54",
+          viewbox: selectedMunicipality === "la-nucia" ? "-0.16,38.64,-0.07,38.56" : "-0.16,38.62,-0.06,38.54",
           bounded: "1",
         });
         const response = await fetch("https://nominatim.openstreetmap.org/search?" + params.toString(), {
@@ -65,11 +66,11 @@ export default function AddPenyaForm({ onClose, onSaved, autoApprove = false, in
     setError("");
     const v = schema.safeParse({ nombre, direccion, tipo_musica: tipoMusica, instagram });
     if (!v.success) return setError(v.error.issues[0]?.message ?? "Revisa los datos.");
-    const outsideTown = pos && (municipality === "la-nucia"
+    const outsideTown = pos && (selectedMunicipality === "la-nucia"
       ? (pos.lat < 38.56 || pos.lat > 38.64 || pos.lng < -0.17 || pos.lng > -0.07)
       : (pos.lat < 38.52 || pos.lat > 38.62 || pos.lng < -0.15 || pos.lng > -0.02));
     if (outsideTown) {
-      return setError("La ubicación seleccionada parece estar fuera de " + (municipality === "la-nucia" ? "La Nucía" : "l’Alfàs del Pi") + ". Acércate al municipio en el mapa y vuelve a marcarla.");
+      return setError("La ubicación seleccionada parece estar fuera de " + (selectedMunicipality === "la-nucia" ? "La Nucía" : "l’Alfàs del Pi") + ". Acércate al municipio en el mapa y vuelve a marcarla.");
     }
     if (foto && !TIPOS.includes(foto.type)) return setError("La foto debe ser JPG, PNG o WEBP.");
     if (foto && foto.size > 5 * 1024 * 1024) return setError("La foto no puede superar los 5 MB.");
@@ -93,10 +94,10 @@ export default function AddPenyaForm({ onClose, onSaved, autoApprove = false, in
           lat: pos?.lat ?? null,
           lng: pos?.lng ?? null,
           foto_url: fotoPath,
-          auto_approve: autoApprove,
+          auto_approve: true,
           tipo_musica: v.data.tipo_musica || "Variada",
           instagram: v.data.instagram.replace(/^@/, ""),
-          municipio: municipality,
+          municipio: selectedMunicipality,
         }),
       });
       const result = await response.json().catch(() => null) as { error?: string } | null;
@@ -117,6 +118,13 @@ export default function AddPenyaForm({ onClose, onSaved, autoApprove = false, in
           <button type="button" onClick={onClose} aria-label="Cerrar" className="glass-btn h-9 w-9">✕</button>
         </div>
         <label className="block space-y-1 text-sm font-bold">
+          <span>Pueblo *</span>
+          <select value={selectedMunicipality} onChange={(e) => setSelectedMunicipality(e.target.value as "alfas" | "la-nucia")} className="w-full rounded-full border border-input bg-glass px-4 py-2.5 font-normal">
+            <option value="alfas">l’Alfàs del Pi</option>
+            <option value="la-nucia">La Nucía</option>
+          </select>
+        </label>
+        <label className="block space-y-1 text-sm font-bold">
           <span>Nombre de la peña *</span>
           <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={80} className="w-full rounded-full border border-input bg-glass px-4 py-2.5 font-normal outline-none focus:ring-2 focus:ring-ring" />
         </label>
@@ -130,7 +138,7 @@ export default function AddPenyaForm({ onClose, onSaved, autoApprove = false, in
           <div className="h-56 overflow-hidden rounded-2xl">
             <ClientOnly fallback={<div className="h-full animate-pulse bg-muted" />}>
               <Suspense fallback={<div className="h-full animate-pulse bg-muted" />}>
-                <FestMap municipality={municipality} lugares={[]} pick={pos} onPick={(lat, lng) => setPos({ lat, lng })} />
+                <FestMap municipality={selectedMunicipality} lugares={[]} pick={pos} onPick={(lat, lng) => setPos({ lat, lng })} />
               </Suspense>
             </ClientOnly>
           </div>
@@ -149,7 +157,7 @@ export default function AddPenyaForm({ onClose, onSaved, autoApprove = false, in
           {foto && <p className="text-xs font-normal text-muted-foreground">Imagen seleccionada: {foto.name}</p>}
         </div>
         {error && <p className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
-        <p className="text-xs text-muted-foreground">{autoApprove ? "La nueva peña se publicará directamente en el directorio. La foto y el punto exacto del mapa son opcionales." : "La nueva peña quedará pendiente de aprobación antes de aparecer en el directorio. La foto y el punto exacto del mapa son opcionales."}</p>
+        <p className="text-xs text-muted-foreground">La peña se guardará directamente y aparecerá publicada en el pueblo que has seleccionado. La foto y la ubicación exacta son opcionales.</p>
         <button disabled={busy} className="w-full rounded-full bg-pink px-6 py-3 font-bold text-brown disabled:opacity-60">{busy ? "Guardando…" : "Añadir peña"}</button>
       </form>
     </div>
