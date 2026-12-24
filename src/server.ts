@@ -493,9 +493,14 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
       const instagram = String(body.instagram ?? "").trim().replace(/^@/, "");
       const lat = body.lat == null ? null : Number(body.lat);
       const lng = body.lng == null ? null : Number(body.lng);
+      const municipio = String(body.municipio ?? "alfas").trim().toLowerCase();
+      const bounds = municipio === "la-nucia"
+        ? { minLat: 38.56, maxLat: 38.64, minLng: -0.17, maxLng: -0.07 }
+        : { minLat: 38.52, maxLat: 38.62, minLng: -0.15, maxLng: -0.02 };
       const fotoUrl = body.foto_url == null || body.foto_url === "" ? null : String(body.foto_url);
+      if (!["alfas", "la-nucia"].includes(municipio)) return jsonResponse({ error: "Selecciona un municipio válido." }, 400);
       if (nombre.length < 2 || nombre.length > 80 || direccion.length > 200 || tipoMusica.length > 80 || instagram.length > 100) return jsonResponse({ error: "Revisa el nombre y los datos de la peña." }, 400);
-      if ((lat === null) !== (lng === null) || (lat !== null && (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < 38.52 || lat > 38.62 || lng < -0.15 || lng > -0.02))) return jsonResponse({ error: "La ubicación seleccionada está fuera del área de l'Alfàs y l'Albir." }, 400);
+      if ((lat === null) !== (lng === null) || (lat !== null && (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < bounds.minLat || lat > bounds.maxLat || lng < bounds.minLng || lng > bounds.maxLng))) return jsonResponse({ error: "La ubicación seleccionada está fuera del municipio elegido." }, 400);
       if (fotoUrl && (fotoUrl.length > 2048 || !(/^(https?:\/\/|\/media\/)/i.test(fotoUrl)))) return jsonResponse({ error: "La fotografía no tiene una dirección válida." }, 400);
       const isAdmin = Boolean(await getAdminSessionEmail(request, env));
       const estado = body.auto_approve === true && isAdmin ? "aprobada" : "pendiente";
@@ -504,7 +509,17 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
         .bind(id, nombre, direccion || null, lat, lng, fotoUrl, estado, tipoMusica || "Variada", instagram).run();
       const saved = await env.DB.prepare("SELECT id,nombre,estado,lat,lng FROM penyes WHERE id=? LIMIT 1").bind(id).first<{ id: string; nombre: string; estado: string; lat: number | null; lng: number | null }>();
       if (!saved || saved.nombre !== nombre || saved.estado !== estado || saved.lat !== lat || saved.lng !== lng) return jsonResponse({ error: "Cloudflare no ha confirmado el registro de la peña." }, 503);
-      return jsonResponse({ ok: true, verified: true, id, estado }, 201);
+      // D1 conserva el municipio en el mapa de asignación usado por el directorio
+      // y por los marcadores; no añadimos una columna incompatible con bases antiguas.
+      const townRow = await env.DB.prepare("SELECT valor FROM site_content WHERE clave='admin_penyes_municipio_json' LIMIT 1").first<{ valor: string }>();
+      let townMap: Record<string, string> = {};
+      try { const parsed = JSON.parse(townRow?.valor || "{}"); if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) townMap = parsed; } catch { townMap = {}; }
+      townMap[id] = municipio;
+      const townMapValue = JSON.stringify(townMap);
+      await env.DB.prepare("INSERT INTO site_content (clave,valor,updated_at) VALUES ('admin_penyes_municipio_json',?,CURRENT_TIMESTAMP) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor,updated_at=CURRENT_TIMESTAMP").bind(townMapValue).run();
+      const townMapSaved = await env.DB.prepare("SELECT valor FROM site_content WHERE clave='admin_penyes_municipio_json' LIMIT 1").first<{ valor: string }>();
+      if (townMapSaved?.valor !== townMapValue) return jsonResponse({ error: "La peña se ha creado, pero no se ha podido confirmar su municipio. Contacta con administración." }, 503);
+      return jsonResponse({ ok: true, verified: true, id, estado, municipio }, 201);
     } catch (error) {
       console.error("[penya proposal]", error);
       return jsonResponse({ error: "No se ha podido registrar la peña. Inténtalo de nuevo." }, 500);
