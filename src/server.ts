@@ -292,7 +292,7 @@ async function restoreLegacyPenyaContent(db: D1Database): Promise<void> {
   ] as const;
   for (const [key,value] of content) {
     if (stored.get(key) !== value) {
-      await db.prepare("INSERT INTO site_content (clave,valor,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor,updated_at=CURRENT_TIMESTAMP").bind(key,value).run();
+      await db.prepare("INSERT INTO site_content (clave,valor) VALUES (?,?) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor").bind(key,value).run();
     }
   }
 }
@@ -598,7 +598,7 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
       const omitted = [...new Set(body.omitted.map(value => String(value)).filter(value => /^[a-zA-Z0-9_-]{1,120}$/.test(value)))];
       const values = [JSON.stringify(awards), JSON.stringify(omitted)];
       for (let index = 0; index < keys.length; index++) {
-        await env.DB.prepare("INSERT INTO site_content (clave,valor,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor,updated_at=CURRENT_TIMESTAMP").bind(keys[index], values[index]).run();
+        await env.DB.prepare("INSERT INTO site_content (clave,valor) VALUES (?,?) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor").bind(keys[index], values[index]).run();
       }
       const saved = await env.DB.prepare("SELECT clave,valor FROM site_content WHERE clave IN (?,?)").bind(...keys).all<{ clave: string; valor: string }>();
       const confirmed = new Map((saved.results ?? []).map(row => [row.clave, row.valor]));
@@ -696,7 +696,7 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
         all[penyaId] = value;
         const serialized = JSON.stringify(all);
         if (serialized.length > 1_800_000) return jsonResponse({ error: "La ficha personalizada ocupa demasiado espacio. Reduce el contenido y vuelve a guardar." }, 413);
-        await env.DB.prepare("INSERT INTO site_content (clave,valor,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor,updated_at=CURRENT_TIMESTAMP").bind(key, serialized).run();
+        await env.DB.prepare("INSERT INTO site_content (clave,valor) VALUES (?,?) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor").bind(key, serialized).run();
         const saved = await env.DB.prepare("SELECT valor FROM site_content WHERE clave=? LIMIT 1").bind(key).first<{ valor: string }>();
         if (!saved || saved.valor !== serialized) return jsonResponse({ error: "Cloudflare no ha confirmado el guardado de " + key + "." }, 503);
       }
@@ -760,7 +760,7 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
         settings[id] = { active: value.active, ...(typeof value.name === "string" ? { name: value.name.trim() } : {}), ...(value.plazas === null || value.plazas === "" ? { plazas: null } : Number.isInteger(value.plazas) ? { plazas: value.plazas as number } : {}), ...(typeof value.location === "string" ? { location: value.location.trim() } : {}) };
       }
       const value = JSON.stringify(settings);
-      await env.DB.prepare("INSERT INTO site_content (clave,valor,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor,updated_at=CURRENT_TIMESTAMP").bind(key, value).run();
+      await env.DB.prepare("INSERT INTO site_content (clave,valor) VALUES (?,?) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor").bind(key, value).run();
       const saved = await env.DB.prepare("SELECT valor FROM site_content WHERE clave=? LIMIT 1").bind(key).first<{valor:string}>();
       if (saved?.valor !== value) return jsonResponse({ error: "Cloudflare no ha confirmado los ajustes." }, 503);
       return jsonResponse({ ok: true, settings });
@@ -789,7 +789,7 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
         settings[id] = { active: item.active, name: item.name.trim(), description: item.description.trim() };
       }
       const value = JSON.stringify(settings);
-      await env.DB.prepare("INSERT INTO site_content (clave,valor,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor,updated_at=CURRENT_TIMESTAMP").bind(key, value).run();
+      await env.DB.prepare("INSERT INTO site_content (clave,valor) VALUES (?,?) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor").bind(key, value).run();
       const saved = await env.DB.prepare("SELECT valor FROM site_content WHERE clave=? LIMIT 1").bind(key).first<{valor:string}>();
       if (saved?.valor !== value) return jsonResponse({ error: "Cloudflare no ha confirmado los cambios." }, 503);
       return jsonResponse({ ok: true, settings });
@@ -828,7 +828,7 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
         notices[parkingId] = validated;
       }
       const value = JSON.stringify(notices);
-      await env.DB.prepare("INSERT INTO site_content (clave,valor,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor,updated_at=CURRENT_TIMESTAMP").bind(key, value).run();
+      await env.DB.prepare("INSERT INTO site_content (clave,valor) VALUES (?,?) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor").bind(key, value).run();
       const saved = await env.DB.prepare("SELECT valor FROM site_content WHERE clave=? LIMIT 1").bind(key).first<{valor:string}>();
       if (saved?.valor !== value) return jsonResponse({ error: "Cloudflare no ha confirmado los avisos." }, 503);
       return jsonResponse({ ok: true, notices });
@@ -908,7 +908,7 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
         for (let index = 0; index < chunks.length; index++) {
           const layerKey = "mapa_capa_" + version + "_" + type + "_" + String(index).padStart(3, "0");
           const value = JSON.stringify({ type: "FeatureCollection", features: chunks[index] });
-          await env.DB.prepare("INSERT INTO site_content (clave,valor,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor,updated_at=CURRENT_TIMESTAMP").bind(layerKey, value).run();
+          await env.DB.prepare("INSERT INTO site_content (clave,valor) VALUES (?,?) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor").bind(layerKey, value).run();
           const saved = await env.DB.prepare("SELECT valor FROM site_content WHERE clave=? LIMIT 1").bind(layerKey).first<{valor:string}>();
           if (!saved || saved.valor !== value) return jsonResponse({ error: "Cloudflare no ha confirmado el guardado de la capa «"+type+"»." }, 503);
         }
@@ -993,7 +993,7 @@ async function handleContentApi(request: Request, env: CloudflareEnv): Promise<R
       if (!Array.isArray(body.values) || body.values.length > 100) return jsonResponse({error:"Contenido no válido."},400);
       for (const value of body.values) {
         if (!value || typeof value.clave !== "string" || typeof value.valor !== "string" || value.clave.length > 120 || value.valor.length > 2_000_000) return jsonResponse({error:"Hay un ajuste no válido."},400);
-        await env.DB.prepare("INSERT INTO site_content (clave,valor,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor,updated_at=CURRENT_TIMESTAMP").bind(value.clave,value.valor).run();
+        await env.DB.prepare("INSERT INTO site_content (clave,valor) VALUES (?,?) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor").bind(value.clave,value.valor).run();
       }
       // No confirmar una escritura hasta leer de nuevo cada valor desde D1.
       for (const value of body.values) {
