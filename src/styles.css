@@ -1607,3 +1607,21 @@ html, body, #root { min-width:0; max-width:100%; }
 @media(min-width:641px) and (max-width:900px){.welcome-gate-art{height:370px;width:min(100%,900px)}}
 @media(max-height:760px){.welcome-gate-art{height:clamp(210px,42vh,330px);margin-top:4px}}
 @media(prefers-reduced-motion:reduce){.welcome-bubble-composition .welcome-bubble{animation:none}}
+
+
+/* Bienvenida: el cartel/fotografía configurado se mantiene como imagen libre y toda la pantalla cabe sin desplazamiento. */
+.welcome-gate{height:100svh!important;min-height:0!important;max-height:100svh;overflow:hidden!important;justify-content:flex-start!important;gap:0!important;padding-top:max(10px,env(safe-area-inset-top))!important;padding-bottom:max(10px,env(safe-area-inset-bottom))!important}
+.welcome-gate-brand{flex:0 0 34px!important;height:34px!important}
+.welcome-gate-brand img{width:30px!important;height:30px!important}
+.welcome-gate-art{display:flex!important;flex:1 1 0!important;min-height:72px!important;height:auto!important;max-height:min(42vh,440px)!important;margin:4px auto 0!important;overflow:visible!important}
+.welcome-artwork-stage{flex:1 1 auto!important;width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important}
+.welcome-artwork-image{max-height:100%!important}
+.welcome-gate-intro{flex:0 0 auto!important;margin:clamp(4px,1.2vh,12px) auto 0!important}
+.welcome-gate-eyebrow{margin-bottom:6px!important}
+.welcome-gate-intro h1{font-size:clamp(25px,4.7vw,50px)!important;line-height:1.04!important}
+.welcome-gate-intro>p:last-child{margin-top:6px!important;font-size:clamp(12px,1.5vw,15px)!important;line-height:1.35!important}
+.welcome-gate-actions{flex:0 0 auto!important;margin:auto auto 0!important;padding-top:clamp(8px,1.5vh,16px)!important;gap:8px!important}
+.welcome-gate-actions .welcome-gate-register{min-height:50px!important}
+.welcome-gate-privacy{margin-top:-4px!important}
+@media(max-height:700px){.welcome-gate-art{max-height:34vh!important;min-height:52px!important}.welcome-gate-intro h1{font-size:clamp(23px,4vw,40px)!important}.welcome-gate-actions{padding-top:6px!important;gap:5px!important}.welcome-gate-intro>p:last-child{margin-top:4px!important}}
+@media(max-width:640px){.welcome-gate{padding-inline:14px!important}.welcome-gate-art{max-height:36vh!important;min-height:64px!important}.welcome-gate-intro h1{font-size:clamp(26px,8vw,39px)!important}.welcome-gate-actions{width:100%!important}.welcome-gate-form-wrap{padding:12px!important}.welcome-gate-form{gap:7px!important;margin-top:9px!important}.welcome-gate-form label{gap:3px!important}.welcome-gate-form input{min-height:40px!important;padding:8px 10px!important}}
