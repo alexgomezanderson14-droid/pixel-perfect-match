@@ -442,6 +442,7 @@ function Home() {
   const penyaScrollEndTimerRef = useRef<number | null>(null);
   const penyaCarouselSignatureRef = useRef("");
   const [eventsSearch, setEventsSearch] = useState("");
+  const [expandedAgendaSection, setExpandedAgendaSection] = useState<"actuaciones"|"eventos"|"penyes"|null>(null);
   const [savedEventIds, setSavedEventIds] = useState<string[]>([]);
   const [showSavedEvents, setShowSavedEvents] = useState(false);
   const [filterDay, setFilterDay] = useState<"upcoming"|"today"|"tomorrow"|"all">("upcoming");
@@ -1910,8 +1911,12 @@ function Home() {
             const actuaciones = agenda.filter(isActuation);
             const eventosGenerales = agenda.filter((item:any)=>item._agendaOrigen==="oficial" && !isActuation(item));
             const eventosPenyes = agenda.filter((item:any)=>item._agendaOrigen==="penya");
-            const renderCards = (items:any[], kind:"actuacion"|"evento"|"penya") => items.length ? <div className={kind==="actuacion"?"grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4":"grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 sm:gap-4"}>
-              {items.map((item:any)=>{
+            const renderCards = (items:any[], kind:"actuacion"|"evento"|"penya") => {
+              const section = kind==="actuacion" ? "actuaciones" : kind==="evento" ? "eventos" : "penyes";
+              const limit = kind==="actuacion" ? 8 : 4;
+              const visibleItems = expandedAgendaSection===section ? items : items.slice(0,limit);
+              return items.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+              {visibleItems.map((item:any)=>{
                 const image = item.imagen_url || item.imagen || item.foto_url || item.foto || "";
                 const penya = item._agendaOrigen==="penya" ? penyes.find(p=>String(p.id)===String(item.penya_id)) || penyes.find(p=>[item.titulo,item.descripcion,item.lugar].some(v=>normalizarBusqueda(v).includes(normalizarBusqueda(p.nombre)))) : null;
                 const date = new Date(String(item.dia).slice(0,10)+"T12:00:00");
@@ -1934,6 +1939,7 @@ function Home() {
                 </article>;
               })}
             </div> : null;
+            };
             const showActuaciones = filterCategory==="all" || filterCategory==="actuaciones";
             const showEventos = filterCategory==="all" || filterCategory==="programa";
             const showPenyes = filterCategory==="all" || filterCategory==="penyes";
@@ -1941,9 +1947,9 @@ function Home() {
             if(showSavedEvents && !agenda.length) return <div className="rounded-2xl border border-dashed border-border p-6 text-sm text-muted-foreground">Todavía no has guardado ningún evento. Pulsa el marcador de una tarjeta para añadirlo aquí.</div>;
             const emptyMessage = eventsSearch ? "No hay publicaciones que coincidan con la búsqueda." : "Por ahora no hay publicaciones.";
             return <div className="space-y-9">
-              {showActuaciones && <section aria-labelledby="actuaciones-heading"><div className="mb-4 border-b border-border/70 pb-2"><h2 id="actuaciones-heading" className="text-xl font-black text-primary sm:text-2xl">Actuaciones</h2></div>{actuaciones.length?renderCards(actuaciones,"actuacion"):emptyCard("actuacion",eventsSearch?emptyMessage:"Por ahora no hay actuaciones.")}</section>}
-              {showEventos && <section aria-labelledby="eventos-heading"><div className="mb-4 border-b border-border/70 pb-2"><h2 id="eventos-heading" className="text-xl font-black text-primary sm:text-2xl">Eventos</h2></div>{eventosGenerales.length?renderCards(eventosGenerales,"evento"):emptyCard("evento",eventsSearch?emptyMessage:"Por ahora no hay eventos.")}</section>}
-              {showPenyes && <section aria-labelledby="eventos-penyes-heading"><div className="mb-4 border-b border-border/70 pb-2"><h2 id="eventos-penyes-heading" className="text-xl font-black text-primary sm:text-2xl">Eventos de peñas</h2></div>{eventosPenyes.length?renderCards(eventosPenyes,"penya"):emptyCard("penya",eventsSearch?emptyMessage:"Por ahora no hay eventos de peñas.")}</section>}
+              {showActuaciones && <section aria-labelledby="actuaciones-heading"><div className="mb-4 flex items-center justify-between gap-3 border-b border-border/70 pb-2"><h2 id="actuaciones-heading" className="text-xl font-black text-primary sm:text-2xl">Actuaciones</h2>{actuaciones.length>8&&<button type="button" onClick={()=>setExpandedAgendaSection(value=>value==="actuaciones"?null:"actuaciones")} className="shrink-0 rounded-full border border-primary/20 bg-primary/[.05] px-3.5 py-1.5 text-xs font-extrabold text-primary transition hover:bg-primary/10">{expandedAgendaSection==="actuaciones"?"Ver menos":"Ver todas"}</button>}</div>{actuaciones.length?renderCards(actuaciones,"actuacion"):emptyCard("actuacion",eventsSearch?emptyMessage:"Por ahora no hay actuaciones.")}</section>}
+              {showEventos && <section aria-labelledby="eventos-heading"><div className="mb-4 flex items-center justify-between gap-3 border-b border-border/70 pb-2"><h2 id="eventos-heading" className="text-xl font-black text-primary sm:text-2xl">Eventos</h2>{eventosGenerales.length>4&&<button type="button" onClick={()=>setExpandedAgendaSection(value=>value==="eventos"?null:"eventos")} className="shrink-0 rounded-full border border-primary/20 bg-primary/[.05] px-3.5 py-1.5 text-xs font-extrabold text-primary transition hover:bg-primary/10">{expandedAgendaSection==="eventos"?"Ver menos":"Ver todas"}</button>}</div>{eventosGenerales.length?renderCards(eventosGenerales,"evento"):emptyCard("evento",eventsSearch?emptyMessage:"Por ahora no hay eventos.")}</section>}
+              {showPenyes && <section aria-labelledby="eventos-penyes-heading"><div className="mb-4 flex items-center justify-between gap-3 border-b border-border/70 pb-2"><h2 id="eventos-penyes-heading" className="text-xl font-black text-primary sm:text-2xl">Eventos de peñas</h2>{eventosPenyes.length>4&&<button type="button" onClick={()=>setExpandedAgendaSection(value=>value==="penyes"?null:"penyes")} className="shrink-0 rounded-full border border-primary/20 bg-primary/[.05] px-3.5 py-1.5 text-xs font-extrabold text-primary transition hover:bg-primary/10">{expandedAgendaSection==="penyes"?"Ver menos":"Ver todas"}</button>}</div>{eventosPenyes.length?renderCards(eventosPenyes,"penya"):emptyCard("penya",eventsSearch?emptyMessage:"Por ahora no hay eventos de peñas.")}</section>}
             </div>;
           })()}
         </section>
