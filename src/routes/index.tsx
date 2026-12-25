@@ -1915,7 +1915,8 @@ function Home() {
               const section = kind==="actuacion" ? "actuaciones" : kind==="evento" ? "eventos" : "penyes";
               const limit = kind==="actuacion" ? 8 : 4;
               const visibleItems = expandedAgendaSection===section ? items : items.slice(0,limit);
-              return items.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+              const placeholders = !showSavedEvents && expandedAgendaSection!==section ? Array.from({length:Math.max(0,limit-visibleItems.length)},(_,index)=>index) : [];
+              return <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
               {visibleItems.map((item:any)=>{
                 const image = item.imagen_url || item.imagen || item.foto_url || item.foto || "";
                 const penya = item._agendaOrigen==="penya" ? penyes.find(p=>String(p.id)===String(item.penya_id)) || penyes.find(p=>[item.titulo,item.descripcion,item.lugar].some(v=>normalizarBusqueda(v).includes(normalizarBusqueda(p.nombre)))) : null;
@@ -1938,13 +1939,14 @@ function Home() {
                   {!poster && hasCoordinates && <button type="button" onClick={event=>{event.stopPropagation();goMap(item._agendaId,{lat:Number(item.lat),lng:Number(item.lng)});}} className="ml-2 mt-1 text-[10px] font-extrabold text-primary underline underline-offset-2 sm:text-xs">Ver ubicación ↗</button>}
                 </article>;
               })}
-            </div> : null;
+              {placeholders.map((slot)=><div key={"empty-"+kind+"-"+slot} aria-hidden="true" className={"relative mx-auto w-full min-w-0 overflow-hidden border border-dashed border-[#8daab2]/65 bg-[#dce8e7]/25 shadow-[inset_0_1px_18px_rgba(49,87,102,.08),0_5px_18px_rgba(49,87,102,.06)] backdrop-blur-[2px] "+(kind==="actuacion"?"aspect-square rounded-[1.65rem]":"aspect-[2/3] rounded-[1.4rem]")}><div className="absolute inset-0 bg-gradient-to-br from-white/55 via-[#dce8e7]/25 to-[#173f52]/[.06]"/><div className="absolute inset-2 rounded-[inherit] border border-white/55"/></div>)}
+            </div>;
             };
             const showActuaciones = filterCategory==="all" || filterCategory==="actuaciones";
             const showEventos = filterCategory==="all" || filterCategory==="programa";
             const showPenyes = filterCategory==="all" || filterCategory==="penyes";
             const emptyCard = (kind:"actuacion"|"evento"|"penya", message:string) => <div className={"relative flex w-full min-w-0 items-center justify-center overflow-hidden border border-dashed border-[#8daab2]/65 bg-[#dce8e7]/25 text-center shadow-[inset_0_1px_18px_rgba(49,87,102,.08),0_5px_18px_rgba(49,87,102,.06)] backdrop-blur-[2px] "+(kind==="actuacion"?"aspect-square rounded-[1.65rem]":"aspect-[2/3] rounded-[1.4rem]")}><div className="absolute inset-0 bg-gradient-to-br from-white/55 via-[#dce8e7]/25 to-[#173f52]/[.06]"/><div className="absolute inset-2 rounded-[inherit] border border-white/55"/><p className="relative z-10 max-w-[88%] px-2 text-xs font-bold leading-relaxed text-[#315766]/75 sm:px-3 sm:text-sm">{message}</p></div>;
-            const emptyGrid = (kind:"actuacion"|"evento"|"penya", message:string) => <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">{emptyCard(kind,message)}</div>;
+            const emptyGrid = (kind:"actuacion"|"evento"|"penya", message:string) => <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">{Array.from({length:kind==="actuacion"?8:4},(_,slot)=><div key={"empty-"+kind+"-"+slot} className="relative">{slot===0?emptyCard(kind,message):<div aria-hidden="true" className={"relative w-full overflow-hidden border border-dashed border-[#8daab2]/65 bg-[#dce8e7]/25 shadow-[inset_0_1px_18px_rgba(49,87,102,.08),0_5px_18px_rgba(49,87,102,.06)] backdrop-blur-[2px] "+(kind==="actuacion"?"aspect-square rounded-[1.65rem]":"aspect-[2/3] rounded-[1.4rem]")}><div className="absolute inset-0 bg-gradient-to-br from-white/55 via-[#dce8e7]/25 to-[#173f52]/[.06]"/><div className="absolute inset-2 rounded-[inherit] border border-white/55"/></div>}</div>)}</div>;
             if(showSavedEvents && !agenda.length) return <div className="rounded-2xl border border-dashed border-border p-6 text-sm text-muted-foreground">Todavía no has guardado ningún evento. Pulsa el marcador de una tarjeta para añadirlo aquí.</div>;
             const emptyMessage = eventsSearch ? "No hay publicaciones que coincidan con la búsqueda." : "Por ahora no hay publicaciones.";
             return <div className="space-y-9">
