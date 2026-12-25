@@ -1906,35 +1906,42 @@ function Home() {
               const dayOk = filterDay==="all" || filterDay==="upcoming" || day===(filterDay==="today"?todayKey:tomorrowKey);
               return typeOk && (showSavedEvents ? savedEventIds.includes(item._agendaId) : dayOk) && (!term || text.includes(term));
             }).sort((a:any,b:any)=>normalizarFecha(a)-normalizarFecha(b));
-            return agenda.length ? <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {agenda.map((item:any)=>{
+            const isActuation = (item:any) => item._agendaOrigen==="oficial" && (item.tipo==="actuacion" || /tardeo|mañaneo|mananeo|nocheo|festes? al carrer|fiestas? en la calle/i.test(item.titulo||""));
+            const actuaciones = agenda.filter(isActuation);
+            const eventosGenerales = agenda.filter((item:any)=>item._agendaOrigen==="oficial" && !isActuation(item));
+            const eventosPenyes = agenda.filter((item:any)=>item._agendaOrigen==="penya");
+            const renderCards = (items:any[], kind:"actuacion"|"evento"|"penya") => items.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 sm:gap-4">
+              {items.map((item:any)=>{
                 const image = item.imagen_url || item.imagen || item.foto_url || item.foto || "";
                 const penya = item._agendaOrigen==="penya" ? penyes.find(p=>String(p.id)===String(item.penya_id)) || penyes.find(p=>[item.titulo,item.descripcion,item.lugar].some(v=>normalizarBusqueda(v).includes(normalizarBusqueda(p.nombre)))) : null;
                 const date = new Date(String(item.dia).slice(0,10)+"T12:00:00");
-                const dateLabel = date.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"});
-                const label = item._agendaOrigen==="penya" ? "Evento de peña" : item.tipo==="actuacion" ? "Actuación" : "Evento oficial";
                 const isSaved = savedEventIds.includes(item._agendaId);
                 const hasCoordinates = item.lat != null && item.lng != null && Number.isFinite(Number(item.lat)) && Number.isFinite(Number(item.lng));
+                const poster = kind!=="actuacion";
                 return <article id={item._agendaId} key={item._agendaId} role={hasCoordinates?"button":undefined} tabIndex={hasCoordinates?0:undefined} onClick={()=>hasCoordinates&&goMap(item._agendaId,{lat:Number(item.lat),lng:Number(item.lng)})} onKeyDown={event=>{if(hasCoordinates&&(event.key==="Enter"||event.key===" ")){event.preventDefault();goMap(item._agendaId,{lat:Number(item.lat),lng:Number(item.lng)});}}} className={"group relative mx-auto w-full min-w-0 "+(hasCoordinates?"cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-[#c6a24b]/60":"")}>
-                  <div className="relative aspect-square overflow-hidden rounded-[1.65rem] border-[5px] border-white bg-[#073d4a] shadow-[0_12px_34px_rgba(7,48,61,.16)] transition-transform duration-300 ease-out group-hover:-translate-y-1">
-                    {image ? <img src={image} alt={item.titulo || "Cartel del evento"} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover"/> : <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#062d35] via-[#075b6d] to-[#16a8c8] px-7 pb-20 pt-10 text-center"><h2 className="text-3xl font-black uppercase leading-tight tracking-tight text-white sm:text-4xl">{item.titulo}</h2></div>}
-                    <div className="absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-black via-black/75 via-55% to-transparent"/>
-                    <div className="absolute left-3 top-3 flex flex-col items-start gap-1.5">
-                      <span className="rounded-full border border-[#ffe08a] bg-[#ffe08a] px-3 py-1.5 text-xs font-black tabular-nums text-[#382400] shadow-md">{date.toLocaleDateString("es-ES",{day:"2-digit",month:"short"}).replace(".","").toUpperCase()}</span>
-                      <span className="rounded-full border px-2.5 py-1 text-[9px] font-extrabold shadow-md backdrop-blur-md" style={{color:"white",backgroundColor:MUNICIPIO_EVENTO[item._municipio as keyof typeof MUNICIPIO_EVENTO]?.color || MUNICIPIO_EVENTO.alfas.color,borderColor:"rgba(255,255,255,.7)"}}>{MUNICIPIO_EVENTO[item._municipio as keyof typeof MUNICIPIO_EVENTO]?.nombre || MUNICIPIO_EVENTO.alfas.nombre}</span>
+                  <div className={"relative overflow-hidden border-[5px] border-white bg-[#073d4a] shadow-[0_12px_34px_rgba(7,48,61,.16)] transition-transform duration-300 ease-out group-hover:-translate-y-1 "+(poster?"aspect-[2/3] rounded-[1.4rem]":"aspect-square rounded-[1.65rem]")}>
+                    {image ? <img src={image} alt={poster?"Cartel del evento":item.titulo||"Cartel de la actuación"} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover"/> : <div className={"absolute inset-0 bg-gradient-to-br from-[#062d35] via-[#075b6d] to-[#16a8c8] "+(poster?"":"flex items-center justify-center px-5 text-center")} />}
+                    {!poster && <div className="absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-black via-black/75 via-55% to-transparent"/>}
+                    <div className="absolute left-2.5 top-2.5 flex flex-col items-start gap-1.5 sm:left-3 sm:top-3">
+                      <span className="rounded-full border border-[#ffe08a] bg-[#ffe08a] px-2.5 py-1 text-[10px] font-black tabular-nums text-[#382400] shadow-md sm:px-3 sm:py-1.5 sm:text-xs">{date.toLocaleDateString("es-ES",{day:"2-digit",month:"short"}).replace(".","").toUpperCase()}</span>
+                      <span className="rounded-full border px-2 py-1 text-[8px] font-extrabold shadow-md backdrop-blur-md sm:px-2.5 sm:text-[9px]" style={{color:"white",backgroundColor:MUNICIPIO_EVENTO[item._municipio as keyof typeof MUNICIPIO_EVENTO]?.color || MUNICIPIO_EVENTO.alfas.color,borderColor:"rgba(255,255,255,.7)"}}>{MUNICIPIO_EVENTO[item._municipio as keyof typeof MUNICIPIO_EVENTO]?.nombre || MUNICIPIO_EVENTO.alfas.nombre}</span>
                     </div>
-                    <button type="button" onClick={event=>{event.stopPropagation();void toggleSavedEvent(item._agendaId);}} aria-label={isSaved?"Quitar de eventos guardados":"Guardar evento"} aria-pressed={isSaved} className={"absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full border border-white/80 shadow-md transition "+(isSaved?"bg-[#e84d83] text-white":"bg-white/95 text-[#173f52]")}><svg viewBox="0 0 24 24" className="h-5 w-5" fill={isSaved?"currentColor":"none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-4-6 4z"/></svg></button>
-                    <div className="absolute inset-x-4 bottom-4 text-white">
-                      <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-white/80">{label} · {item.hora || "Hora por confirmar"}</p>
-                      <h2 className="mt-1 line-clamp-2 text-xl font-black leading-tight drop-shadow sm:text-2xl">{item.titulo}</h2>
-                      {item.lugar && <p className="mt-1 truncate text-xs font-semibold text-white/90 sm:text-sm">📍 {item.lugar}</p>}
-                      {penya && <p className="mt-1 truncate text-[10px] font-bold text-white/80">{penya.nombre}</p>}
-                    </div>
+                    <button type="button" onClick={event=>{event.stopPropagation();void toggleSavedEvent(item._agendaId);}} aria-label={isSaved?"Quitar de eventos guardados":"Guardar evento"} aria-pressed={isSaved} className={"absolute right-2.5 top-2.5 grid h-9 w-9 place-items-center rounded-full border border-white/80 shadow-md transition sm:right-3 sm:top-3 sm:h-10 sm:w-10 "+(isSaved?"bg-[#e84d83] text-white":"bg-white/95 text-[#173f52]")}><svg viewBox="0 0 24 24" className="h-4 w-4 sm:h-5 sm:w-5" fill={isSaved?"currentColor":"none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-4-6 4z"/></svg></button>
+                    {poster ? <div className="absolute inset-x-3 bottom-3 rounded-full bg-black/65 px-3 py-1.5 text-center text-xs font-extrabold text-white shadow backdrop-blur-sm sm:bottom-4 sm:text-sm">{item.hora || "Hora por confirmar"}</div> : <div className="absolute inset-x-4 bottom-4 text-white"><p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-white/80">Actuación · {item.hora || "Hora por confirmar"}</p><h2 className="mt-1 line-clamp-2 text-xl font-black leading-tight drop-shadow sm:text-2xl">{item.titulo}</h2>{item.lugar&&<p className="mt-1 truncate text-xs font-semibold text-white/90 sm:text-sm">📍 {item.lugar}</p>}{penya&&<p className="mt-1 truncate text-[10px] font-bold text-white/80">{penya.nombre}</p>}</div>}
                   </div>
-                  {item.descripcion && <p className="px-2 pt-2 text-xs leading-relaxed text-muted-foreground line-clamp-2">{item.descripcion}</p>}
-                  {item.lat != null && item.lng != null && <button type="button" onClick={event=>{event.stopPropagation();goMap(item._agendaId,{lat:Number(item.lat),lng:Number(item.lng)});}} className="ml-2 mt-1 text-[10px] font-extrabold text-primary underline underline-offset-2 sm:text-xs">Ver ubicación ↗</button>}
+                  {!poster && item.descripcion && <p className="px-2 pt-2 text-xs leading-relaxed text-muted-foreground line-clamp-2">{item.descripcion}</p>}
+                  {!poster && hasCoordinates && <button type="button" onClick={event=>{event.stopPropagation();goMap(item._agendaId,{lat:Number(item.lat),lng:Number(item.lng)});}} className="ml-2 mt-1 text-[10px] font-extrabold text-primary underline underline-offset-2 sm:text-xs">Ver ubicación ↗</button>}
                 </article>;
               })}
+            </div> : null;
+            const showActuaciones = filterCategory==="all" || filterCategory==="actuaciones";
+            const showEventos = filterCategory==="all" || filterCategory==="programa";
+            const showPenyes = filterCategory==="all" || filterCategory==="penyes";
+            const hasVisibleCards = (showActuaciones&&actuaciones.length>0)||(showEventos&&eventosGenerales.length>0)||(showPenyes&&eventosPenyes.length>0);
+            return hasVisibleCards ? <div className="space-y-9">
+              {showActuaciones && actuaciones.length>0 && <section aria-labelledby="actuaciones-heading"><div className="mb-4 border-b border-border/70 pb-2"><h2 id="actuaciones-heading" className="text-xl font-black text-primary sm:text-2xl">Actuaciones</h2></div>{renderCards(actuaciones,"actuacion")}</section>}
+              {showEventos && eventosGenerales.length>0 && <section aria-labelledby="eventos-heading"><div className="mb-4 border-b border-border/70 pb-2"><h2 id="eventos-heading" className="text-xl font-black text-primary sm:text-2xl">Eventos</h2></div>{renderCards(eventosGenerales,"evento")}</section>}
+              {showPenyes && eventosPenyes.length>0 && <section aria-labelledby="eventos-penyes-heading"><div className="mb-4 border-b border-border/70 pb-2"><h2 id="eventos-penyes-heading" className="text-xl font-black text-primary sm:text-2xl">Eventos de peñas</h2></div>{renderCards(eventosPenyes,"penya")}</section>}
             </div> : <div className="rounded-2xl border border-dashed border-border p-6 text-sm text-muted-foreground">{showSavedEvents ? "Todavía no has guardado ningún evento. Pulsa el marcador de una tarjeta para añadirlo aquí." : eventsSearch ? "No hay eventos publicados que coincidan con la búsqueda." : "Todavía no hay eventos publicados en la agenda."}</div>;
           })()}
         </section>
