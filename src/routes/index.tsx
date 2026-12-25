@@ -1910,7 +1910,7 @@ function Home() {
             const actuaciones = agenda.filter(isActuation);
             const eventosGenerales = agenda.filter((item:any)=>item._agendaOrigen==="oficial" && !isActuation(item));
             const eventosPenyes = agenda.filter((item:any)=>item._agendaOrigen==="penya");
-            const renderCards = (items:any[], kind:"actuacion"|"evento"|"penya") => items.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 sm:gap-4">
+            const renderCards = (items:any[], kind:"actuacion"|"evento"|"penya") => items.length ? <div className={kind==="actuacion"?"grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4":"grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 sm:gap-4"}>
               {items.map((item:any)=>{
                 const image = item.imagen_url || item.imagen || item.foto_url || item.foto || "";
                 const penya = item._agendaOrigen==="penya" ? penyes.find(p=>String(p.id)===String(item.penya_id)) || penyes.find(p=>[item.titulo,item.descripcion,item.lugar].some(v=>normalizarBusqueda(v).includes(normalizarBusqueda(p.nombre)))) : null;
