@@ -1937,12 +1937,14 @@ function Home() {
             const showActuaciones = filterCategory==="all" || filterCategory==="actuaciones";
             const showEventos = filterCategory==="all" || filterCategory==="programa";
             const showPenyes = filterCategory==="all" || filterCategory==="penyes";
-            const hasVisibleCards = (showActuaciones&&actuaciones.length>0)||(showEventos&&eventosGenerales.length>0)||(showPenyes&&eventosPenyes.length>0);
-            return hasVisibleCards ? <div className="space-y-9">
-              {showActuaciones && actuaciones.length>0 && <section aria-labelledby="actuaciones-heading"><div className="mb-4 border-b border-border/70 pb-2"><h2 id="actuaciones-heading" className="text-xl font-black text-primary sm:text-2xl">Actuaciones</h2></div>{renderCards(actuaciones,"actuacion")}</section>}
-              {showEventos && eventosGenerales.length>0 && <section aria-labelledby="eventos-heading"><div className="mb-4 border-b border-border/70 pb-2"><h2 id="eventos-heading" className="text-xl font-black text-primary sm:text-2xl">Eventos</h2></div>{renderCards(eventosGenerales,"evento")}</section>}
-              {showPenyes && eventosPenyes.length>0 && <section aria-labelledby="eventos-penyes-heading"><div className="mb-4 border-b border-border/70 pb-2"><h2 id="eventos-penyes-heading" className="text-xl font-black text-primary sm:text-2xl">Eventos de peñas</h2></div>{renderCards(eventosPenyes,"penya")}</section>}
-            </div> : <div className="rounded-2xl border border-dashed border-border p-6 text-sm text-muted-foreground">{showSavedEvents ? "Todavía no has guardado ningún evento. Pulsa el marcador de una tarjeta para añadirlo aquí." : eventsSearch ? "No hay eventos publicados que coincidan con la búsqueda." : "Todavía no hay eventos publicados en la agenda."}</div>;
+            const emptyCard = (kind:"actuacion"|"evento"|"penya", message:string) => <div className={"relative mx-auto flex w-full items-center justify-center overflow-hidden border-[5px] border-white bg-[#173f52]/[.07] text-center shadow-inner "+(kind==="actuacion"?"aspect-square max-w-full rounded-[1.65rem]":"aspect-[2/3] rounded-[1.4rem]")}><div className="absolute inset-0 bg-gradient-to-br from-white/55 via-[#dce8e7]/45 to-[#173f52]/10"/><p className="relative z-10 max-w-[85%] px-4 text-sm font-bold text-[#315766]/75 sm:text-base">{message}</p></div>;
+            if(showSavedEvents && !agenda.length) return <div className="rounded-2xl border border-dashed border-border p-6 text-sm text-muted-foreground">Todavía no has guardado ningún evento. Pulsa el marcador de una tarjeta para añadirlo aquí.</div>;
+            const emptyMessage = eventsSearch ? "No hay publicaciones que coincidan con la búsqueda." : "Por ahora no hay publicaciones.";
+            return <div className="space-y-9">
+              {showActuaciones && <section aria-labelledby="actuaciones-heading"><div className="mb-4 border-b border-border/70 pb-2"><h2 id="actuaciones-heading" className="text-xl font-black text-primary sm:text-2xl">Actuaciones</h2></div>{actuaciones.length?renderCards(actuaciones,"actuacion"):emptyCard("actuacion",eventsSearch?emptyMessage:"Por ahora no hay actuaciones.")}</section>}
+              {showEventos && <section aria-labelledby="eventos-heading"><div className="mb-4 border-b border-border/70 pb-2"><h2 id="eventos-heading" className="text-xl font-black text-primary sm:text-2xl">Eventos</h2></div>{eventosGenerales.length?renderCards(eventosGenerales,"evento"):emptyCard("evento",eventsSearch?emptyMessage:"Por ahora no hay eventos.")}</section>}
+              {showPenyes && <section aria-labelledby="eventos-penyes-heading"><div className="mb-4 border-b border-border/70 pb-2"><h2 id="eventos-penyes-heading" className="text-xl font-black text-primary sm:text-2xl">Eventos de peñas</h2></div>{eventosPenyes.length?renderCards(eventosPenyes,"penya"):emptyCard("penya",eventsSearch?emptyMessage:"Por ahora no hay eventos de peñas.")}</section>}
+            </div>;
           })()}
         </section>
       </main>}
