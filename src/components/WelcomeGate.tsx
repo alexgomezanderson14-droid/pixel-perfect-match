@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import WelcomeBubbleComposition, { type WelcomePenyaLogo } from "@/components/WelcomeBubbleComposition";
 
-type Props = { onContinueAsGuest: () => void; onClose?: () => void; preview?: boolean; invitationName?: string };
+type Props = { penyes?: WelcomePenyaLogo[]; imageScale?: number; bubbleSettings?: string; onContinueAsGuest: () => void; onClose?: () => void; preview?: boolean; invitationName?: string };
 
-export default function WelcomeGate({ onContinueAsGuest, onClose, preview = false, invitationName = "" }: Props) {
+export default function WelcomeGate({ penyes = [], imageScale = 100, bubbleSettings = "", onContinueAsGuest, onClose, preview = false, invitationName = "" }: Props) {
   const [isLeaving, setIsLeaving] = useState(false);
   const [mode, setMode] = useState<"welcome" | "email">(invitationName ? "email" : "welcome");
   const [accountMode, setAccountMode] = useState<"login" | "register">(invitationName ? "register" : "login");
@@ -59,6 +60,8 @@ export default function WelcomeGate({ onContinueAsGuest, onClose, preview = fals
       <div className="welcome-gate-brand">
         <img src="/penyera-isotipo.svg" alt="PENYERA" />
       </div>
+
+      <div className="welcome-gate-art"><WelcomeBubbleComposition penyes={penyes} scale={imageScale} settings={bubbleSettings} /></div>
 
 
             <div className="welcome-gate-intro">
