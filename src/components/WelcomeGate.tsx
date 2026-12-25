@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import WelcomeBubbleComposition, { type WelcomePenyaLogo } from "@/components/WelcomeBubbleComposition";
+import WelcomeArtwork from "@/components/WelcomeArtwork";
 
-type Props = { penyes?: WelcomePenyaLogo[]; imageScale?: number; bubbleSettings?: string; onContinueAsGuest: () => void; onClose?: () => void; preview?: boolean; invitationName?: string };
+type Props = { artworkSettings?: string; onContinueAsGuest: () => void; onClose?: () => void; preview?: boolean; invitationName?: string };
 
-export default function WelcomeGate({ penyes = [], imageScale = 100, bubbleSettings = "", onContinueAsGuest, onClose, preview = false, invitationName = "" }: Props) {
+export default function WelcomeGate({ artworkSettings = "", onContinueAsGuest, onClose, preview = false, invitationName = "" }: Props) {
   const [isLeaving, setIsLeaving] = useState(false);
   const [mode, setMode] = useState<"welcome" | "email">(invitationName ? "email" : "welcome");
   const [accountMode, setAccountMode] = useState<"login" | "register">(invitationName ? "register" : "login");
@@ -55,13 +55,13 @@ export default function WelcomeGate({ penyes = [], imageScale = 100, bubbleSetti
   };
 
   return (
-    <div className={`welcome-gate fixed inset-0 z-[2147483600] flex min-h-[100svh] flex-col items-center overflow-y-auto px-5 pb-5 pt-[max(24px,env(safe-area-inset-top))] text-[#111]${isLeaving ? " is-leaving" : ""}`}>
+    <div className={`welcome-gate fixed inset-0 z-[2147483600] flex min-h-[100svh] flex-col items-center h-[100svh] min-h-0 justify-start overflow-hidden px-5 pb-3 pt-[max(16px,env(safe-area-inset-top))] text-[#111]${isLeaving ? " is-leaving" : ""}`}>
       {preview && <button type="button" onClick={onClose || onContinueAsGuest} className="welcome-gate-preview-close" aria-label="Cerrar vista previa">×</button>}
       <div className="welcome-gate-brand">
         <img src="/penyera-isotipo.svg" alt="PENYERA" />
       </div>
 
-      <div className="welcome-gate-art"><WelcomeBubbleComposition penyes={penyes} scale={imageScale} settings={bubbleSettings} /></div>
+      <div className="welcome-gate-art"><WelcomeArtwork settings={artworkSettings} /></div>
 
 
             <div className="welcome-gate-intro">
