@@ -142,15 +142,20 @@ function NoticiasPage() {
           {noticias.map((noticia) => {
             const paragraphs = String(noticia.contenido || "").split("\n\n").filter(Boolean);
             const imagenes = obtenerImagenes(noticia);
+            const tratamientoEditorial = [
+              "auto-lalfas-firma-por-primera-vez-un-convenio-con-la-comision-de-fiestas-de-la-purisima",
+              "auto-tienes-tu-pijama-navideno-preparado-lalfas-celebra-manana-la-tardebuena-con-los-mayorales-2027",
+              "auto-majorals-de-sant-josep-traen-a-lalfas-el-espectaculo-de-humor-solo-para-parejas-de-alex-salaberri",
+            ].includes(noticia.id);
             return (
-              <article key={noticia.id} className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
-                {noticia.imagen_url && <img src={noticia.imagen_url} alt={noticia.titulo} className="max-h-[480px] w-full object-cover" loading="lazy" decoding="async" />}
+              <article key={noticia.id} className={tratamientoEditorial ? "overflow-hidden rounded-3xl border border-border bg-card shadow-md" : "overflow-hidden rounded-3xl border border-border bg-card shadow-sm"}>
+                {noticia.imagen_url && <img src={noticia.imagen_url} alt={noticia.titulo} className={tratamientoEditorial ? "block h-auto max-h-none w-full object-contain" : "max-h-[480px] w-full object-cover"} loading="lazy" decoding="async" />}
                 <div className="p-5 sm:p-8">
                   <p className="text-sm font-semibold text-muted-foreground">{noticia.fecha ? new Date(noticia.fecha + "T12:00:00").toLocaleDateString("es-ES", {day:"numeric",month:"long",year:"numeric"}) : ""}{noticia.autor ? " · " + noticia.autor : ""}</p>
                   <h2 className="mt-3 text-2xl font-extrabold leading-tight text-primary sm:text-3xl">{noticia.titulo}</h2>
-                  {noticia.resumen && <p className="mt-4 text-lg leading-relaxed">{noticia.resumen}</p>}
-                  <div className="mt-6 space-y-4 text-base leading-relaxed">
-                    {paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+                  {noticia.resumen && <p className={tratamientoEditorial ? "mt-5 border-l-4 border-primary/70 bg-primary/[0.04] px-5 py-4 text-xl font-semibold leading-relaxed text-foreground sm:text-2xl" : "mt-4 text-lg leading-relaxed"}>{noticia.resumen}</p>}
+                  <div className={tratamientoEditorial ? "mt-7 space-y-6 text-base leading-[1.85] sm:text-lg" : "mt-6 space-y-4 text-base leading-relaxed"}>
+                    {paragraphs.map((paragraph, index) => <p key={index} className={tratamientoEditorial ? "text-foreground/90" : undefined}>{paragraph}</p>)}
                   </div>
                   {imagenes.length > 0 && <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3">{imagenes.map((url, index) => <img key={url + index} src={url} alt={noticia.titulo + " · imagen " + (index + 1)} loading="lazy" decoding="async" className="aspect-[4/5] w-full rounded-2xl object-cover" />)}</div>}
                   {noticia.fuente_url && <a href={noticia.fuente_url} target="_blank" rel="noreferrer" className="mt-7 inline-flex rounded-full border border-primary/20 px-5 py-3 text-sm font-bold text-primary">Ver fuente original ↗</a>}
