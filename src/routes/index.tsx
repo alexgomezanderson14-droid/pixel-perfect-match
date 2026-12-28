@@ -99,6 +99,7 @@ function esNoticiaFestivaLocal(noticia: any) {
   const fuenteMunicipal = /(?:^|\.)(?:lalfas|lanucia)\.es\//i.test(String(noticia?.fuente_url || ""));
   return ubicacionLocal || fuenteMunicipal;
 }
+// Las noticias con municipio se filtran por localidad; las genéricas se comparten automáticamente.
 function noticiaPerteneceAlPueblo(noticia: any, pueblo: "alfas" | "la-nucia") {
   const municipio = String(noticia?.municipio || noticia?.localidad || noticia?.municipality || noticia?.town || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   if (["todos", "compartida", "ambos"].includes(municipio)) return true;
