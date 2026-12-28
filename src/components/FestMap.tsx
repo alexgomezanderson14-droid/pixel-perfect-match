@@ -690,12 +690,14 @@ export default function FestMap({
         container: el.current,
         style: "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json",
         // Cartografía plana 2D, manteniendo el encuadre urbano acotado aprobado.
-        center: initialCenter || (municipality === "la-nucia" ? [-0.1245, 38.6108] : [-0.10229998737249646, 38.57998426262741]),
-        zoom: initialZoom ?? (window.matchMedia("(max-width: 639px)").matches ? (municipality === "la-nucia" ? 13.5 : 15.8) : (municipality === "la-nucia" ? 13.8 : 16.0)),
-        minZoom: municipality === "la-nucia" ? 13.2 : 15.5,
+        center: initialCenter || (municipality === "la-nucia" ? [-0.1270, 38.6135] : [-0.10229998737249646, 38.57998426262741]),
+        zoom: initialZoom ?? (window.matchMedia("(max-width: 639px)").matches ? (municipality === "la-nucia" ? 15.0 : 15.8) : (municipality === "la-nucia" ? 15.3 : 16.0)),
+        // En La Nucía mantenemos el encuadre sobre el casco urbano y evitamos
+        // alejar la cámara hasta el nivel en que desaparecen las huellas de edificios.
+        minZoom: municipality === "la-nucia" ? 14.6 : 15.5,
         maxZoom: 19,
-        // Límites independientes para que cada mapa permanezca en su municipio.
-        maxBounds: municipality === "la-nucia" ? [[-0.148, 38.596], [-0.105, 38.625]] : [[-0.113, 38.571], [-0.088, 38.589]],
+        // Límites independientes; la Ciudad Deportiva queda fuera del encuadre de La Nucía.
+        maxBounds: municipality === "la-nucia" ? [[-0.139, 38.604], [-0.116, 38.623]] : [[-0.113, 38.571], [-0.088, 38.589]],
         maxBoundsViscosity: 1.0,
         pitch: 0,
         bearing: 0,
@@ -721,8 +723,8 @@ export default function FestMap({
       document.addEventListener("pointerdown", outsidePopupPointerHandler, true);
       // Reaplicar los límites tras crear el mapa evita que un estilo o una
       // inicialización posterior deje la cámara sin el área geográfica acotada.
-      instance.setMaxBounds(municipality === "la-nucia" ? [[-0.148, 38.596], [-0.105, 38.625]] : [[-0.113, 38.571], [-0.088, 38.589]]);
-      instance.setMinZoom(municipality === "la-nucia" ? 13.2 : 15.5);
+      instance.setMaxBounds(municipality === "la-nucia" ? [[-0.139, 38.604], [-0.116, 38.623]] : [[-0.113, 38.571], [-0.088, 38.589]]);
+      instance.setMinZoom(municipality === "la-nucia" ? 14.6 : 15.5);
       // moveend también cubre los zooms; un solo listener evita recalcular dos veces.
       instance.on("moveend", () => setViewportVersion((version) => version + 1));
       instance.addControl(new api.NavigationControl({ visualizePitch: false }), "top-right");
