@@ -1627,8 +1627,11 @@ html, body, #root { min-width:0; max-width:100%; }
 @media(max-width:640px){.welcome-gate{padding-inline:14px!important}.welcome-gate-art{max-height:36vh!important;min-height:64px!important}.welcome-gate-intro h1{font-size:clamp(26px,8vw,39px)!important}.welcome-gate-actions{width:100%!important}.welcome-gate-form-wrap{padding:12px!important}.welcome-gate-form{gap:7px!important;margin-top:9px!important}.welcome-gate-form label{gap:3px!important}.welcome-gate-form input{min-height:40px!important;padding:8px 10px!important}}
 
 
-/* Barra inferior X-like: el propio contenedor se estrecha hasta el botón circular. */
+
+
+/* Contracción fluida de la navegación inferior: la casa permanece visible durante la transición. */
 @media(max-width:767px){
+  nav[aria-label="Navegación principal"]{transition:width 520ms cubic-bezier(.22,.61,.36,1),max-width 520ms cubic-bezier(.22,.61,.36,1),height 520ms cubic-bezier(.22,.61,.36,1),min-height 520ms cubic-bezier(.22,.61,.36,1),left 520ms cubic-bezier(.22,.61,.36,1),transform 520ms cubic-bezier(.22,.61,.36,1),border-radius 520ms cubic-bezier(.22,.61,.36,1)!important;}
   nav[aria-label="Navegación principal"][data-collapsed="true"]{left:12px!important;width:56px!important;max-width:56px!important;height:56px!important;min-height:56px!important;transform:translate3d(0,0,0)!important;}
   nav[aria-label="Navegación principal"][data-collapsed="false"]{left:50%!important;width:min(460px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;height:62px!important;min-height:62px!important;transform:translate3d(-50%,0,0)!important;}
 }
