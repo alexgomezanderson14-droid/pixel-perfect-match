@@ -107,10 +107,10 @@ function noticiaPerteneceAlPueblo(noticia: any, pueblo: "alfas" | "la-nucia") {
   const texto = [noticia?.titulo, noticia?.resumen, noticia?.contenido, noticia?.autor, noticia?.fuente, noticia?.penya_nombre, url].filter(Boolean).join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const esNucia = /la\s*nucia|nucia|(?:^|\.)lanucia\.es\//i.test(texto);
   const esAlfas = /l.?alfas|alfaz|l.?albir|albir|(?:^|\.)lalfas\.es\//i.test(texto);
-  if (pueblo === "la-nucia") return esNucia && !esAlfas;
-  if (pueblo === "alfas") return esAlfas && !esNucia;
-  // Las noticias sin municipio identificable se comparten entre pueblos.
-  return !esNucia && !esAlfas;
+  if (esNucia && !esAlfas) return pueblo === "la-nucia";
+  if (esAlfas && !esNucia) return pueblo === "alfas";
+  // Las noticias sin municipio identificable o con referencias mixtas se comparten.
+  return true;
 }
 function esNoticiaMayorales(noticia: any) {
   const referencia = [noticia?.titulo, noticia?.autor, noticia?.penya_nombre, noticia?.fuente].filter(Boolean).join(" ");
