@@ -1625,3 +1625,10 @@ html, body, #root { min-width:0; max-width:100%; }
 .welcome-gate-privacy{margin-top:-4px!important}
 @media(max-height:700px){.welcome-gate-art{max-height:34vh!important;min-height:52px!important}.welcome-gate-intro h1{font-size:clamp(23px,4vw,40px)!important}.welcome-gate-actions{padding-top:6px!important;gap:5px!important}.welcome-gate-intro>p:last-child{margin-top:4px!important}}
 @media(max-width:640px){.welcome-gate{padding-inline:14px!important}.welcome-gate-art{max-height:36vh!important;min-height:64px!important}.welcome-gate-intro h1{font-size:clamp(26px,8vw,39px)!important}.welcome-gate-actions{width:100%!important}.welcome-gate-form-wrap{padding:12px!important}.welcome-gate-form{gap:7px!important;margin-top:9px!important}.welcome-gate-form label{gap:3px!important}.welcome-gate-form input{min-height:40px!important;padding:8px 10px!important}}
+
+
+/* Barra inferior X-like: el propio contenedor se estrecha hasta el botón circular. */
+@media(max-width:767px){
+  nav[aria-label="Navegación principal"][data-collapsed="true"]{left:12px!important;width:56px!important;max-width:56px!important;height:56px!important;min-height:56px!important;transform:translate3d(0,0,0)!important;}
+  nav[aria-label="Navegación principal"][data-collapsed="false"]{left:50%!important;width:min(460px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;height:62px!important;min-height:62px!important;transform:translate3d(-50%,0,0)!important;}
+}
