@@ -449,6 +449,30 @@ function Home() {
   const [filterCategory, setFilterCategory] = useState<"all"|"programa"|"actuaciones"|"penyes">("all");
   const [currentPage, setCurrentPage] = useState<"home"|"noticias"|"buscar"|"eventos"|"mapa"|"penyes"|"info">("home");
   const [settingsClosing, setSettingsClosing] = useState(false);
+  const [bottomNavCollapsed, setBottomNavCollapsed] = useState(false);
+  const lastWindowScrollY = useRef(0);
+  useEffect(() => {
+    lastWindowScrollY.current = window.scrollY;
+    let previousDirection = 0;
+    let accumulated = 0;
+    const onScroll = () => {
+      const currentY = window.scrollY;
+      const delta = currentY - lastWindowScrollY.current;
+      lastWindowScrollY.current = currentY;
+      if (window.innerWidth >= 768) { setBottomNavCollapsed(false); return; }
+      if (currentY <= 24) { setBottomNavCollapsed(false); accumulated = 0; previousDirection = 0; return; }
+      if (Math.abs(delta) < 2) return;
+      const direction = delta > 0 ? 1 : -1;
+      if (direction !== previousDirection) accumulated = 0;
+      previousDirection = direction;
+      accumulated += Math.abs(delta);
+      if (accumulated >= 14) { setBottomNavCollapsed(direction > 0); accumulated = 0; }
+    };
+    const onResize = () => { if (window.innerWidth >= 768) setBottomNavCollapsed(false); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
+    return () => { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onResize); };
+  }, []);
   const [accountUser, setAccountUser] = useState<any>(null);
   useEffect(() => {
     const localKey = "penyera-eventos-guardados";
@@ -1737,20 +1761,27 @@ function Home() {
       </div>}
       {featuredPhotoEditorModal}
       {penyaProfileEditorModal}
-      <nav aria-label="Navegación principal" className="flex items-center justify-between gap-0 overflow-hidden rounded-full border px-1 shadow-[0_5px_18px_rgba(20,39,52,.16),0_1px_4px_rgba(255,255,255,.95)_inset] backdrop-blur-2xl [backdrop-filter:blur(24px)_saturate(155%)]" style={{position:"fixed",left:"50vw",right:"auto",top:"auto",bottom:"calc(env(safe-area-inset-bottom) + 10px)",width:"min(460px, calc(100vw - 24px))",maxWidth:"calc(100vw - 24px)",height:"62px",minHeight:"62px",boxSizing:"border-box",transform:"translate3d(-50%, 0, 0)",translate:"none",margin:0,zIndex:2147483000,backgroundColor:`color-mix(in srgb, ${mayoralesColor} 9%, rgba(245,248,250,.94))`,borderColor:`color-mix(in srgb, ${mayoralesColor} 22%, white)`}}>
-        {(["home","penyes","eventos","noticias"] as const).map((page,index)=>{
-          const labels={home:"Inicio",eventos:"Eventos",penyes:"Peñas",noticias:"Noticias"};
-          const active=currentPage===page;
-          return <button key={page} type="button" aria-current={active?"page":undefined} onClick={()=>{setMapFullscreen(false);setSelectedPenya(null);setPenyaDetailFullscreen(false);setEventFormPenya(null);setForm(false);setShareReminder(false);setNoticiaSeleccionada(null);setCurrentPage(page);window.scrollTo({top:0,behavior:"smooth"});}} className={"relative z-10 flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0 overflow-hidden rounded-full px-0 py-0 text-center leading-none transition-colors duration-200 "+(active?"text-white":"text-primary/75 hover:text-primary")}>
-            <span className="grid h-[30px] w-[30px] shrink-0 place-items-center leading-none">
-              <svg viewBox="0 0 24 24" aria-hidden="true" className="block h-[25px] w-[25px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                {page==="home"?<><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></>:page==="eventos"?<><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M8 2.8v4M16 2.8v4M3 9h18M8 13h3M8 16.5h6"/></>:page==="penyes"?<><circle cx="9" cy="8" r="3.2"/><path d="M2.8 20c.4-3.5 2.5-5.4 6.2-5.4s5.8 1.9 6.2 5.4M16 5.2a3 3 0 0 1 0 5.7M17 14.8c2.4.5 3.7 2.2 4.1 5.2"/></>:page==="noticias"?<><path d="M5 4h14a2 2 0 0 1 2 2v14H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M7 8h4v4H7zM14 8h4M14 12h4M7 16h11"/></>:<><path d="M10.2 2.8h3.6l.55 2.05a7.6 7.6 0 0 1 1.55.9l2.02-.62 1.8 3.12-1.48 1.52c.12.58.12 1.18 0 1.76l1.48 1.52-1.8 3.12-2.02-.62a7.6 7.6 0 0 1-1.55.9l-.55 2.05h-3.6l-.55-2.05a7.6 7.6 0 0 1-1.55-.9l-2.02.62-1.8-3.12 1.48-1.52a4.4 4.4 0 0 1 0-1.76L4.28 8.23l1.8-3.12 2.02.62a7.6 7.6 0 0 1 1.55-.9z"/><circle cx="12" cy="10.65" r="2.65"/></>}
-              </svg>
-            </span>
-            <span className="sr-only">{labels[page]}</span>
-          </button>;
-        })}
-        <span aria-hidden="true" className={"pointer-events-none absolute inset-y-1 left-1 z-0 w-[calc((100%-8px)/4)] rounded-full border border-white/35 shadow-[0_5px_18px_rgba(18,35,47,.18),0_1px_4px_rgba(255,255,255,.2)_inset] backdrop-blur-2xl transition-transform duration-300 ease-[cubic-bezier(.22,.61,.36,1)] "+(currentPage==="info"?"opacity-0":"")} style={{backgroundColor:mayoralesPrimaryColor,transform:"translateX(calc("+(["home","penyes","eventos","noticias"].indexOf(currentPage)*100)+"%))"}}/>
+
+      <nav aria-label="Navegación principal" className="fixed z-[2147483000] overflow-hidden rounded-full border shadow-[0_5px_18px_rgba(20,39,52,.16),0_1px_4px_rgba(255,255,255,.95)_inset] backdrop-blur-2xl [backdrop-filter:blur(24px)_saturate(155%)] transition-[left,width,height,transform,border-radius,opacity] duration-[380ms] ease-[cubic-bezier(.22,.61,.36,1)]" style={{left:bottomNavCollapsed?"12px":"50vw",right:"auto",top:"auto",bottom:"calc(env(safe-area-inset-bottom) + 10px)",width:bottomNavCollapsed?"56px":"min(460px, calc(100vw - 24px))",maxWidth:"calc(100vw - 24px)",height:bottomNavCollapsed?"56px":"62px",minHeight:bottomNavCollapsed?"56px":"62px",boxSizing:"border-box",transform:bottomNavCollapsed?"translate3d(0,0,0)":"translate3d(-50%,0,0)",borderRadius:"9999px",margin:0,backgroundColor:"color-mix(in srgb, "+mayoralesColor+" 9%, rgba(245,248,250,.94))",borderColor:"color-mix(in srgb, "+mayoralesColor+" 22%, white)"}}>
+        {bottomNavCollapsed ? <button type="button" aria-label="Inicio" title="Inicio" onClick={()=>{setMapFullscreen(false);setSelectedPenya(null);setPenyaDetailFullscreen(false);setEventFormPenya(null);setForm(false);setShareReminder(false);setNoticiaSeleccionada(null);setCurrentPage("home");setBottomNavCollapsed(false);window.scrollTo({top:0,behavior:"smooth"});}} className="grid h-full w-full place-items-center text-primary transition-transform duration-300 hover:scale-105 active:scale-95">
+          <span className="grid h-8 w-8 place-items-center rounded-full" style={{backgroundColor:mayoralesPrimaryColor,color:"#fff"}}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="h-[23px] w-[23px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></svg>
+          </span>
+        </button> : <div className="relative flex h-full w-full items-center justify-between gap-0 overflow-hidden rounded-full px-1">
+          {(["home","penyes","eventos","noticias"] as const).map((page)=>{
+            const labels={home:"Inicio",eventos:"Eventos",penyes:"Peñas",noticias:"Noticias"};
+            const active=currentPage===page;
+            return <button key={page} type="button" aria-current={active?"page":undefined} aria-label={labels[page]} onClick={()=>{setMapFullscreen(false);setSelectedPenya(null);setPenyaDetailFullscreen(false);setEventFormPenya(null);setForm(false);setShareReminder(false);setNoticiaSeleccionada(null);setCurrentPage(page);window.scrollTo({top:0,behavior:"smooth"});}} className={"relative z-10 flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0 overflow-hidden rounded-full px-0 py-0 text-center leading-none transition-colors duration-200 "+(active?"text-white":"text-primary/75 hover:text-primary")}>
+              <span className="grid h-[30px] w-[30px] shrink-0 place-items-center leading-none">
+                <svg viewBox="0 0 24 24" aria-hidden="true" className="block h-[25px] w-[25px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  {page==="home"?<><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></>:page==="eventos"?<><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M8 2.8v4M16 2.8v4M3 9h18M8 13h3M8 16.5h6"/></>:page==="penyes"?<><circle cx="9" cy="8" r="3.2"/><path d="M2.8 20c.4-3.5 2.5-5.4 6.2-5.4s5.8 1.9 6.2 5.4M16 5.2a3 3 0 0 1 0 5.7M17 14.8c2.4.5 3.7 2.2 4.1 5.2"/></>:<><path d="M5 4h14a2 2 0 0 1 2 2v14H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M7 8h4v4H7zM14 8h4M14 12h4M7 16h11"/></>}
+                </svg>
+              </span>
+              <span className="sr-only">{labels[page]}</span>
+            </button>;
+          })}
+          <span aria-hidden="true" className={"pointer-events-none absolute inset-y-1 left-1 z-0 w-[calc((100%-8px)/4)] rounded-full border border-white/35 shadow-[0_5px_18px_rgba(18,35,47,.18),0_1px_4px_rgba(255,255,255,.2)_inset] backdrop-blur-2xl transition-transform duration-300 ease-[cubic-bezier(.22,.61,.36,1)] "+(currentPage==="info"?"opacity-0":"")} style={{backgroundColor:mayoralesPrimaryColor,transform:"translateX(calc("+(["home","penyes","eventos","noticias"].indexOf(currentPage)*100)+"%))"}}/>
+        </div>}
       </nav>
       {!selectedPenya && !mapFullscreen && fotoAmpliada===null && !noticiaSeleccionada && !brandInfoOpen && !showWelcomePreview && !managingPenyaPhotos && !editingPenyaProfile && !penyaGalleryOpen && penyaFotoAmpliada===null && !mapPenyaPreview && !showPenyaJoinDialog && <button type="button" onClick={()=>{if(currentPage==="info"){setSettingsClosing(true);window.setTimeout(()=>{setCurrentPage("home");setSettingsClosing(false);},220);}else{setSettingsClosing(false);setCurrentPage("info");window.scrollTo({top:0,behavior:"smooth"});}}} aria-label={currentPage==="info"?"Cerrar ajustes":"Abrir ajustes"} title="Ajustes" className="fixed right-3 top-[calc(env(safe-area-inset-top)+12px)] z-[2147483001] grid h-11 w-11 place-items-center rounded-full border border-white/35 bg-[rgba(23,63,82,.34)] text-white shadow-md backdrop-blur-2xl [backdrop-filter:blur(18px)_saturate(145%)] transition hover:rotate-12 hover:bg-[rgba(23,63,82,.58)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white sm:right-6 sm:top-[calc(env(safe-area-inset-top)+16px)] sm:h-12 sm:w-12">
         <svg viewBox="0 0 24 24" className="h-5 w-5 sm:h-[22px] sm:w-[22px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10.2 2.8h3.6l.55 2.05a7.6 7.6 0 0 1 1.55.9l2.02-.62 1.8 3.12-1.48 1.52c.12.58.12 1.18 0 1.76l1.48 1.52-1.8 3.12-2.02-.62a7.6 7.6 0 0 1-1.55.9l-.55 2.05h-3.6l-.55-2.05a7.6 7.6 0 0 1-1.55-.9l-2.02.62-1.8-3.12 1.48-1.52a4.4 4.4 0 0 1 0-1.76L4.28 8.23l1.8-3.12 2.02.62a7.6 7.6 0 0 1 1.55-.9z"/><circle cx="12" cy="10.65" r="2.65"/></svg>
