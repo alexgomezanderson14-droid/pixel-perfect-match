@@ -452,26 +452,31 @@ function Home() {
   const [bottomNavCollapsed, setBottomNavCollapsed] = useState(false);
   const lastWindowScrollY = useRef(0);
   useEffect(() => {
-    lastWindowScrollY.current = window.scrollY;
+    lastWindowScrollY.current = window.scrollY || document.documentElement.scrollTop || 0;
     let previousDirection = 0;
     let accumulated = 0;
-    const onScroll = () => {
-      const currentY = window.scrollY;
+    const onScroll = (event: Event) => {
+      if (window.innerWidth >= 768) { setBottomNavCollapsed(false); return; }
+      const target = event.target as HTMLElement | Document | null;
+      const currentY = target && target !== document && "scrollTop" in target
+        ? (target as HTMLElement).scrollTop
+        : (window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0);
       const delta = currentY - lastWindowScrollY.current;
       lastWindowScrollY.current = currentY;
-      if (window.innerWidth >= 768) { setBottomNavCollapsed(false); return; }
       if (currentY <= 24) { setBottomNavCollapsed(false); accumulated = 0; previousDirection = 0; return; }
       if (Math.abs(delta) < 2) return;
       const direction = delta > 0 ? 1 : -1;
       if (direction !== previousDirection) accumulated = 0;
       previousDirection = direction;
       accumulated += Math.abs(delta);
-      if (accumulated >= 14) { setBottomNavCollapsed(direction > 0); accumulated = 0; }
+      const threshold = direction > 0 ? 28 : 18;
+      if (accumulated >= threshold) { setBottomNavCollapsed(direction > 0); accumulated = 0; }
     };
     const onResize = () => { if (window.innerWidth >= 768) setBottomNavCollapsed(false); };
-    window.addEventListener("scroll", onScroll, { passive: true });
+    // Captura también el desplazamiento de contenedores internos, no solo window.
+    document.addEventListener("scroll", onScroll, { passive: true, capture: true });
     window.addEventListener("resize", onResize, { passive: true });
-    return () => { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onResize); };
+    return () => { document.removeEventListener("scroll", onScroll, true); window.removeEventListener("resize", onResize); };
   }, []);
   const [accountUser, setAccountUser] = useState<any>(null);
   useEffect(() => {
@@ -1762,7 +1767,7 @@ function Home() {
       {featuredPhotoEditorModal}
       {penyaProfileEditorModal}
 
-      <nav aria-label="Navegación principal" className="fixed z-[2147483000] overflow-hidden rounded-full border shadow-[0_5px_18px_rgba(20,39,52,.16),0_1px_4px_rgba(255,255,255,.95)_inset] backdrop-blur-2xl [backdrop-filter:blur(24px)_saturate(155%)] transition-[left,width,height,transform,border-radius,opacity] duration-[380ms] ease-[cubic-bezier(.22,.61,.36,1)]" style={{left:bottomNavCollapsed?"12px":"50vw",right:"auto",top:"auto",bottom:"calc(env(safe-area-inset-bottom) + 10px)",width:bottomNavCollapsed?"56px":"min(460px, calc(100vw - 24px))",maxWidth:"calc(100vw - 24px)",height:bottomNavCollapsed?"56px":"62px",minHeight:bottomNavCollapsed?"56px":"62px",boxSizing:"border-box",transform:bottomNavCollapsed?"translate3d(0,0,0)":"translate3d(-50%,0,0)",borderRadius:"9999px",margin:0,backgroundColor:"color-mix(in srgb, "+mayoralesColor+" 9%, rgba(245,248,250,.94))",borderColor:"color-mix(in srgb, "+mayoralesColor+" 22%, white)"}}>
+      <nav aria-label="Navegación principal" data-collapsed={bottomNavCollapsed ? "true" : "false"} className="fixed z-[2147483000] overflow-hidden rounded-full border shadow-[0_5px_18px_rgba(20,39,52,.16),0_1px_4px_rgba(255,255,255,.95)_inset] backdrop-blur-2xl [backdrop-filter:blur(24px)_saturate(155%)] transition-[left,width,height,transform,border-radius,opacity] duration-[380ms] ease-[cubic-bezier(.22,.61,.36,1)]" style={{left:bottomNavCollapsed?"12px":"50vw",right:"auto",top:"auto",bottom:"calc(env(safe-area-inset-bottom) + 10px)",width:bottomNavCollapsed?"56px":"min(460px, calc(100vw - 24px))",maxWidth:bottomNavCollapsed?"56px":"calc(100vw - 24px)",height:bottomNavCollapsed?"56px":"62px",minHeight:bottomNavCollapsed?"56px":"62px",boxSizing:"border-box",flex:"0 0 auto",transform:bottomNavCollapsed?"translate3d(0,0,0)":"translate3d(-50%,0,0)",borderRadius:"9999px",margin:0,backgroundColor:"color-mix(in srgb, "+mayoralesColor+" 9%, rgba(245,248,250,.94))",borderColor:"color-mix(in srgb, "+mayoralesColor+" 22%, white)"}}>
         {bottomNavCollapsed ? <button type="button" aria-label="Inicio" title="Inicio" onClick={()=>{setMapFullscreen(false);setSelectedPenya(null);setPenyaDetailFullscreen(false);setEventFormPenya(null);setForm(false);setShareReminder(false);setNoticiaSeleccionada(null);setCurrentPage("home");setBottomNavCollapsed(false);window.scrollTo({top:0,behavior:"smooth"});}} className="grid h-full w-full place-items-center text-primary transition-transform duration-300 hover:scale-105 active:scale-95">
           <span className="grid h-8 w-8 place-items-center rounded-full" style={{backgroundColor:mayoralesPrimaryColor,color:"#fff"}}>
             <svg viewBox="0 0 24 24" aria-hidden="true" className="h-[23px] w-[23px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></svg>
@@ -1889,10 +1894,10 @@ function Home() {
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">Una nueva etapa</p>
               <h2 className="mt-2 text-2xl font-bold text-primary sm:text-3xl">{siteContent[selectedTown === "la-nucia" ? "mayorales_titulo_la_nucia" : "mayorales_titulo"] || (selectedTown === "la-nucia" ? "Mayorales 2027 · Penya El Descontrol" : "Mayorales 2027 · Peña CuBaTa")}</h2>
               <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{siteContent[selectedTown === "la-nucia" ? "mayorales_texto_la_nucia" : "mayorales_texto"] || (selectedTown === "la-nucia" ? "La Penya Descontrol será la encargada de representar a los Mayorales de La Nucía en 2027. ¡Enhorabuena!" : "La mayoralía de 2027 ya está confirmada: la peña CuBaTa será la encargada de representar y organizar las fiestas del próximo año. ¡Enhorabuena!")}</p>
-              {siteContent[selectedTown === "la-nucia" ? "mayorales_logo_url_la_nucia" : "mayorales_logo_url_alfas"]?.trim() ? <img className="mx-auto mt-5 max-h-56 w-full max-w-2xl object-contain" src={siteContent[selectedTown === "la-nucia" ? "mayorales_logo_url_la_nucia" : "mayorales_logo_url_alfas"]} alt="Logotipo de los Mayorales" loading="lazy" /> : selectedTown === "la-nucia" ? <div className="mx-auto mt-5 grid h-36 w-36 place-items-center rounded-3xl border border-dashed border-primary/25 bg-primary/[0.04] text-sm font-semibold text-primary/55 sm:h-44 sm:w-44">Logo próximamente</div> : <img className="mx-auto mt-5 h-auto w-full max-w-2xl object-contain" src="/cubata-logo.svg" alt="Logotipo original de la peña CuBaTa: Cobre, Bario y Tántalo" loading="lazy" />}
+              {siteContent[selectedTown === "la-nucia" ? "mayorales_logo_url_la_nucia" : "mayorales_logo_url_alfas"]?.trim() ? <img className={selectedTown === "la-nucia" ? "mx-auto mt-6 h-64 w-full max-w-3xl object-contain sm:h-80" : "mx-auto mt-5 h-auto w-full max-w-2xl object-contain"} src={siteContent[selectedTown === "la-nucia" ? "mayorales_logo_url_la_nucia" : "mayorales_logo_url_alfas"]} alt="Logotipo de los Mayorales" loading="lazy" /> : selectedTown === "la-nucia" ? <div className="mx-auto mt-6 grid h-64 w-64 place-items-center rounded-3xl border border-dashed border-primary/25 bg-primary/[0.04] text-sm font-semibold text-primary/55 sm:h-80 sm:w-80">Logo próximamente</div> : <img className="mx-auto mt-5 h-auto w-full max-w-2xl object-contain" src="/cubata-logo.svg" alt="Logotipo original de la peña CuBaTa: Cobre, Bario y Tántalo" loading="lazy" />}
               {siteContent[selectedTown === "la-nucia" ? "mayorales_media_url_la_nucia" : "mayorales_media_url"]?.trim() ? <div className="mt-5 overflow-hidden rounded-2xl bg-black">{/\.(mp4|webm|ogg)(\?.*)?$/i.test(siteContent[selectedTown === "la-nucia" ? "mayorales_media_url_la_nucia" : "mayorales_media_url"]) ? <video className="max-h-[520px] w-full" controls playsInline preload="metadata" src={siteContent[selectedTown === "la-nucia" ? "mayorales_media_url_la_nucia" : "mayorales_media_url"]} /> : <img className="max-h-[520px] w-full object-contain" src={siteContent[selectedTown === "la-nucia" ? "mayorales_media_url_la_nucia" : "mayorales_media_url"]} alt="Contenido adicional de los Mayorales" loading="lazy" />}</div> : null}
-              {selectedTown === "la-nucia" && <p className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground"><span aria-hidden="true">📍</span>{mayoralesLaNucia.direccion}</p>}
-              {(siteContent[selectedTown === "la-nucia" ? "mayorales_cuenta_url_la_nucia" : "mayorales_cuenta_url_alfas"] || (selectedTown === "alfas" ? siteContent["mayorales_cuenta_url"] : "") || "").trim() && <a className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground shadow-sm transition hover:brightness-110" href={siteContent[selectedTown === "la-nucia" ? "mayorales_cuenta_url_la_nucia" : "mayorales_cuenta_url_alfas"] || siteContent["mayorales_cuenta_url"]} target="_blank" rel="noreferrer"><span aria-hidden="true">◎</span> Instagram de los Mayorales ↗</a>}
+              
+              {((selectedTown === "la-nucia" || (siteContent[selectedTown === "la-nucia" ? "mayorales_cuenta_url_la_nucia" : "mayorales_cuenta_url_alfas"] || siteContent["mayorales_cuenta_url"] || "").trim()) && <a className="mt-5 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-bold text-primary-foreground shadow-sm transition hover:brightness-110" href={(siteContent[selectedTown === "la-nucia" ? "mayorales_cuenta_url_la_nucia" : "mayorales_cuenta_url_alfas"] || siteContent["mayorales_cuenta_url"] || "https://www.instagram.com/")} target="_blank" rel="noreferrer"><span aria-hidden="true">◎</span> Instagram de los Mayorales ↗</a>)}
             </div>
           </section>
         </section>
