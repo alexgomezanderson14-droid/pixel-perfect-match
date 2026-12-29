@@ -872,7 +872,7 @@ function Home() {
     if (/l.?alfas|alfaz|albir/.test(clue)) return "alfas";
     return "alfas";
   };
-  const proximasActividades = useMemo(() => [...actos.filter((a:any)=>!a._officialOnly).map((a:any)=>({...a,_origen:"programa",_municipio:municipioDeEvento(a,"oficial")})), ...eventos.map((e:any)=>({...e,_origen:"penya",_municipio:municipioDeEvento(e,"penya")}))].filter((item:any)=>(item._municipio===selectedTown || item._municipio==="todos") && item.dia && eventoSigueActivo(item,now)).sort((a:any,b:any)=>new Date(String(a.dia).slice(0,10)+"T"+String(a.hora||"23:59")).getTime()-new Date(String(b.dia).slice(0,10)+"T"+String(b.hora||"23:59")).getTime()).slice(0,1),[actos,eventos,now,selectedTown,penyes,penyaTownMap]);
+  const proximasActividades = useMemo(() => [...actos.filter((a:any)=>!a._officialOnly).map((a:any)=>({...a,_origen:"programa",_municipio:municipioDeEvento(a,"oficial")})), ...eventos.map((e:any)=>({...e,_origen:"penya",_municipio:municipioDeEvento(e,"penya")}))].filter((item:any)=>item.dia && eventoSigueActivo(item,now)).sort((a:any,b:any)=>new Date(String(a.dia).slice(0,10)+"T"+String(a.hora||"23:59")).getTime()-new Date(String(b.dia).slice(0,10)+"T"+String(b.hora||"23:59")).getTime()).slice(0,1),[actos,eventos,now,selectedTown,penyes,penyaTownMap]);
   const avisosNotificaciones = useMemo(() => avisos
     .filter((aviso:any)=>aviso.activo && (!aviso.publicar_en || new Date(aviso.publicar_en).getTime()<=now) && (!String(aviso.destinatario_email||"").trim() || String(aviso.destinatario_email).trim().toLowerCase()===String(accountUser?.email||"").trim().toLowerCase()))
     .sort((a:any,b:any)=>new Date(b.publicar_en||b.created_at||0).getTime()-new Date(a.publicar_en||a.created_at||0).getTime()), [avisos, now, accountUser?.email]);
@@ -1905,7 +1905,7 @@ function Home() {
       {currentPage==="eventos" && <main className="mx-auto min-h-[75vh] w-full max-w-[min(96vw,1600px)] px-3 pb-32 pt-8 sm:px-5">
         <section id="eventos" className="scroll-mt-24">
           <header className="mb-6 border-b border-border/70 pb-5 sm:mb-8 sm:pb-6">
-            <p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-primary sm:text-xs">Agenda festera · {selectedTown === "la-nucia" ? "La Nucía" : "l’Alfàs del Pi"}</p>
+            <p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-primary sm:text-xs">Agenda festera · Todos los pueblos</p>
             <h1 className="mt-2 text-3xl font-extrabold leading-tight tracking-tight text-foreground sm:text-5xl">Eventos</h1>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">Descubre las próximas actividades, encuentros y propuestas de las peñas.</p>
           </header>
@@ -1930,7 +1930,7 @@ function Home() {
               ...actos.filter((a:any)=>!a._officialOnly && eventoSigueActivo(a,now)).map((a:any)=>({...a,_agendaOrigen:"oficial",_agendaId:"acto-"+a.id,_municipio:municipioDeEvento(a,"oficial")})),
               ...eventos.filter((e:any)=>Boolean(e.penya_id) && eventoSigueActivo(e,now)).map((e:any)=>({...e,_agendaOrigen:"penya",_agendaId:"evento-"+e.id,_municipio:municipioDeEvento(e,"penya")}))
             ].filter((item:any)=>{
-              if (item._municipio!==selectedTown && item._municipio!=="todos") return false;
+              // La agenda es común: los eventos y actuaciones se muestran en todos los pueblos.
               if (!item.dia || !Number.isFinite(normalizarFecha(item))) return false;
               const day = String(item.dia).slice(0,10);
               const text = normalizarBusqueda([item.titulo,item.descripcion,item.lugar,item._agendaOrigen==="penya" ? penyes.find(p=>String(p.id)===String(item.penya_id))?.nombre : "evento oficial"].join(" "));
