@@ -99,7 +99,6 @@ function esNoticiaFestivaLocal(noticia: any) {
   const fuenteMunicipal = /(?:^|\.)(?:lalfas|lanucia)\.es\//i.test(String(noticia?.fuente_url || ""));
   return ubicacionLocal || fuenteMunicipal;
 }
-// Las noticias con municipio se filtran por localidad; las genéricas se comparten automáticamente.
 function noticiaPerteneceAlPueblo(noticia: any, pueblo: "alfas" | "la-nucia") {
   const municipio = String(noticia?.municipio || noticia?.localidad || noticia?.municipality || noticia?.town || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   if (["todos", "compartida", "ambos"].includes(municipio)) return true;
@@ -108,10 +107,8 @@ function noticiaPerteneceAlPueblo(noticia: any, pueblo: "alfas" | "la-nucia") {
   const texto = [noticia?.titulo, noticia?.resumen, noticia?.contenido, noticia?.autor, noticia?.fuente, noticia?.penya_nombre, url].filter(Boolean).join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const esNucia = /la\s*nucia|nucia|(?:^|\.)lanucia\.es\//i.test(texto);
   const esAlfas = /l.?alfas|alfaz|l.?albir|albir|(?:^|\.)lalfas\.es\//i.test(texto);
-  if (esNucia && !esAlfas) return pueblo === "la-nucia";
-  if (esAlfas && !esNucia) return pueblo === "alfas";
-  // Las noticias sin municipio identificable o con referencias mixtas se comparten.
-  return true;
+  if (pueblo === "la-nucia") return esNucia && !esAlfas;
+  return esAlfas && !esNucia;
 }
 function esNoticiaMayorales(noticia: any) {
   const referencia = [noticia?.titulo, noticia?.autor, noticia?.penya_nombre, noticia?.fuente].filter(Boolean).join(" ");
@@ -454,7 +451,6 @@ function Home() {
   const [settingsClosing, setSettingsClosing] = useState(false);
   const [bottomNavCollapsed, setBottomNavCollapsed] = useState(false);
   const lastWindowScrollY = useRef(0);
-  useEffect(() => { if (mapFullscreen) setBottomNavCollapsed(true); }, [mapFullscreen]);
   useEffect(() => {
     lastWindowScrollY.current = window.scrollY || document.documentElement.scrollTop || 0;
     let previousDirection = 0;
@@ -876,7 +872,7 @@ function Home() {
     if (/l.?alfas|alfaz|albir/.test(clue)) return "alfas";
     return "alfas";
   };
-  const proximasActividades = useMemo(() => [...actos.filter((a:any)=>!a._officialOnly).map((a:any)=>({...a,_origen:"programa",_municipio:municipioDeEvento(a,"oficial")})), ...eventos.map((e:any)=>({...e,_origen:"penya",_municipio:municipioDeEvento(e,"penya")}))].filter((item:any)=>item.dia && eventoSigueActivo(item,now)).sort((a:any,b:any)=>new Date(String(a.dia).slice(0,10)+"T"+String(a.hora||"23:59")).getTime()-new Date(String(b.dia).slice(0,10)+"T"+String(b.hora||"23:59")).getTime()).slice(0,1),[actos,eventos,now,selectedTown,penyes,penyaTownMap]);
+  const proximasActividades = useMemo(() => [...actos.filter((a:any)=>!a._officialOnly).map((a:any)=>({...a,_origen:"programa",_municipio:municipioDeEvento(a,"oficial")})), ...eventos.map((e:any)=>({...e,_origen:"penya",_municipio:municipioDeEvento(e,"penya")}))].filter((item:any)=>(item._municipio===selectedTown || item._municipio==="todos") && item.dia && eventoSigueActivo(item,now)).sort((a:any,b:any)=>new Date(String(a.dia).slice(0,10)+"T"+String(a.hora||"23:59")).getTime()-new Date(String(b.dia).slice(0,10)+"T"+String(b.hora||"23:59")).getTime()).slice(0,1),[actos,eventos,now,selectedTown,penyes,penyaTownMap]);
   const avisosNotificaciones = useMemo(() => avisos
     .filter((aviso:any)=>aviso.activo && (!aviso.publicar_en || new Date(aviso.publicar_en).getTime()<=now) && (!String(aviso.destinatario_email||"").trim() || String(aviso.destinatario_email).trim().toLowerCase()===String(accountUser?.email||"").trim().toLowerCase()))
     .sort((a:any,b:any)=>new Date(b.publicar_en||b.created_at||0).getTime()-new Date(a.publicar_en||a.created_at||0).getTime()), [avisos, now, accountUser?.email]);
@@ -1771,7 +1767,7 @@ function Home() {
       {featuredPhotoEditorModal}
       {penyaProfileEditorModal}
 
-      <nav aria-label="Navegación principal" data-collapsed={bottomNavCollapsed ? "true" : "false"} className="fixed z-[2147483000] overflow-hidden rounded-full border shadow-[0_5px_18px_rgba(20,39,52,.16),0_1px_4px_rgba(255,255,255,.95)_inset] backdrop-blur-2xl [backdrop-filter:blur(24px)_saturate(155%)]" style={{left:bottomNavCollapsed?"12px":"50vw",right:"auto",top:"auto",bottom:"calc(env(safe-area-inset-bottom) + 10px)",width:bottomNavCollapsed?"56px":"min(460px, calc(100vw - 24px))",maxWidth:bottomNavCollapsed?"56px":"calc(100vw - 24px)",height:bottomNavCollapsed?"56px":"62px",minHeight:bottomNavCollapsed?"56px":"62px",boxSizing:"border-box",flex:"0 0 auto",transform:bottomNavCollapsed?"translate3d(0,0,0)":"translate3d(-50%,0,0)",borderRadius:"9999px",margin:0,backgroundColor:bottomNavCollapsed?"transparent":"color-mix(in srgb, "+mayoralesColor+" 9%, rgba(245,248,250,.94))",borderColor:bottomNavCollapsed?"transparent":"color-mix(in srgb, "+mayoralesColor+" 22%, white)",borderWidth:bottomNavCollapsed?0:1,boxShadow:bottomNavCollapsed?"none":undefined,backdropFilter:bottomNavCollapsed?"none":undefined}}>
+      <nav aria-label="Navegación principal" data-collapsed={bottomNavCollapsed ? "true" : "false"} className="fixed z-[2147483000] overflow-hidden rounded-full border shadow-[0_5px_18px_rgba(20,39,52,.16),0_1px_4px_rgba(255,255,255,.95)_inset] backdrop-blur-2xl [backdrop-filter:blur(24px)_saturate(155%)]" style={{left:bottomNavCollapsed?"12px":"50vw",right:"auto",top:"auto",bottom:"calc(env(safe-area-inset-bottom) + 10px)",width:bottomNavCollapsed?"56px":"min(460px, calc(100vw - 24px))",maxWidth:bottomNavCollapsed?"56px":"calc(100vw - 24px)",height:bottomNavCollapsed?"56px":"62px",minHeight:bottomNavCollapsed?"56px":"62px",boxSizing:"border-box",flex:"0 0 auto",transform:bottomNavCollapsed?"translate3d(0,0,0)":"translate3d(-50%,0,0)",borderRadius:"9999px",margin:0,backgroundColor:"color-mix(in srgb, "+mayoralesColor+" 9%, rgba(245,248,250,.94))",borderColor:"color-mix(in srgb, "+mayoralesColor+" 22%, white)"}}>
         <div className="relative flex h-full w-full items-center justify-between overflow-hidden rounded-full px-1">
           {(["home","penyes","eventos","noticias"] as const).map((page)=>{
             const labels={home:"Inicio",eventos:"Eventos",penyes:"Peñas",noticias:"Noticias"};
@@ -1786,7 +1782,7 @@ function Home() {
             </button>;
           })}
           <span aria-hidden="true" className={"pointer-events-none absolute inset-y-1 left-1 z-0 w-[calc((100%-8px)/4)] rounded-full border border-white/35 shadow-[0_5px_18px_rgba(18,35,47,.18),0_1px_4px_rgba(255,255,255,.2)_inset] backdrop-blur-2xl transition-[transform,opacity] duration-500 ease-[cubic-bezier(.22,.61,.36,1)] "+(bottomNavCollapsed||currentPage==="info"?"opacity-0":"opacity-100")} style={{backgroundColor:mayoralesPrimaryColor,transform:"translateX(calc("+(["home","penyes","eventos","noticias"].indexOf(currentPage)*100)+"%))"}}/>
-          <button type="button" aria-label="Expandir navegación" title="Mostrar navegación" tabIndex={bottomNavCollapsed?0:-1} onClick={()=>setBottomNavCollapsed(false)} className={"absolute inset-0 z-20 m-auto grid h-12 w-12 place-items-center rounded-full text-white transition-[opacity,transform] duration-500 ease-[cubic-bezier(.22,.61,.36,1)] "+(bottomNavCollapsed?"opacity-100 scale-100":"pointer-events-none opacity-0 scale-50")} style={{backgroundColor:mayoralesPrimaryColor}}>
+          <button type="button" aria-label="Expandir navegación e ir a Inicio" title="Inicio" tabIndex={bottomNavCollapsed?0:-1} onClick={()=>{setMapFullscreen(false);setSelectedPenya(null);setPenyaDetailFullscreen(false);setEventFormPenya(null);setForm(false);setShareReminder(false);setNoticiaSeleccionada(null);setCurrentPage("home");setBottomNavCollapsed(false);window.scrollTo({top:0,behavior:"smooth"});}} className={"absolute inset-0 z-20 m-auto grid h-8 w-8 place-items-center rounded-full text-white transition-[opacity,transform] duration-500 ease-[cubic-bezier(.22,.61,.36,1)] "+(bottomNavCollapsed?"opacity-100 scale-100":"pointer-events-none opacity-0 scale-50")} style={{backgroundColor:mayoralesPrimaryColor}}>
             <svg viewBox="0 0 24 24" aria-hidden="true" className="h-[23px] w-[23px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></svg>
           </button>
         </div>
@@ -1849,7 +1845,7 @@ function Home() {
         <section id="mapa" className="scroll-mt-24">
           <SectionTitle>Mapa de peñas y fiestas</SectionTitle>
           <div className={mapFullscreen ? "contents" : "glass grid grid-cols-1 gap-3 rounded-[1.5rem] p-2 sm:gap-4 sm:rounded-[2rem] sm:p-3"}>
-            {!mapFullscreen && <div className="space-y-3 p-1 sm:p-2">
+            {!mapFullscreen && selectedTown === "alfas" && <div className="space-y-3 p-1 sm:p-2">
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={ui.buscar} aria-label="Buscar en el mapa" className="w-full rounded-full border border-input bg-glass px-4 py-2.5 outline-none focus:ring-2 focus:ring-ring" />
               <div className="flex flex-wrap gap-2">
                 {cats.map((c) => (
@@ -1865,11 +1861,11 @@ function Home() {
                 <>
                   <div className="absolute left-4 right-3 top-[max(1rem,env(safe-area-inset-top))] z-[100000] flex min-w-0 items-start gap-2 pointer-events-none">
                     <button type="button" onClick={() => setMapFullscreen(false)} className="pointer-events-auto shrink-0 rounded-full border border-white bg-white px-5 py-3 text-sm font-bold text-[#173f52] shadow-xl">✕ Cerrar mapa</button>
-                    <div className="pointer-events-auto min-w-0 max-w-[calc(100vw-12rem)] w-fit flex-none overflow-x-auto rounded-2xl border border-white/70 bg-white/90 p-2 shadow-xl backdrop-blur-xl">
+                    {selectedTown === "alfas" && <div className="pointer-events-auto min-w-0 max-w-[calc(100vw-12rem)] w-fit flex-none overflow-x-auto rounded-2xl border border-white/70 bg-white/90 p-2 shadow-xl backdrop-blur-xl">
                       <div className="flex w-max gap-2">
                         {cats.map((c) => (<Chip key={c} active={cat === c} onClick={() => setCat(cat === c ? null : c)}><span className={`h-2.5 w-2.5 rounded-full ${catBg[c]}`} />{ui.categorias[c]}</Chip>))}
                       </div>
-                    </div>
+                    </div>}
                   </div>
                 </>
               )}
@@ -1909,7 +1905,7 @@ function Home() {
       {currentPage==="eventos" && <main className="mx-auto min-h-[75vh] w-full max-w-[min(96vw,1600px)] px-3 pb-32 pt-8 sm:px-5">
         <section id="eventos" className="scroll-mt-24">
           <header className="mb-6 border-b border-border/70 pb-5 sm:mb-8 sm:pb-6">
-            <p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-primary sm:text-xs">Agenda festera · Todos los pueblos</p>
+            <p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-primary sm:text-xs">Agenda festera · {selectedTown === "la-nucia" ? "La Nucía" : "l’Alfàs del Pi"}</p>
             <h1 className="mt-2 text-3xl font-extrabold leading-tight tracking-tight text-foreground sm:text-5xl">Eventos</h1>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">Descubre las próximas actividades, encuentros y propuestas de las peñas.</p>
           </header>
@@ -1934,6 +1930,7 @@ function Home() {
               ...actos.filter((a:any)=>!a._officialOnly && eventoSigueActivo(a,now)).map((a:any)=>({...a,_agendaOrigen:"oficial",_agendaId:"acto-"+a.id,_municipio:municipioDeEvento(a,"oficial")})),
               ...eventos.filter((e:any)=>Boolean(e.penya_id) && eventoSigueActivo(e,now)).map((e:any)=>({...e,_agendaOrigen:"penya",_agendaId:"evento-"+e.id,_municipio:municipioDeEvento(e,"penya")}))
             ].filter((item:any)=>{
+              if (item._municipio!==selectedTown && item._municipio!=="todos") return false;
               if (!item.dia || !Number.isFinite(normalizarFecha(item))) return false;
               const day = String(item.dia).slice(0,10);
               const text = normalizarBusqueda([item.titulo,item.descripcion,item.lugar,item._agendaOrigen==="penya" ? penyes.find(p=>String(p.id)===String(item.penya_id))?.nombre : "evento oficial"].join(" "));
@@ -1963,17 +1960,17 @@ function Home() {
                 const hasCoordinates = item.lat != null && item.lng != null && Number.isFinite(Number(item.lat)) && Number.isFinite(Number(item.lng));
                 const poster = kind!=="actuacion";
                 return <article id={item._agendaId} key={item._agendaId} role={hasCoordinates?"button":undefined} tabIndex={hasCoordinates?0:undefined} onClick={()=>hasCoordinates&&goMap(item._agendaId,{lat:Number(item.lat),lng:Number(item.lng)})} onKeyDown={event=>{if(hasCoordinates&&(event.key==="Enter"||event.key===" ")){event.preventDefault();goMap(item._agendaId,{lat:Number(item.lat),lng:Number(item.lng)});}}} className={"group relative mx-auto w-full min-w-0 "+(hasCoordinates?"cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-[#c6a24b]/60":"")}>
-                  <div className={"relative overflow-hidden border-[4px] sm:border-[5px] border-white bg-[#073d4a] shadow-[0_8px_22px_rgba(7,48,61,.13)] sm:shadow-[0_12px_34px_rgba(7,48,61,.16)] transition-transform duration-300 ease-out group-hover:-translate-y-1 "+(poster?"aspect-[2/3] rounded-[1.15rem] sm:rounded-[1.4rem]":"aspect-square rounded-[1.2rem] sm:rounded-[1.65rem]")}>
+                  <div className={"relative overflow-hidden border-[5px] border-white bg-[#073d4a] shadow-[0_12px_34px_rgba(7,48,61,.16)] transition-transform duration-300 ease-out group-hover:-translate-y-1 "+(poster?"aspect-[2/3] rounded-[1.4rem]":"aspect-square rounded-[1.65rem]")}>
                     {image ? <img src={image} alt={poster?"Cartel del evento":item.titulo||"Cartel de la actuación"} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover"/> : <div className={"absolute inset-0 bg-gradient-to-br from-[#062d35] via-[#075b6d] to-[#16a8c8] "+(poster?"":"flex items-center justify-center px-5 text-center")} />}
-                    {!poster && <div className="absolute inset-x-0 bottom-0 h-[39%] sm:h-[52%] bg-gradient-to-t from-black/95 via-black/70 to-transparent"/>}
+                    {!poster && <div className="absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-black via-black/75 via-55% to-transparent"/>}
                     <div className="absolute left-2.5 top-2.5 flex flex-col items-start gap-1.5 sm:left-3 sm:top-3">
-                      <span className="rounded-full border border-[#ffe08a] bg-[#ffe08a] px-2 py-0.5 text-[8px] font-black tabular-nums text-[#382400] shadow-md sm:px-3 sm:py-1.5 sm:text-xs">{date.toLocaleDateString("es-ES",{day:"2-digit",month:"short"}).replace(".","").toUpperCase()}</span>
-                      <span className="rounded-full border px-1.5 py-0.5 text-[7px] font-extrabold shadow-md backdrop-blur-md sm:px-2.5 sm:py-1 sm:text-[9px]" style={{color:"white",backgroundColor:MUNICIPIO_EVENTO[item._municipio as keyof typeof MUNICIPIO_EVENTO]?.color || MUNICIPIO_EVENTO.alfas.color,borderColor:"rgba(255,255,255,.7)"}}>{MUNICIPIO_EVENTO[item._municipio as keyof typeof MUNICIPIO_EVENTO]?.nombre || MUNICIPIO_EVENTO.alfas.nombre}</span>
+                      <span className="rounded-full border border-[#ffe08a] bg-[#ffe08a] px-2.5 py-1 text-[10px] font-black tabular-nums text-[#382400] shadow-md sm:px-3 sm:py-1.5 sm:text-xs">{date.toLocaleDateString("es-ES",{day:"2-digit",month:"short"}).replace(".","").toUpperCase()}</span>
+                      <span className="rounded-full border px-2 py-1 text-[8px] font-extrabold shadow-md backdrop-blur-md sm:px-2.5 sm:text-[9px]" style={{color:"white",backgroundColor:MUNICIPIO_EVENTO[item._municipio as keyof typeof MUNICIPIO_EVENTO]?.color || MUNICIPIO_EVENTO.alfas.color,borderColor:"rgba(255,255,255,.7)"}}>{MUNICIPIO_EVENTO[item._municipio as keyof typeof MUNICIPIO_EVENTO]?.nombre || MUNICIPIO_EVENTO.alfas.nombre}</span>
                     </div>
                     <button type="button" onClick={event=>{event.stopPropagation();void toggleSavedEvent(item._agendaId);}} aria-label={isSaved?"Quitar de eventos guardados":"Guardar evento"} aria-pressed={isSaved} className={"absolute right-2.5 top-2.5 grid h-9 w-9 place-items-center rounded-full border border-white/80 shadow-md transition sm:right-3 sm:top-3 sm:h-10 sm:w-10 "+(isSaved?"bg-[#e84d83] text-white":"bg-white/95 text-[#173f52]")}><svg viewBox="0 0 24 24" className="h-4 w-4 sm:h-5 sm:w-5" fill={isSaved?"currentColor":"none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-4-6 4z"/></svg></button>
-                    {poster ? <div className="absolute inset-x-2 bottom-2 rounded-full bg-black/65 px-2 py-1 text-center text-[9px] font-extrabold text-white shadow backdrop-blur-sm sm:inset-x-3 sm:bottom-4 sm:px-3 sm:py-1.5 sm:text-sm">{item.hora || "Hora por confirmar"}</div> : <div className="absolute inset-x-2 bottom-2 text-white sm:inset-x-4 sm:bottom-4"><p className="text-[8px] font-extrabold uppercase tracking-[.08em] text-white/80 sm:text-[10px] sm:tracking-[.16em]">Actuación · {item.hora || "Hora por confirmar"}</p><h2 className="mt-0.5 line-clamp-2 text-[13px] font-black leading-[1.12] drop-shadow sm:mt-1 sm:text-2xl">{item.titulo}</h2>{item.lugar&&<p className="mt-0.5 hidden truncate text-xs font-semibold text-white/90 sm:block sm:text-sm">📍 {item.lugar}</p>}{penya&&<p className="mt-1 hidden truncate text-[10px] font-bold text-white/80 sm:block">{penya.nombre}</p>}</div>}
+                    {poster ? <div className="absolute inset-x-3 bottom-3 rounded-full bg-black/65 px-3 py-1.5 text-center text-xs font-extrabold text-white shadow backdrop-blur-sm sm:bottom-4 sm:text-sm">{item.hora || "Hora por confirmar"}</div> : <div className="absolute inset-x-4 bottom-4 text-white"><p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-white/80">Actuación · {item.hora || "Hora por confirmar"}</p><h2 className="mt-1 line-clamp-2 text-xl font-black leading-tight drop-shadow sm:text-2xl">{item.titulo}</h2>{item.lugar&&<p className="mt-1 truncate text-xs font-semibold text-white/90 sm:text-sm">📍 {item.lugar}</p>}{penya&&<p className="mt-1 truncate text-[10px] font-bold text-white/80">{penya.nombre}</p>}</div>}
                   </div>
-                  {!poster && item.descripcion && <p className="hidden px-2 pt-2 text-xs leading-relaxed text-muted-foreground line-clamp-2 sm:block">{item.descripcion}</p>}
+                  {!poster && item.descripcion && <p className="px-2 pt-2 text-xs leading-relaxed text-muted-foreground line-clamp-2">{item.descripcion}</p>}
                   {!poster && hasCoordinates && <button type="button" onClick={event=>{event.stopPropagation();goMap(item._agendaId,{lat:Number(item.lat),lng:Number(item.lng)});}} className="ml-2 mt-1 text-[10px] font-extrabold text-primary underline underline-offset-2 sm:text-xs">Ver ubicación ↗</button>}
                 </article>;
               })}

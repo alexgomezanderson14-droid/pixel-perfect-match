@@ -1635,11 +1635,3 @@ html, body, #root { min-width:0; max-width:100%; }
   nav[aria-label="Navegación principal"][data-collapsed="true"]{left:12px!important;width:56px!important;max-width:56px!important;height:56px!important;min-height:56px!important;transform:translate3d(0,0,0)!important;}
   nav[aria-label="Navegación principal"][data-collapsed="false"]{left:50%!important;width:min(460px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;height:62px!important;min-height:62px!important;transform:translate3d(-50%,0,0)!important;}
 }
-
-
-/* En estado contraído solo queda el botón circular de Inicio; el contenedor no pinta una pastilla. */
-@media(max-width:767px){
-  nav[aria-label="Navegación principal"][data-collapsed="true"]{overflow:visible!important;border:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
-  nav[aria-label="Navegación principal"][data-collapsed="true"]>div{overflow:visible!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;box-shadow:none!important;}
-  nav[aria-label="Navegación principal"][data-collapsed="true"]>div>button[aria-label="Expandir navegación"]{width:48px!important;height:48px!important;border-radius:50%!important;box-shadow:0 5px 16px rgba(20,39,52,.24),0 1px 3px rgba(255,255,255,.35) inset!important;}
-}
